@@ -2,17 +2,14 @@ import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
 import {
   sampleStack, designFor, editBook, readStack, saveStack, resetStack, stackHeightMm,
-  layoutStack, appendBook, comparison, selectSpine
+  layoutStack, appendBook, selectSpine
 } from '../web/stack.mjs';
 
-test('the fifth sample book unlocks the pencil and leaves the saved collection alone', () => {
+test('the fifth sample book reaches 9 cm and leaves the saved collection alone', () => {
   const sample = sampleStack();
   equal(stackHeightMm(sample), 72);
-  equal(comparison(sample), 'Mug');
   const fifth = appendBook(sample, { title: 'Lumen' });
-  equal(comparison(fifth), 'Pencil');
-  equal(comparison(fifth, 'Mug'), 'Mug');
-  equal(comparison(sample, 'Pencil'), 'Mug');
+  equal(stackHeightMm(fifth), 90);
   deepEqual(sampleStack(), sample);
 });
 

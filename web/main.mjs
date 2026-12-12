@@ -1,6 +1,6 @@
 import {
   appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  editBook, sampleStack, appendMockBook, designFor, comparison, colors, accents, choices
+  editBook, sampleStack, appendMockBook, designFor, colors, accents, choices
 } from './stack.mjs';
 import { showStack, view, pick } from './scene.mjs';
 import { portrait, spine, symbol } from './book.mjs';
@@ -12,7 +12,7 @@ const inspect = $('inspect');
 const cm = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 
 let books = [], savedBooks, scenario, design, editing, position;
-let index, angle, preferred, canSave = true;
+let index, angle, canSave = true;
 try {
   books = readStack(window.localStorage);
 } catch {
@@ -47,25 +47,20 @@ function stats() {
 }
 
 function render(adding = false) {
-  const item = comparison(books, preferred);
   function ready() {
     $('actions').inert = $('overview').inert = false;
     $('explore').hidden = !books.length;
     $('open-reset').disabled = !books.length;
-    $('compare').hidden = stackHeightMm(books) < 90;
-    $('compare').textContent = item + ' · ' + (item === 'Mug' ? '9' : '18') + ' cm ⇄';
-    $('compare').setAttribute('aria-label', 'Compare with ' + (item === 'Mug' ? 'pencil' : 'mug'));
     art.style.cursor = position ? 'grab' : books.length ? 'pointer' : 'default';
   }
   if (adding) {
     $('actions').inert = $('overview').inert = true;
     $('explore').hidden = true;
-    $('compare').hidden = true;
   } else {
     stats();
     ready();
   }
-  showStack(books, item, adding ? { contact: stats, done: ready } : null);
+  showStack(books, adding ? { contact: stats, done: ready } : null);
 }
 
 $('load-scenario').onclick = () => {
@@ -88,11 +83,6 @@ $('quick-add').onclick = () => {
     $('mock-pages').focus();
   }
 };
-$('compare').onclick = () => {
-  preferred = comparison(books, preferred) === 'Mug' ? 'Pencil' : 'Mug';
-  render();
-};
-
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
 }
@@ -111,7 +101,6 @@ $('cancel-reset').onclick = () => $('reset-dialog').close();
 $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
   if (scenario) {
-    preferred = undefined;
     update(sampleStack(scenario));
     $('quick-add').focus();
     return;
@@ -127,7 +116,6 @@ $('confirm-reset').onclick = () => {
     }
   }
   books = [];
-  preferred = undefined;
   render();
   $('open-add').focus();
 };

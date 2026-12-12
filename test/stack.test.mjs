@@ -57,7 +57,7 @@ test('the original browser key and page estimates survive adding another book', 
   deepEqual(JSON.parse(map.get(key)), [{ title: 'First', pages: null }, { title: 'Second', pages: 200 }]);
 });
 
-test('the full pencil and tall towers fit in the overview', () => {
+test('short and tall towers fit in the overview', () => {
   const books = Array(5).fill({ title: 'Wind', pages: null });
   const atMug = layoutStack(books, 360, 420);
   equal(atMug.scale, 420 * .39 / 180);

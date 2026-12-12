@@ -25,7 +25,7 @@ async function sandbox() {
   runInNewContext(source, {
     ...stack, choices: {}, Intl, window: { localStorage: storage },
     document: { getElementById: element, querySelectorAll: () => [], fonts: { ready: new Promise(() => {}) } },
-    showStack: (_, __, callbacks) => { callbacks?.contact(); callbacks?.done(); }
+    showStack: (_, callbacks) => { callbacks?.contact(); callbacks?.done(); }
   });
   return { element, storage, books: () => stack.readStack(storage) };
 }

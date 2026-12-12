@@ -4,9 +4,9 @@ Choose "Add a book" and enter the title of a finished ebook. Each page adds an e
 
 "Quick Add" adds a mock book to the current stack with one tap. Open the three-dot menu to set "Pages per new mock book" to any whole number from 1 to 10,000. It starts at 300 and applies to subsequent mock books during this visit.
 
-The same menu has four scenarios: four 300-page books before the reveal, 10 books, 100 books, and one 2,000-page book. Choose one and confirm "Load scenario" to replace the current stack. Scenarios keep their fixed page counts. Manual books, mock books and scenarios all use the same saved stack.
+The same menu has four scenarios: four 300-page books at 7.2 cm, 10 books, 100 books, and one 2,000-page book. Choose one and confirm "Load scenario" to replace the current stack. Scenarios keep their fixed page counts. Manual books, mock books and scenarios all use the same saved stack.
 
-Load the four-book scenario and use Quick Add at 300 pages to reach the rim of the 9 cm mug. The forest appears after the book lands. The new comparison is an 18 cm pencil. Tap its name to bring back the mug.
+The tower starts underground. Daylight grows between 6 and 12 cm. The fifth 300-page book brings the tower to 9 cm, halfway into daylight. Watch the light change after the book settles. Grass thins as the tower grows, and the scenery stays the same above 30 cm. Turn on reduced motion to skip the landing and keep the scene still.
 
 Tap the tower to explore. Drag up or down and pinch to zoom. Tap a spine or choose a title under "Find a book". Drag the book sideways to turn it. "Edit book" lets you change the title and design while keeping its thickness and place in the tower.
 
