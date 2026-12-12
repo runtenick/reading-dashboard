@@ -2,7 +2,7 @@
 
 Nico approved this specification on 12 December 2026. The [approved ascent trial](https://github.com/runtenick/reading-dashboard/issues/7#issuecomment-7652687068) replaces the cavern and forest. Keep the tower slightly irregular and stable across visits.
 
-Can a reader recognize a book they designed, feel its weight when it lands and find it again after the tower grows? Use the [ascent and editor study](references/ascent-and-editor.png) for the mood. Use the [glossary](../GLOSSARY.md) for scale.
+Can a reader recognize a book they designed, feel its weight when it lands and find it again after the tower grows? Use the [visual direction](visual-direction.md) and [approved ascent](references/ascent.png) for the look. Use the [glossary](../GLOSSARY.md) for scale.
 
 ## One complete interaction
 
