@@ -1,5 +1,5 @@
-import { layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs?v=83fa859fa0d24577';
-import { surface, rect, spine, symbol } from './book.mjs?v=83fa859fa0d24577';
+import { layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs?v=d178ec438a017dd9';
+import { surface, rect, spine, symbol } from './book.mjs?v=d178ec438a017dd9';
 
 const canvas = document.getElementById('art');
 const ctx = canvas.getContext('2d');
@@ -12,11 +12,11 @@ const load = src => {
   img.src = src;
   return img;
 };
-const cave = load('./cave.webp?v=83fa859fa0d24577');
-const forest = load('./forest.webp?v=83fa859fa0d24577');
-const grotto = load('./grotto.webp?v=83fa859fa0d24577');
-const dusk = load('./dusk.webp?v=83fa859fa0d24577');
-const ledge = load('./ledge.webp?v=83fa859fa0d24577');
+const cave = load('./cave.webp?v=d178ec438a017dd9');
+const forest = load('./forest.webp?v=d178ec438a017dd9');
+const grotto = load('./grotto.webp?v=d178ec438a017dd9');
+const dusk = load('./dusk.webp?v=d178ec438a017dd9');
+const ledge = load('./ledge.webp?v=d178ec438a017dd9');
 
 // Horizontal runs on a small pixel grid give the steel its stepped reflections.
 function mug() {

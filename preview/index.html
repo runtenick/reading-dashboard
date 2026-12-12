@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090e2c">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=83fa859fa0d24577">
-  <script type="module" src="./main.mjs?v=83fa859fa0d24577"></script>
+  <link rel="stylesheet" href="./style.css?v=d178ec438a017dd9">
+  <script type="module" src="./main.mjs?v=d178ec438a017dd9"></script>
 </head>
 <body>
   <main>
@@ -25,7 +25,7 @@
         Reading Stack
       </h1>
       <div id="actions">
-        <button id="sample" class="glass"><span aria-hidden="true"></span><span id="sample-name">Try sample</span></button>
+        <button id="quick-add" class="glass">+ Quick Add</button>
         <button id="menu" class="glass square" aria-label="Stack settings">
           <svg width="24" height="8" viewBox="0 0 24 8" fill="currentColor" aria-hidden="true"><path d="M1 2h4v4H1zm9 0h4v4h-4zm9 0h4v4h-4z"/></svg>
         </button>
@@ -40,16 +40,6 @@
     </div>
     <footer id="overview">
       <button id="explore" class="hint"><span>Tap the stack to explore</span><span>Explore</span></button>
-      <div id="sample-tools" hidden>
-        <select id="sample-preset" class="glass" aria-label="Sample preset">
-          <option value="reveal">4 books · Before reveal</option>
-          <option value="ten">10 books · 300 pages each</option>
-          <option value="hundred">100 books · 300 pages each</option>
-          <option value="thick">1 book · 2,000 pages</option>
-        </select>
-        <button id="add-mock" class="glass">+ Add mock book</button>
-        <p id="mock-error" role="alert" hidden></p>
-      </div>
       <button id="open-add" class="primary"><span aria-hidden="true">+</span> Add a book</button>
       <button id="compare" class="glass" hidden></button>
     </footer>
@@ -70,11 +60,20 @@
     <h2 id="settings-heading">Your stack</h2>
     <p id="privacy">Your books stay in this browser.</p>
     <p>Each page adds an estimated 0.06 mm. Five 300-page books reach the rim of the 9 cm mug.</p>
-    <div id="mock-settings" hidden>
+    <label for="sample-preset">Scenario</label>
+    <select id="sample-preset" class="glass">
+      <option value="reveal">4 books · Before reveal</option>
+      <option value="ten">10 books · 300 pages each</option>
+      <option value="hundred">100 books · 300 pages each</option>
+      <option value="thick">1 book · 2,000 pages</option>
+    </select>
+    <button id="load-scenario" class="glass">Load scenario</button>
+    <div id="mock-settings">
       <label for="mock-pages">Pages per new mock book</label>
       <input id="mock-pages" type="number" inputmode="numeric" min="1" max="10000" step="1" value="300" aria-describedby="mock-note">
-      <p id="mock-note">Used by Add mock book in sample mode. Existing books and presets keep their page counts.</p>
+      <p id="mock-note">Used by Quick Add. Existing books and presets keep their page counts.</p>
     </div>
+    <p id="mock-error" role="alert" hidden></p>
     <button class="glass" id="open-reset">Reset stack</button>
   </dialog>
   <dialog id="add-dialog" aria-labelledby="add-heading">

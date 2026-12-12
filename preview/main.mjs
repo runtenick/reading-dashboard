@@ -1,9 +1,9 @@
 import {
   appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, designFor, comparison, colors, accents, choices
-} from './stack.mjs?v=83fa859fa0d24577';
-import { showStack, view, pick } from './scene.mjs?v=83fa859fa0d24577';
-import { portrait, spine, symbol } from './book.mjs?v=83fa859fa0d24577';
+} from './stack.mjs?v=d178ec438a017dd9';
+import { showStack, view, pick } from './scene.mjs?v=d178ec438a017dd9';
+import { portrait, spine, symbol } from './book.mjs?v=d178ec438a017dd9';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -11,7 +11,7 @@ const dialog = $('add-dialog');
 const inspect = $('inspect');
 const cm = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 
-let books = [], savedBooks, personal, design, editing, position;
+let books = [], savedBooks, scenario, design, editing, position;
 let index, angle, preferred, canSave = true;
 try {
   books = readStack(window.localStorage);
@@ -27,7 +27,7 @@ function warn(message) {
 }
 
 function update(next, adding = false) {
-  if (!personal && canSave) {
+  if (canSave) {
     try {
       saveStack(window.localStorage, next, savedBooks);
       savedBooks = next;
@@ -68,37 +68,24 @@ function render(adding = false) {
   showStack(books, item, adding ? { contact: stats, done: ready } : null);
 }
 
-$('sample').onclick = () => {
-  if (personal) {
-    ({ books, preferred } = personal);
-    personal = null;
-  } else {
-    personal = { books, preferred };
-    books = sampleStack();
-    preferred = undefined;
-  }
-  $('sample-tools').hidden = $('mock-settings').hidden = !personal;
-  $('sample-preset').value = 'reveal';
-  $('mock-error').hidden = true;
-  $('sample-name').textContent = personal ? 'Exit sample' : 'Try sample';
-  $('sample').classList.toggle('active', !!personal);
-  $('privacy').textContent = personal ? 'This sample disappears when you leave it.' : 'Your books stay in this browser.';
-  render();
+$('load-scenario').onclick = () => {
+  scenario = $('sample-preset').value;
+  $('settings').close();
+  $('reset-heading').textContent = 'Load scenario?';
+  $('reset-note').textContent = 'This replaces the current stack with the selected scenario. You cannot undo it.';
+  $('confirm-reset').textContent = 'Load scenario';
+  $('reset-dialog').showModal();
 };
-$('sample-preset').onchange = () => {
-  if (!personal) return;
-  preferred = undefined;
-  update(sampleStack($('sample-preset').value));
-};
-$('add-mock').onclick = () => {
-  if (!personal) return;
+$('quick-add').onclick = () => {
   try {
     const next = appendMockBook(books, $('mock-pages').value);
     $('mock-error').hidden = true;
     update(next, true);
   } catch (error) {
-    $('mock-error').textContent = error.message + ' Change mock pages in Stack settings.';
+    $('mock-error').textContent = error.message;
     $('mock-error').hidden = false;
+    $('settings').showModal();
+    $('mock-pages').focus();
   }
 };
 $('compare').onclick = () => {
@@ -112,7 +99,10 @@ for (const button of document.querySelectorAll('.close')) {
 $('menu').onclick = () => $('settings').showModal();
 $('open-reset').onclick = () => {
   $('settings').close();
-  $('reset-note').textContent = personal ? 'This clears only the sample books.' : canSave
+  scenario = null;
+  $('reset-heading').textContent = 'Reset stack?';
+  $('confirm-reset').textContent = 'Reset stack';
+  $('reset-note').textContent = canSave
     ? 'This removes all books in this stack from this browser. You cannot undo it.'
     : 'This clears the books added on this page. Your unreadable saved stack will stay untouched.';
   $('reset-dialog').showModal();
@@ -120,7 +110,13 @@ $('open-reset').onclick = () => {
 $('cancel-reset').onclick = () => $('reset-dialog').close();
 $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
-  if (!personal && canSave) {
+  if (scenario) {
+    preferred = undefined;
+    update(sampleStack(scenario));
+    $('quick-add').focus();
+    return;
+  }
+  if (canSave) {
     try {
       resetStack(window.localStorage, savedBooks);
       savedBooks = [];
