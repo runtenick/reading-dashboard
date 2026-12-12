@@ -2,7 +2,7 @@
 
 ## Scope and design
 
-- Build new features on the [approved blueprint dashboard](docs/visual-direction.md). Preserve its stack navigation, live measurements and motion unless Nico requests a change. For UI work, follow the [implementation handoff](docs/handoff.md) and compare the 22-book scenario on phone and desktop.
+- Use the [file map](docs/handoff.md#where-to-work) for the part of the app you are changing. For layout or motion changes, follow the [approved blueprint](docs/visual-direction.md) and compare the 22-book scenario on phone and desktop. Preserve its navigation, live measurements and motion unless Nico requests a change.
 - Use the existing browser storage and sample books for design work. Leave authentication, user accounts, databases, and backend work out of scope until Nico explicitly reopens them.
 - Deliver one small, runnable change at a time. Leave unrelated code alone.
 - Prefer readable code and small interfaces. Do not add a dependency or abstraction for a hypothetical use case.
@@ -24,7 +24,7 @@
 
 ## GitHub workflow
 
-- Work on one issue at a time. Fetch `origin` and check for an active branch or PR for the issue. Reuse it for feedback. For a new issue, branch from current `origin/main`.
+- Work on one issue at a time. Before exploring a fresh checkout, fetch `origin` and verify the starting revision. Reuse the issue's active branch or PR for feedback; otherwise branch from `origin/main`. Read the instructions at the working revision before editing. Preserve existing work.
 - Run `npm run check`. Commit and push the changes, including assets. Verify the remote branch tip and open or update one PR into `main`. Do not merge before Nico tests and approves it.
 - Publish the exact PR head for phone review. In a temporary build checkout, keep the existing preview storage key `reading-dashboard.preview.pr5.v1` in `web/stack.mjs`, then run `npm run build` so cache-busting hashes include that key. Do not commit the preview key to the feature branch or write to the real stack.
 - Replace only `preview/` on the existing `gh-pages` branch with the resulting `dist/`. Preserve everything outside `preview/`. Do not create a separate deployment branch or URL per issue. Check that [the live preview](https://runtenick.github.io/reading-dashboard/preview/) serves the new build before sending Nico the PR and that same URL.
