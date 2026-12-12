@@ -44,6 +44,15 @@ export function saveStack(storage, books) {
   storage.setItem(STORAGE_KEY, JSON.stringify(books));
 }
 
+export function resetStack(storage, expected) {
+  const saved = readStack(storage);
+  if (saved.length !== expected.length || saved.some((book, i) =>
+    book.title !== expected[i].title || book.pages !== expected[i].pages)) {
+    throw new Error('The saved stack changed.');
+  }
+  storage.removeItem(STORAGE_KEY);
+}
+
 // Coordinates are millimeters relative to the front edge of the bottom spine.
 export function layoutStack(books, width, height) {
   let top = 0;

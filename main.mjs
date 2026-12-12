@@ -1,4 +1,4 @@
-import { DEFAULT_PAGES, appendBook, readStack, saveStack, stackHeightMm } from './stack.mjs';
+import { DEFAULT_PAGES, appendBook, readStack, resetStack, saveStack, stackHeightMm } from './stack.mjs';
 import { drawScene } from './scene.mjs';
 
 const $ = id => document.getElementById(id);
@@ -15,6 +15,9 @@ try {
   warn('Could not read your stack. New books will stay on this page only.');
 }
 
+let savedBooks = books;
+const resetDialog = $('reset-dialog');
+
 function warn(message) {
   $('storage-warning').textContent = message;
   $('storage-warning').hidden = false;
@@ -22,6 +25,7 @@ function warn(message) {
 
 function render(adding = false) {
   const count = books.length;
+  $('open-reset').disabled = count === 0;
   const last = books.at(-1);
   $('count').textContent = count + (count === 1 ? ' book' : ' books');
   $('height').textContent = cm.format(stackHeightMm(books) / 10);
@@ -48,6 +52,8 @@ form.addEventListener('submit', event => {
   if (canSave) {
     try {
       saveStack(window.localStorage, books);
+      savedBooks = books;
+      $('storage-warning').hidden = true;
     } catch {
       warn('Could not save your stack. New books may disappear when you reload.');
     }
@@ -55,6 +61,30 @@ form.addEventListener('submit', event => {
   form.reset();
   dialog.close();
   render(true);
+});
+
+$('open-reset').addEventListener('click', () => {
+  $('reset-note').textContent = canSave
+    ? 'This removes all books in this stack from this browser. You cannot undo it.'
+    : 'This clears the books added on this page. Your unreadable saved stack will stay untouched.';
+  resetDialog.showModal();
+});
+$('cancel-reset').addEventListener('click', () => resetDialog.close());
+$('confirm-reset').addEventListener('click', () => {
+  resetDialog.close();
+  if (canSave) {
+    try {
+      resetStack(window.localStorage, savedBooks);
+    } catch {
+      warn('Could not reset the saved stack. Check for changes in another tab or blocked browser storage.');
+      return;
+    }
+    $('storage-warning').hidden = true;
+  }
+  books = [];
+  savedBooks = books;
+  render();
+  $('open-add').focus();
 });
 
 render();
