@@ -4,5 +4,5 @@ export const mime = {
 };
 export const files = [
   'index.html', 'style.css', 'main.mjs', 'stack.mjs', 'scene.mjs', 'book.mjs',
-  'grotto.webp', 'dusk.webp', 'cave.webp', 'forest.webp', 'ledge.webp', 'jersey.woff2', 'jersey-license.txt'
+  'atmosphere.mjs', 'jersey.woff2', 'jersey-license.txt'
 ];

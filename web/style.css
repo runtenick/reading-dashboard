@@ -94,9 +94,7 @@ footer {
 }
 #open-add { min-height: clamp(55px, 7.7vh, 72px); font-size: 32px; padding: 0 32px; gap: 13px; }
 #open-add span { font-size: 40px; }
-.hint span + span { display: none; }
 .hint, #browse p { font: 21px/1 var(--pixel); text-shadow: 0 2px 3px #050827, 0 0 7px #050827; }
-#compare { position: absolute; left: calc(100% + 24px); bottom: 6px; font-size: 21px; }
 #browse div { gap: 10px; }
 #browse p { margin-bottom: 16px; }
 select { width: min(52vw, 260px); text-overflow: ellipsis; }
@@ -170,23 +168,6 @@ details { margin-bottom: 14px; }
   .measure { font-size: min(21vw, 12vh); gap: 12px; }
   #stats { top: max(82px, 15%); }
   #count { font-size: 25px; margin-top: 6px; }
-  #compare { position: static; grid-row: 1; margin-bottom: 9px; }
-  #overview:has(#compare:not([hidden])) {
-    grid-template-columns: auto auto;
-    align-items: center;
-    gap: 10px;
-  }
-  #overview:has(#compare:not([hidden])) .hint {
-    grid-column: 1;
-    grid-row: 1;
-    background: #0c1232da;
-    border: 2px solid #a6aed88c;
-    border-radius: 9px;
-  }
-  #overview:has(#compare:not([hidden])) .hint span:first-child { display: none; }
-  #overview:has(#compare:not([hidden])) .hint span + span { display: inline; }
-  #overview:has(#compare:not([hidden])) #open-add { grid-column: 1 / -1; }
-  #overview:has(#compare:not([hidden])) #compare { grid-column: 2; margin-bottom: 0; }
   footer { bottom: max(4%, env(safe-area-inset-bottom)); }
   #open-add { font-size: 29px; }
 }
@@ -207,7 +188,6 @@ details { margin-bottom: 14px; }
   #count { font-size: 19px; }
   footer { bottom: 3%; }
   .hint, #browse p { display: none; }
-  #compare { position: absolute; left: calc(100% + 10px); bottom: 0; }
   #open-add { min-height: 44px; font-size: 24px; padding: 0 17px; }
 }
 @media (max-width:360px) {
