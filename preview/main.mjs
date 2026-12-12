@@ -1,16 +1,16 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=25cd987ff23fdf2b';
-import { previewGoodreads } from './goodreads.mjs?v=25cd987ff23fdf2b';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=25cd987ff23fdf2b';
-import { createScene } from './scene.mjs?v=25cd987ff23fdf2b';
+  deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+} from './stack.mjs?v=191dc8872d502f90';
+import { previewGoodreads } from './goodreads.mjs?v=191dc8872d502f90';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=191dc8872d502f90';
+import { createScene } from './scene.mjs?v=191dc8872d502f90';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select);
+const showStack = createScene(art, $('number'), select, showBookActions);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let books = [], savedBooks = [], scenario, stats, index, full;
 let canSave = true, sample = false;
@@ -42,6 +42,7 @@ function update(next, action, selected = -1) {
         return false;
       }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
+      if (action === 'delete' || action === 'undo') return false;
     }
   }
   if (action === 'add' || action === 'edit') {
@@ -56,8 +57,9 @@ function update(next, action, selected = -1) {
 }
 
 function render(action, selected = -1) {
+  dismissUndo();
   const adding = action === 'add';
-  const keepView = action === 'edit' || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -217,6 +219,45 @@ $('confirm-reset').onclick = () => {
 $('first').onclick = $('open-add').onclick = () => editor(false);
 $('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor(true);
+
+function showBookActions(hit) {
+  select(hit, full);
+  $('action-title').textContent = books[hit].title;
+  $('book-actions').showModal();
+}
+
+$('action-edit').onclick = () => {
+  $('book-actions').close();
+  editor(true);
+};
+$('action-delete').onclick = $('delete-book').onclick = () => {
+  $('book-actions').close();
+  const book = books[index];
+  $('delete-note').textContent = 'Remove "' + book.title + '" from your stack?'
+    + (sample ? ' This saves the remaining sample books in this browser.' : '');
+  $('delete-dialog').showModal();
+};
+
+let undoTimer;
+function dismissUndo() {
+  clearTimeout(undoTimer);
+  $('deleted').hidden = true;
+  $('undo-delete').onclick = null;
+}
+
+$('confirm-delete').onclick = () => {
+  $('delete-dialog').close();
+  const original = books;
+  const position = index;
+  const remaining = deleteBook(books, position);
+  if (!update(remaining, 'delete', Math.min(position, remaining.length - 1))) return;
+  $('deleted').hidden = false;
+  $('undo-delete').onclick = () => {
+    if (update(original, 'undo', position)) art.focus();
+  };
+  undoTimer = setTimeout(dismissUndo, 6000);
+  (books.length ? art : $('first')).focus();
+};
 $('series-tag').onclick = () => {
   if (books[index].series) find(books[index].series);
   else editor(true, 'series');

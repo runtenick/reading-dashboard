@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=25cd987ff23fdf2b') format('woff2');
+  src: url('./inter.woff2?v=191dc8872d502f90') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=25cd987ff23fdf2b') format('woff2');
+  src: url('./plex.woff2?v=191dc8872d502f90') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -174,7 +174,27 @@ main h2, .caption, #position {
 .row { justify-content: space-between; gap: 12px }
 .heading { margin: 0 -9px 9px 0 }
 #number { font-size: 13px; letter-spacing: .1em }
-#edit { color: var(--muted) }
+#edit, #delete-book { color: var(--muted) }
+#delete-book { margin-left: auto }
+#delete-book:hover { color: #b2223f }
+#action-title, #delete-note { overflow-wrap: anywhere }
+#book-actions form { flex-wrap: wrap }
+#deleted {
+  position: absolute;
+  z-index: 5;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 12px;
+  background: #122240;
+  color: white;
+  white-space: nowrap;
+}
+#undo-delete { color: var(--blue); background: white }
 #book-title {
   font-size: clamp(30px, 2.65vw, 48px);
   font-weight: 610;
@@ -376,8 +396,9 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #details { padding: 12px 22px 18px; position: relative; width: min(100%, 660px); margin: auto }
   .heading { margin: 0 0 5px }
   #number { font-size: 11px }
+  #delete-book { position: absolute; right: 54px; top: 18px }
   #edit { position: absolute; right: 12px; top: 18px }
-  #book-title { font-size: 26px; padding-right: 32px }
+  #book-title { font-size: 26px; padding-right: 76px }
   #book-title.long { font-size: 19px }
   #series-tag { margin: 0 14px 0 0; min-height: 26px; font-size: 13px }
   dl { display: flex; margin: 9px 0 14px; justify-content: space-between; border-top: 1px solid var(--rule) }
