@@ -1,9 +1,10 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=ee47c0b40f12955a';
-import { previewGoodreads } from './goodreads.mjs?v=ee47c0b40f12955a';
-import { createScene } from './scene.mjs?v=ee47c0b40f12955a';
+} from './stack.mjs?v=25cd987ff23fdf2b';
+import { previewGoodreads } from './goodreads.mjs?v=25cd987ff23fdf2b';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=25cd987ff23fdf2b';
+import { createScene } from './scene.mjs?v=25cd987ff23fdf2b';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -264,6 +265,10 @@ function editor(edit, focus = 'title') {
   $('add-heading').textContent = edit ? 'Edit book' : 'Add a book';
   $('save').textContent = edit ? 'Save changes' : 'Add to stack';
   $('add-import').hidden = edit;
+  $('open-lookup').hidden = edit;
+  $('lookup-form').reset();
+  $('author').value = book?.author ?? '';
+  $('isbn').value = book?.isbn ?? '';
   $('include').hidden = !sample || edit;
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
@@ -278,6 +283,7 @@ function editor(edit, focus = 'title') {
     event.preventDefault();
     const input = {
       title: $('title').value, pages: $('pages').value, series: $('series').value,
+      author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
     const base = sample && !$('keep').checked ? [] : books;
@@ -295,6 +301,61 @@ function editor(edit, focus = 'title') {
   dialog.showModal();
   $(focus).focus();
 }
+
+const lookup = $('lookup');
+const lookupStatus = $('lookup-status');
+let searchRequest;
+
+function clearLookup() {
+  searchRequest?.abort();
+  $('editions').replaceChildren();
+  lookupStatus.textContent = '';
+}
+
+$('open-lookup').onclick = () => {
+  clearLookup();
+  lookup.showModal();
+};
+$('manual').onclick = () => lookup.close();
+lookup.onclose = clearLookup;
+$('lookup-form').oninput = clearLookup;
+$('lookup-form').onsubmit = async event => {
+  event.preventDefault();
+  clearLookup();
+  const query = $('lookup-query').value.trim();
+  if (!query) {
+    lookupStatus.textContent = 'Enter a title or ISBN.';
+    return;
+  }
+  searchRequest = new AbortController();
+  const { signal } = searchRequest;
+  lookupStatus.textContent = 'Searching Open Library…';
+  try {
+    const editions = await findEditions(query, $('lookup-author').value.trim(),
+      AbortSignal.any([signal, AbortSignal.timeout(12000)]));
+    if (signal.aborted) return;
+    lookupStatus.textContent = editions.length
+      ? 'Choose an edition to fill in the details.'
+      : 'No matches. Try another title or ISBN.';
+    for (const book of editions) {
+      const button = document.createElement('button');
+      const details = document.createElement('small');
+      const pages = book.pages ? format(book.pages) + ' pages' : 'Page count unknown';
+      details.textContent = [book.edition, pages].filter(Boolean).join(' · ');
+      if (book.isbn) details.textContent += '\nISBN ' + book.isbn;
+      button.append([book.title, book.author].filter(Boolean).join(' · '), details);
+      button.onclick = () => {
+        for (const field of ['title', 'author', 'isbn', 'pages']) $(field).value = book[field] ?? '';
+        $('form-error').hidden = true;
+        lookup.close();
+        $('title').focus();
+      };
+      $('editions').append(button);
+    }
+  } catch {
+    if (!signal.aborted) lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
+  }
+};
 
 const importDialog = $('import-dialog');
 const fileInput = $('import-file');

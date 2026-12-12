@@ -1,4 +1,4 @@
-import { appendBook, byFinish } from './stack.mjs?v=ee47c0b40f12955a';
+import { appendBook, byFinish } from './stack.mjs?v=25cd987ff23fdf2b';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {

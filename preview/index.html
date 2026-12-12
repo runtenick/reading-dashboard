@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f6f9ff">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./inter.woff2?v=ee47c0b40f12955a" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=ee47c0b40f12955a">
-  <script type="module" src="./main.mjs?v=ee47c0b40f12955a"></script>
+  <link rel="preload" href="./inter.woff2?v=25cd987ff23fdf2b" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=25cd987ff23fdf2b">
+  <script type="module" src="./main.mjs?v=25cd987ff23fdf2b"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -150,11 +150,22 @@
   <dialog id="add-dialog" aria-labelledby="add-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="add-heading">Add a book</h2>
+    <button id="open-lookup"><svg><use href="#search"/></svg>Find a book</button>
     <form id="add-form">
       <label for="title">Book title</label>
       <input id="title" placeholder="Enter a title" autocomplete="off" required maxlength="120">
-      <label for="pages">Pages <small>Optional</small></label>
-      <input id="pages" inputmode="numeric" placeholder="300 if left blank">
+      <label for="author">Author <small>Optional</small></label>
+      <input id="author" autocomplete="off">
+      <div class="edition-fields">
+        <div>
+          <label for="pages">Pages <small>Optional</small></label>
+          <input id="pages" inputmode="numeric" placeholder="Est. 300">
+        </div>
+        <div>
+          <label for="isbn">ISBN <small>Optional</small></label>
+          <input id="isbn" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
       <label for="series">Series <small>Optional</small></label>
       <input id="series" list="suggestions" maxlength="80" autocomplete="off" placeholder="Choose or enter a series">
       <datalist id="suggestions"></datalist>
@@ -184,6 +195,23 @@
       <button class="primary" id="save">Add to stack</button>
     </form>
     <button class="plain" id="add-import">Import Goodreads CSV</button>
+  </dialog>
+  <dialog id="lookup" aria-labelledby="lookup-heading">
+    <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="lookup-heading">Find a book</h2>
+    <p>Open Library receives your search. Your stack stays in this browser.</p>
+    <form id="lookup-form" autocomplete="off">
+      <label for="lookup-query">Title or ISBN</label>
+      <input id="lookup-query" type="search" required autofocus maxlength="200">
+      <label for="lookup-author">Author <small>Optional</small></label>
+      <input id="lookup-author" maxlength="120">
+      <div class="row">
+        <button class="primary"><svg><use href="#search"/></svg>Search</button>
+        <button type="button" class="plain" id="manual">Enter manually</button>
+      </div>
+    </form>
+    <p id="lookup-status" role="status"></p>
+    <div id="editions"></div>
   </dialog>
   <dialog id="import-dialog" aria-labelledby="import-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>

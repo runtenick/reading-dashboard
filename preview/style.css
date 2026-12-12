@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=ee47c0b40f12955a') format('woff2');
+  src: url('./inter.woff2?v=25cd987ff23fdf2b') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=ee47c0b40f12955a') format('woff2');
+  src: url('./plex.woff2?v=25cd987ff23fdf2b') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -466,3 +466,19 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 #import-preview details { border-top: 1px solid var(--rule) }
 #import-preview details div { padding: 6px 4px 12px; overflow-wrap: anywhere; font-weight: 550 }
 #import-preview small { display: block; color: var(--muted); font: 12px/1.6 var(--mono); margin-top: 4px }
+
+#open-lookup { width: 100%; color: var(--blue); background: var(--paper) }
+#add-form label:not(#include), #lookup-form label { margin: 14px 0 6px }
+.edition-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px }
+#lookup { width: min(460px, 94vw) }
+#lookup p { font-size: 13px; margin-bottom: 12px }
+#lookup .row { margin-top: 16px; flex-wrap: wrap; gap: 6px }
+#lookup .row button { flex: 1; padding: 0 6px }
+#manual { color: var(--blue) }
+#lookup-status:empty { display: none }
+#editions { overflow: auto; max-height: min(38dvh, 360px) }
+#editions button {
+  display: block; width: 100%; height: auto; padding: 14px 8px; border: 0; border-top: 1px solid var(--rule);
+  border-radius: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; outline-offset: -3px;
+}
+#editions small { display: block; white-space: pre-line; margin-top: 5px; font: 12px/1.6 var(--mono); color: var(--muted) }
