@@ -10,7 +10,8 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
       value: id === 'mock-pages' ? '300' : 'reveal', hidden: true,
-      children: [], replaceChildren(...items) { this.children = items; },
+      children: [], append(...items) { this.children.push(...items); },
+      replaceChildren(...items) { this.children = items; },
       parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
       removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
       showModal() { this.open = true; }, close() { this.open = false; }
@@ -103,4 +104,59 @@ test('a chart selection, view switch and edit keep the same book in focus and up
   equal($('length').textContent, '472');
   $('newer').onclick();
   equal($('length').textContent, '100');
+});
+
+test('adding or clearing either date updates history without moving the book', async () => {
+  const { element: $, books } = await sandbox();
+  const save = () => $('add-form').onsubmit({ preventDefault() {} });
+  equal($('open-history').hidden, true);
+  $('open-add').onclick();
+  $('title').value = 'New';
+  $('end-date').value = '2024-02-29';
+  save();
+  equal(books()[1].endDate, '2024-02-29');
+  equal($('open-history').hidden, false);
+  $('reading-dates').onclick();
+  equal($('end-date').value, '2024-02-29');
+  $('start-date').value = '2024-03-01';
+  save();
+  equal($('form-error').hidden, false);
+  equal(books()[1].startDate, undefined);
+  $('start-date').value = '2024-02-28';
+  save();
+  equal($('duration').textContent, '2 days');
+  $('older').onclick();
+  $('open-history').onclick();
+  equal($('timeline').children.length, 1);
+  $('timeline').children[0].onclick();
+  equal($('book-title').textContent, 'New');
+  $('edit').onclick();
+  $('start-date').value = $('end-date').value = '';
+  save();
+  equal($('open-history').hidden, true);
+  deepEqual(books()[1], { title: 'New', pages: null });
+});
+
+test('the dated scenario shows monthly totals, cross-year books and one-sided dates', async () => {
+  const { element: $ } = await sandbox();
+  $('sample-preset').value = 'dated';
+  $('load-scenario').onclick();
+  $('confirm-reset').onclick();
+  $('open-history').onclick();
+  equal($('month-total').textContent, '9 books finished in 2025');
+  equal($('months').children[2].children[0], 3);
+  equal($('timeline').children.length, 10);
+  $('starts').onclick();
+  equal($('month-total').textContent, '8 books started in 2025');
+  $('year').value = '2024';
+  $('year').onchange();
+  equal($('month-total').textContent, '1 book started in 2024');
+  equal($('timeline').children.length, 1);
+  $('timeline').children[0].onclick();
+  equal($('duration').textContent, '11 days');
+  $('reading-dates').onclick();
+  $('end-clear').onclick();
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('date-label').textContent, 'Started 24 Dec 2024');
+  equal($('duration').textContent, '');
 });

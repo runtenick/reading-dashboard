@@ -25,3 +25,10 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 - Load four books and use Quick Add with 300 pages. Check that the fifth book brings the height to 9 cm.
 - Load 100 books. Add a one-page book, find it and edit its series. Reload and search for the series. Switch between views and confirm the selection stays on the same book.
 - Repeat a view switch and Quick Add with reduced motion enabled. The selection and totals should update without a zoom or landing animation.
+
+## Check reading dates
+
+1. On a disposable stack, choose "Add dates". Save only a finish date. Open History and check that the book appears in its finish month. Switch to "Started" and check that the book adds nothing to that count.
+2. Select the book in the timeline. Set its start date after the finish date and check that the form stays open. Set both dates to the same day and save. Check for "1 day" after reloading and selecting the book again.
+3. Clear both dates. If no other book has a date, History disappears.
+4. Load "10 books with reading dates". Check for nine finishes and eight starts in 2025. Switch to 2024 and select "Project Hail Mary". Its 11 days span both years.

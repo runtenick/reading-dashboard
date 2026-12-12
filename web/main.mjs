@@ -1,5 +1,5 @@
 import {
-  appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { createScene } from './scene.mjs';
@@ -49,6 +49,7 @@ function render(action) {
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
   $('empty').hidden = !empty;
+  $('open-history').hidden = !books.some(book => book.startDate || book.endDate);
   $('find').disabled = $('open-reset').disabled = empty;
   $('menu').classList.toggle('sample', sample);
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
@@ -100,6 +101,8 @@ function select(next, overview = false, adding = false) {
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
   $('series-name').textContent = book.series || 'Add series';
+  $('date-label').textContent = dateLabel(book);
+  $('duration').textContent = durationLabel(book);
   $('length').textContent = (book.pages === null ? '≈ ' : '') + format(pages);
   $('thickness').textContent = format(bookHeightMm(book));
   $('share').textContent = share < .1 ? '<0.1%' : format(Number(share.toFixed(1))) + '%';
@@ -203,13 +206,46 @@ $('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor(true);
 $('series-tag').onclick = () => {
   if (books[index].series) find(books[index].series);
-  else {
-    editor(true);
-    $('series').focus();
-  }
+  else editor(true, 'series');
 };
 
-function editor(edit) {
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+});
+
+function dateLabel({ startDate, endDate }) {
+  if (startDate && endDate) return dateFormat.formatRange(new Date(startDate), new Date(endDate));
+  if (startDate) return 'Started ' + dateFormat.format(new Date(startDate));
+  if (endDate) return 'Finished ' + dateFormat.format(new Date(endDate));
+  return 'Add dates';
+}
+
+function durationLabel(book) {
+  const days = readingDays(book);
+  return days ? format(days) + (days === 1 ? ' day' : ' days') : '';
+}
+
+$('reading-dates').onclick = () => editor(true, books[index].startDate ? 'end-date' : 'start-date');
+for (const field of ['start', 'end']) {
+  const input = $(field + '-date');
+  const clear = $(field + '-clear');
+  input.oninput = () => {
+    clear.disabled = !input.value;
+    $('form-error').hidden = true;
+  };
+  $(field + '-today').onclick = () => {
+    const now = new Date();
+    input.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    input.oninput();
+  };
+  clear.onclick = () => {
+    input.value = '';
+    input.oninput();
+    input.focus();
+  };
+}
+
+function editor(edit, focus = 'title') {
   const book = edit ? books[index] : null;
   $('add-form').reset();
   $('form-error').hidden = true;
@@ -219,11 +255,18 @@ function editor(edit) {
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
   $('series').value = book?.series ?? '';
+  $('start-date').value = book?.startDate ?? '';
+  $('end-date').value = book?.endDate ?? '';
+  $('start-date').oninput();
+  $('end-date').oninput();
   const tags = new Set(books.map(b => b.series).filter(Boolean));
   $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
-    const input = { title: $('title').value, pages: $('pages').value, series: $('series').value };
+    const input = {
+      title: $('title').value, pages: $('pages').value, series: $('series').value,
+      startDate: $('start-date').value, endDate: $('end-date').value
+    };
     const base = sample && !$('keep').checked ? [] : books;
     let next;
     try {
@@ -237,7 +280,7 @@ function editor(edit) {
     update(next, edit ? 'edit' : 'add');
   };
   dialog.showModal();
-  $('title').focus();
+  $(focus).focus();
 }
 
 $('find').onclick = () => find();
@@ -272,6 +315,70 @@ function results(seriesOnly = false) {
   }
   $('matches').textContent = matches.length + (matches.length === 1 ? ' book' : ' books') + ' · ' + format(pages) + ' pages';
   $('results').replaceChildren(...matches);
+}
+
+$('open-history').onclick = () => {
+  const years = new Set();
+  for (const { startDate, endDate } of books) {
+    if (!startDate && !endDate) continue;
+    const first = Number((startDate || endDate).slice(0, 4));
+    const last = Number((endDate || startDate).slice(0, 4));
+    for (let y = first; y <= last; y++) years.add(String(y).padStart(4, '0'));
+  }
+  const options = [...years].sort().reverse();
+  $('year').replaceChildren(...options.map(year => new Option(year, year)));
+  const selected = books[index];
+  $('year').value = (selected.endDate || selected.startDate)?.slice(0, 4) ?? options[0];
+  showYear();
+  $('history').showModal();
+};
+
+$('year').onchange = showYear;
+function showYear() {
+  const year = readingYear(books, $('year').value);
+  $('starts').onclick = () => showMonths(year, 'starts');
+  $('finishes').onclick = () => showMonths(year, 'finishes');
+  showMonths(year, year.finishes.some(Boolean) ? 'finishes' : 'starts');
+
+  $('timeline').replaceChildren(...year.entries.map(entry => {
+    const book = books[entry.index];
+    const row = document.createElement('button');
+    row.className = 'plain';
+    row.setAttribute('aria-current', String(entry.index === index));
+    row.onclick = () => {
+      $('history').close();
+      select(entry.index);
+    };
+    const dates = document.createElement('small');
+    dates.textContent = [dateLabel(book), durationLabel(book)].filter(Boolean).join(' · ');
+    const span = document.createElement('i');
+    span.style.setProperty('--start', entry.offset / year.days * 100 + '%');
+    span.style.width = entry.days / year.days * 100 + '%';
+    row.append(book.title, dates, span);
+    return row;
+  }));
+  $('timeline').scrollTop = 0;
+}
+
+function showMonths(year, mode) {
+  for (const id of ['starts', 'finishes']) $(id).setAttribute('aria-pressed', String(mode === id));
+  const counts = year[mode];
+  const total = counts.reduce((sum, n) => sum + n, 0);
+  $('month-total').textContent = format(total) + (total === 1 ? ' book ' : ' books ')
+    + (mode === 'starts' ? 'started' : 'finished') + ' in ' + $('year').value;
+  const max = Math.max(1, ...counts);
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  $('months').replaceChildren(...counts.map((count, i) => {
+    const column = document.createElement('div');
+    const bar = document.createElement('i');
+    bar.style.height = 65 * count / max + 'px';
+    const label = document.createElement('small');
+    label.textContent = months[i];
+    column.setAttribute('role', 'img');
+    column.setAttribute('aria-label', months[i] + ': ' + count);
+    column.append(count || '', bar, label);
+    return column;
+  }));
 }
 
 render();
