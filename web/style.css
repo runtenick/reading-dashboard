@@ -265,11 +265,77 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
 #results button[aria-current=true] { color: var(--blue) }
 #results small { font: 500 12px var(--mono); color: var(--muted); white-space: nowrap }
 
+#open-history { color: var(--blue); padding: 0 9px }
+#reading-dates {
+  display: flex;
+  padding: 0;
+  color: var(--muted);
+  font-weight: 470;
+  font-size: 13px;
+  min-height: 32px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+#reading-dates svg { width: 16px; height: 16px }
+#date-label { flex: 1 1 auto; max-width: calc(100% - 24px) }
+#duration { color: var(--blue); font: 500 12px var(--mono) }
+#duration:empty { display: none }
+fieldset { margin: 20px 0 0; padding: 0; border: 0; min-width: 0 }
+legend { font-weight: 550; padding: 0 }
+legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
+.date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.date-fields label { font-size: 13px; color: var(--muted); margin: 12px 0 6px }
+.date-fields input { min-width: 0; padding: 0 6px; font-size: 16px }
+.date-fields button { height: 36px; padding: 0 4px; font-size: 13px; color: var(--blue) }
+.date-fields button + button { color: var(--muted) }
+#include { margin-top: 12px }
+#history { width: min(620px, 94vw) }
+#year { width: auto; font: 500 16px var(--mono) }
+#history p { font-size: 13px; margin: 6px 0 10px }
+#history #month-total { margin: 20px 0 8px; color: var(--ink); font-weight: 550 }
+#months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  background: linear-gradient(var(--rule) 1px, transparent 1px) left bottom 22px / 100% 22px;
+  font: 500 12px var(--mono);
+  color: var(--blue);
+}
+#months div { height: 110px; display: flex; flex-direction: column; justify-content: end; align-items: center }
+#months i { background: var(--blue); width: 54%; max-width: 24px; border-radius: 2px 2px 0 0; margin-top: 4px }
+#months small { color: var(--muted); font-size: 11px; height: 22px; padding-top: 7px; background: white; width: 100%; text-align: center }
+#history h3 { margin-top: 26px; letter-spacing: -.03em }
+#timeline { overflow: auto; max-height: min(38dvh, 360px); scrollbar-width: thin }
+#timeline button {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px;
+  width: 100%; height: auto; min-height: 60px;
+  padding: 10px 0 23px; border: 0; border-radius: 0;
+  white-space: normal; text-align: left; overflow-wrap: anywhere;
+}
+#timeline button:focus-visible { outline-offset: -3px }
+#timeline small { color: var(--muted); font: 500 12px/18px var(--mono) }
+#timeline button::before, #timeline i {
+  content: ''; position: absolute; bottom: 8px; height: 8px; border-radius: 2px;
+}
+#timeline button::before {
+  left: 0; width: 100%; background: linear-gradient(90deg, var(--rule) 1px, #edf3fd 1px) 0 0 / calc(100% / 12) 100%;
+}
+#timeline i { background: #779ce5; min-width: 5px; left: min(var(--start), 100% - 5px) }
+#timeline [aria-current=true], #timeline button:hover { color: var(--blue) }
+#timeline [aria-current=true] i, #timeline button:hover i { background: var(--blue) }
+
 @media (max-width: 1100px) {
   main { --inset: 4vw; --side: 20vw }
   #totals { width: 90% }
   #insight, #difference, dt { font-size: 13px }
   dd { font-size: 14px }
+}
+@media (max-width: 880px) {
+  #open-history span { display: none }
 }
 @media (max-width: 820px) {
   header { height: 62px; padding: 0 16px }
@@ -279,6 +345,9 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
   #menu { margin-left: 12px; padding: 0 5px; font-size: 12px }
   #actions { gap: 6px }
   #find { margin: 0 }
+  #open-history { padding: 0; width: 36px }
+  #reading-dates { display: inline-flex; min-height: 28px }
+  #identity button { vertical-align: middle }
   #quick-add { padding: 0; width: 38px }
   #quick-add span, .hint, #position, #distribution { display: none }
   #open-add { padding: 0 10px; gap: 4px; font-size: 13px }
@@ -308,7 +377,7 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
   #edit { position: absolute; right: 12px; top: 18px }
   #book-title { font-size: 26px; padding-right: 32px }
   #book-title.long { font-size: 19px }
-  #series-tag { margin: 0; min-height: 26px; font-size: 13px }
+  #series-tag { margin: 0 14px 0 0; min-height: 26px; font-size: 13px }
   dl { display: flex; margin: 9px 0 14px; justify-content: space-between; border-top: 1px solid var(--rule) }
   dl div { display: block; border: 0 !important; padding: 11px 0 0 }
   dt { font-size: 12px; margin-bottom: 4px }
@@ -340,6 +409,18 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
   }
   header:has(.sample) h1, #menu.sample { margin-bottom: 9px }
   dialog { padding: 24px }
+  #history { padding: 22px 16px }
+  #history .toggle button { padding: 0 9px }
+  #timeline small { width: 100% }
+  #months small { font-size: 10px }
+  #add-dialog { padding: 22px 16px }
+  .date-fields { gap: 8px }
+  .date-fields input { padding: 0 3px }
+  #add-form > label { margin-top: 16px }
+}
+@media (min-width: 375px) and (max-width: 440px) {
+  #actions:has(#open-history:not([hidden])) #open-add span { display: none }
+  #actions:has(#open-history:not([hidden])) #open-add { width: 40px }
 }
 @media (max-width: 410px) {
   #average { display: none }
@@ -356,6 +437,10 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
   header, footer { padding-left: 10px; padding-right: 10px }
   #open-add span, .toggle svg { display: none }
   #actions { gap: 2px }
+  #actions button { width: 33px }
+  .date-fields { grid-template-columns: 1fr; gap: 0 }
+  #history .toggle button { padding: 0 6px }
+  #year { padding: 0 6px }
   #open-add { width: 40px }
   .metric strong { font-size: 19px }
   #menu.sample::after { left: 42px }

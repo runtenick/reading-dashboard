@@ -18,13 +18,21 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Add and edit books
 
-Choose "Add book" and enter the title of a finished book. The page count and series are optional. A blank page count adds an estimated 300 pages. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
+Choose "Add book" and enter the title of a finished book. The page count, series and reading dates are optional. A blank page count adds an estimated 300 pages. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
 
 Use the pencil to correct a title, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 
+## See your reading history
+
+Choose "Add dates" under a title or enter dates when you add a book. You can record when you started, when you finished or both. Use "Today" to fill either date and "Clear" to remove it. Dates never change the stack order.
+
+After you save a date, choose "History" in the header. On a phone, tap the chart icon beside search. Pick a year and switch between "Started" and "Finished" to compare monthly counts.
+
+The timeline shows when your books overlapped. A single date marks one day. With both dates, the book shows its [reading span](GLOSSARY.md). Choose a title to focus on its spine.
+
 ## Try a scenario
 
-Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books and confirm "Load scenario". This replaces the current stack. "Reset stack" clears it after confirmation. Neither action can be undone.
+Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears it after confirmation. Neither action can be undone.
 
 Quick Add adds a mock book. On a phone, tap the lightning bolt. Change "Pages per new mock book" in stack settings to use any whole number between 1 and 10,000 for the rest of the visit. It starts at 300 and leaves scenario page counts alone.
 
