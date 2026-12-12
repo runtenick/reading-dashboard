@@ -108,6 +108,33 @@ export function editBook(books, index, { title, design }) {
 }
 
 export function sampleStack(preset = 'reveal') {
+  if (preset === 'reading-list') {
+    return [
+      { title: 'Project Hail Mary', pages: 476 },
+      { title: 'A Game of Thrones', pages: 835 },
+      { title: 'A Clash of Kings', pages: 1009 },
+      { title: 'The Hobbit, or There and Back Again', pages: 366 },
+      { title: 'The Travelling Cat Chronicles', pages: 281 },
+      { title: 'A Storm of Swords', pages: 1177 },
+      { title: 'A Feast for Crows', pages: 1060 },
+      { title: 'A Dance with Dragons', pages: 1125 },
+      { title: 'The Housemaid', pages: 338 },
+      { title: 'The Three-Body Problem', pages: 472 },
+      { title: 'Les Forceurs de blocus', pages: 90 },
+      { title: 'The Duke and I', pages: 384 },
+      { title: 'The Devotion of Suspect X', pages: 298 },
+      { title: 'I Am Legend', pages: 101 },
+      { title: 'Dark Matter', pages: 342 },
+      { title: 'Red Rising', pages: 382 },
+      { title: 'Golden Son', pages: 466 },
+      { title: 'Morning Star', pages: 524 },
+      { title: 'The Alchemist', pages: 182 },
+      { title: 'Dungeon Crawler Carl', pages: 450 },
+      { title: "Carl's Doomsday Scenario", pages: 386 },
+      { title: 'Iron Gold', pages: 602 }
+    ];
+  }
+
   const sizes = { reveal: [4, 300], ten: [10, 300], hundred: [100, 300], thick: [1, 2000] };
   if (!Object.hasOwn(sizes, preset)) throw new RangeError('Choose a sample preset.');
   const [count, pages] = sizes[preset];

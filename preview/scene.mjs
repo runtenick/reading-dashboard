@@ -1,6 +1,6 @@
-import { atmosphere, paintWorld } from './atmosphere.mjs?v=ccb91691e1cc56bc';
-import { colors, layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs?v=ccb91691e1cc56bc';
-import { surface, rect, spine, symbol } from './book.mjs?v=ccb91691e1cc56bc';
+import { atmosphere, paintWorld } from './atmosphere.mjs?v=fde5975a55255066';
+import { colors, layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs?v=fde5975a55255066';
+import { surface, rect, spine, symbol } from './book.mjs?v=fde5975a55255066';
 
 const canvas = document.getElementById('art');
 const ctx = canvas.getContext('2d');

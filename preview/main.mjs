@@ -1,9 +1,9 @@
 import {
   appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, designFor, colors, accents, choices
-} from './stack.mjs?v=ccb91691e1cc56bc';
-import { showStack, view, pick } from './scene.mjs?v=ccb91691e1cc56bc';
-import { portrait, spine, symbol } from './book.mjs?v=ccb91691e1cc56bc';
+} from './stack.mjs?v=fde5975a55255066';
+import { showStack, view, pick } from './scene.mjs?v=fde5975a55255066';
+import { portrait, spine, symbol } from './book.mjs?v=fde5975a55255066';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
