@@ -111,14 +111,17 @@ function checkMetadata(book) {
   }
 }
 
-export function appendBook(books, input) {
+export function pageCount(value) {
+  const raw = String(value ?? '').trim();
+  const pages = Number(raw);
+  return /^\d+$/.test(raw) && pages >= 1 && pages <= 10000 ? pages : null;
+}
+
+// A CSV draft can still need a page count before it joins the stack.
+export function bookDraft(input) {
   const title = input.title.trim();
   if (!title || title.length > 120) throw new RangeError('Enter a title up to 120 characters.');
-  const rawPages = String(input.pages ?? '').trim();
-  const pages = rawPages ? Number(rawPages) : null;
-  if (rawPages && (!/^\d+$/.test(rawPages) || pages < 1 || pages > 10000)) {
-    throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
-  }
+  const pages = pageCount(input.pages);
   const book = { title, pages };
   for (const key of ['isbn', 'author', 'rating', 'goodreadsId', 'goodreadsTitle', 'volume']) {
     if (input[key] !== undefined) book[key] = input[key];
@@ -130,6 +133,12 @@ export function appendBook(books, input) {
   if (series) book.series = series;
   if (input.design) book.design = validateDesign(input.design);
   checkMetadata(book);
+  return book;
+}
+
+export function appendBook(books, input) {
+  const book = bookDraft(input);
+  if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   return [...books, book].sort(byFinish);
 }
 
@@ -257,7 +266,6 @@ export function sampleStack(preset = 'reveal') {
   }));
 }
 
-export function appendMockBook(books, pages = DEFAULT_PAGES) {
-  if (!String(pages).trim()) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+export function appendMockBook(books, pages) {
   return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
 }

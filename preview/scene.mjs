@@ -1,5 +1,5 @@
-import { drawBook } from './book.mjs?v=191dc8872d502f90';
-import { DEFAULT_PAGES } from './stack.mjs?v=191dc8872d502f90';
+import { drawBook } from './book.mjs?v=b377ea613036ac91';
+import { DEFAULT_PAGES } from './stack.mjs?v=b377ea613036ac91';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
