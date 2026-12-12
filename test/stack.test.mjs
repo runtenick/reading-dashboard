@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
-import { appendBook, readStack, saveStack, stackHeightMm } from '../web/stack.mjs';
+import { layoutStack, appendBook, readStack, saveStack, stackHeightMm } from '../web/stack.mjs';
 
 test('five 300-page books stack to the height of the 90 mm mug', () => {
   let books = [];
@@ -36,4 +36,43 @@ test('a fresh browser stack is empty and reads saved books in order', () => {
 test('unreadable saved data is reported rather than silently replaced', () => {
   throws(() => readStack({ getItem: () => 'not JSON' }));
   throws(() => readStack({ getItem: () => '[{"title":"Test","pages":-1}]' }));
+});
+
+test('adding a book leaves unreadable data untouched even if it changed after load', () => {
+  let saved = '[]';
+  const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+  const next = appendBook(readStack(storage), { title: 'River Glass' });
+  for (const invalid of ['broken', '[{"title":"Test","pages":{}}]', '[{"title":"Test"}]']) {
+    saved = invalid;
+    throws(() => saveStack(storage, next));
+    equal(saved, invalid);
+  }
+});
+
+test('the original browser key and page estimates survive adding another book', () => {
+  const key = 'reading-dashboard.stack.v1';
+  const map = new Map([[key, '[{"title":"First","pages":null}]']]);
+  const storage = { getItem: name => map.get(name) ?? null, setItem: (name, value) => map.set(name, value) };
+  saveStack(storage, appendBook(readStack(storage), { title: 'Second', pages: '200' }));
+  deepEqual(JSON.parse(map.get(key)), [{ title: 'First', pages: null }, { title: 'Second', pages: 200 }]);
+});
+
+test('the pile and mug zoom out together when the next book reaches the top', () => {
+  const books = Array(5).fill({ title: 'Wind', pages: null });
+  const atMug = layoutStack(books, 360, 420);
+  equal(atMug.scale, 1);
+  equal(atMug.books.at(-1).top, -90);
+  const tall = layoutStack(Array(50).fill(books[0]), 360, 420);
+  equal(tall.books.at(-1).top, -900);
+  equal(tall.scale < 1, true);
+  equal((900 + 36) * tall.scale <= 420, true);
+});
+
+test('the camera levels out as the pile crosses successive mug heights', () => {
+  const view = pages => layoutStack([{ title: 'Light', pages }], 390, 400);
+  equal(view(1499).levels, 0);
+  equal(view(1500).levels, 1);
+  equal(view(3000).levels, 2);
+  equal(view(3000).pitch < view(1500).pitch, true);
+  equal(view(1500).pitch < view(1499).pitch, true);
 });

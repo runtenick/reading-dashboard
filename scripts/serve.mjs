@@ -8,6 +8,7 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/main.mjs', ['main.mjs', 'text/javascript']],
   ['/stack.mjs', ['stack.mjs', 'text/javascript']],
+  ['/scene.mjs', ['scene.mjs', 'text/javascript']],
 ]);
 createServer(async (req, res) => {
   const asset = assets.get((req.url ?? '/').split('?')[0]);
