@@ -1,0 +1,9 @@
+{
+  "name": "reading-dashboard",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node --check web/main.mjs && node --check web/stack.mjs && node --test && npm run build"
+  }
+}
