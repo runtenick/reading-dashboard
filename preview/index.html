@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e2c">
+  <title>Reading Stack</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css?v=d165f178c62ed21c">
+  <script type="module" src="./main.mjs?v=d165f178c62ed21c"></script>
+</head>
+<body>
+  <main>
+    <canvas id="art" aria-hidden="true"></canvas>
+    <header>
+      <h1>
+        <svg width="44" height="40" viewBox="0 0 32 28" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#100f30" d="M1 7h3V5h8v1h3v2h2V6h3V5h8v2h3v17H19v2h-6v-2H1z"/>
+          <path fill="#d77b32" d="M2 9h28v14H18v2h-4v-2H2z"/>
+          <path fill="#ffca68" d="M3 8h9v1h3v13h-4v-1H3zm26 0h-9v1h-3v13h4v-1h8z"/>
+          <path fill="#fff4c9" d="M5 6h6v1h3v2h1v11h-3v-1H5zm22 0h-6v1h-3v2h-1v11h3v-1h7z"/>
+          <path fill="#d5974f" d="M7 10h5v1H7zm0 3h6v1H7zm0 3h5v1H7zm13-6h5v1h-5zm-1 3h6v1h-6zm1 3h5v1h-5z"/>
+          <path fill="#ffcf63" d="M15 0h2v2h2v1h-2v2h-2V3h-2V2h2zM2 2h2v2H2zm26-1h2v2h-2z"/>
+        </svg>
+        Reading Stack
+      </h1>
+      <div id="actions">
+        <button id="sample" class="glass"><span aria-hidden="true"></span><span id="sample-name">Try sample</span></button>
+        <button id="menu" class="glass square" aria-label="Stack settings">
+          <svg width="24" height="8" viewBox="0 0 24 8" fill="currentColor" aria-hidden="true"><path d="M1 2h4v4H1zm9 0h4v4h-4zm9 0h4v4h-4z"/></svg>
+        </button>
+      </div>
+      <button class="glass" hidden id="back">← Overview</button>
+    </header>
+    <div id="stats" role="status">
+      <div class="measure" aria-label="Estimated height">
+        <span class="star"></span><span><span id="height">0</span> cm</span><span class="star"></span>
+      </div>
+      <div id="count"></div>
+    </div>
+    <footer id="overview">
+      <button id="explore" class="hint"><span>Tap the stack to explore</span><span>Explore</span></button>
+      <button id="open-add" class="primary"><span aria-hidden="true">+</span> Add a book</button>
+      <button id="compare" class="glass" hidden></button>
+    </footer>
+    <footer id="browse" hidden>
+      <p>Drag to climb · Pinch to zoom · Tap to inspect</p>
+      <div>
+        <button id="minus" class="glass square" aria-label="Zoom out">−</button>
+        <select id="book-list" class="glass" aria-label="Find a book"></select>
+        <button id="plus" class="glass square" aria-label="Zoom in">+</button>
+      </div>
+    </footer>
+    <p id="storage-warning" role="alert" hidden></p>
+    <noscript>Turn on JavaScript to add and save books.</noscript>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-heading">
+    <button class="square close" aria-label="Close">×</button>
+    <h2 id="settings-heading">Your stack</h2>
+    <p id="privacy">Your books stay in this browser.</p>
+    <p>Each page adds an estimated 0.06 mm. Five 300-page books reach the rim of the 9 cm mug.</p>
+    <button class="glass" id="open-reset">Reset stack</button>
+  </dialog>
+  <dialog id="add-dialog" aria-labelledby="add-heading">
+    <button class="square close" aria-label="Cancel">×</button>
+    <h2 id="add-heading">Add a finished book</h2>
+    <form id="add-form">
+      <div class="preview">
+        <canvas id="cover" width="510" height="650" aria-label="Cover preview"></canvas>
+        <canvas id="binding" width="360" height="40" aria-label="Spine preview"></canvas>
+      </div>
+      <div class="controls">
+        <label for="title">Book title</label>
+        <input id="title" placeholder="Enter a title" autocomplete="off" required maxlength="120">
+        <div id="page-field">
+          <label for="pages">Pages <small>Optional</small></label>
+          <input id="pages" type="text" inputmode="numeric" placeholder="300 if left blank">
+        </div>
+        <div id="basic"></div>
+        <details id="more">
+          <summary>More options</summary>
+          <div id="extra"></div>
+        </details>
+        <p id="form-error" role="alert" hidden></p>
+        <button class="primary" id="save" type="submit">Add to stack</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="inspect" aria-labelledby="full-title">
+    <button class="square close" aria-label="Close book">×</button>
+    <canvas id="book" width="760" height="980" aria-label="Drag horizontally to turn the book"></canvas>
+    <div class="turn">
+      <button id="left" class="glass square" aria-label="Turn left">‹</button>
+      Drag to turn
+      <button id="right" class="glass square" aria-label="Turn right">›</button>
+    </div>
+    <h2 id="full-title"></h2>
+    <p id="detail"></p>
+    <button id="edit" class="primary">Edit book</button>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-heading" aria-describedby="reset-note">
+    <h2 id="reset-heading">Reset stack?</h2>
+    <p id="reset-note"></p>
+    <button class="primary" id="confirm-reset">Reset stack</button>
+    <button class="cancel" id="cancel-reset" autofocus>Cancel</button>
+  </dialog>
+</body>
+</html>
