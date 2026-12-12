@@ -1,9 +1,9 @@
 import {
   appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, designFor, colors, accents, choices
-} from './stack.mjs?v=a43eee164d3b157d';
-import { showStack, view, pick } from './scene.mjs?v=a43eee164d3b157d';
-import { portrait, spine, symbol } from './book.mjs?v=a43eee164d3b157d';
+} from './stack.mjs?v=ccb91691e1cc56bc';
+import { showStack, view, pick } from './scene.mjs?v=ccb91691e1cc56bc';
+import { portrait, spine, symbol } from './book.mjs?v=ccb91691e1cc56bc';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -145,11 +145,12 @@ for (const [field, values] of Object.entries(choices)) {
     button.dataset.field = field;
     button.setAttribute('aria-label', value);
     if (field === 'color' || field === 'accent') {
-      button.style.backgroundColor = colors[value] ?? accents[value];
+      button.className = 'swatch';
+      button.style.setProperty('--swatch', colors[value] ?? accents[value]);
     } else if (field === 'symbol') {
       const icon = document.createElement('canvas');
       icon.width = icon.height = 36;
-      symbol(icon.getContext('2d'), value, '#ffdc87', 18, 18, 34);
+      symbol(icon.getContext('2d'), value, '#fff4d8', 18, 18, 34);
       button.append(icon);
     } else button.textContent = value;
     button.onclick = () => {

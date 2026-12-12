@@ -6,35 +6,30 @@
   <meta name="theme-color" content="#090e2c">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=a43eee164d3b157d">
-  <script type="module" src="./main.mjs?v=a43eee164d3b157d"></script>
+  <link rel="stylesheet" href="./style.css?v=ccb91691e1cc56bc">
+  <script type="module" src="./main.mjs?v=ccb91691e1cc56bc"></script>
 </head>
 <body>
   <main>
     <canvas id="art" aria-hidden="true"></canvas>
     <header>
       <h1>
-        <svg width="44" height="40" viewBox="0 0 32 28" shape-rendering="crispEdges" aria-hidden="true">
-          <path fill="#100f30" d="M1 7h3V5h8v1h3v2h2V6h3V5h8v2h3v17H19v2h-6v-2H1z"/>
-          <path fill="#d77b32" d="M2 9h28v14H18v2h-4v-2H2z"/>
-          <path fill="#ffca68" d="M3 8h9v1h3v13h-4v-1H3zm26 0h-9v1h-3v13h4v-1h8z"/>
-          <path fill="#fff4c9" d="M5 6h6v1h3v2h1v11h-3v-1H5zm22 0h-6v1h-3v2h-1v11h3v-1h7z"/>
-          <path fill="#d5974f" d="M7 10h5v1H7zm0 3h6v1H7zm0 3h5v1H7zm13-6h5v1h-5zm-1 3h6v1h-6zm1 3h5v1h-5z"/>
-          <path fill="#ffcf63" d="M15 0h2v2h2v1h-2v2h-2V3h-2V2h2zM2 2h2v2H2zm26-1h2v2h-2z"/>
+        <svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 6Q8 3 2 4v15q6-1 11 2 5-3 11-2V4q-6-1-11 2v15"/>
         </svg>
         Reading Stack
       </h1>
       <div id="actions">
         <button id="quick-add" class="glass">+ Quick Add</button>
         <button id="menu" class="glass square" aria-label="Stack settings">
-          <svg width="24" height="8" viewBox="0 0 24 8" fill="currentColor" aria-hidden="true"><path d="M1 2h4v4H1zm9 0h4v4h-4zm9 0h4v4h-4z"/></svg>
+          <svg width="19" height="8" viewBox="0 0 24 8" fill="currentColor" aria-hidden="true"><path d="M1 2h4v4H1zm9 0h4v4h-4zm9 0h4v4h-4z"/></svg>
         </button>
       </div>
       <button class="glass" hidden id="back">← Overview</button>
     </header>
     <div id="stats" role="status">
       <div class="measure" aria-label="Estimated height">
-        <span class="star"></span><span><span id="height">0</span> cm</span><span class="star"></span>
+        <span id="height">0</span> cm
       </div>
       <div id="count"></div>
     </div>
