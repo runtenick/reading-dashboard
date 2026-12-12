@@ -4,7 +4,7 @@ Choose "Add a book" and enter the title of a finished ebook. Each page adds an e
 
 "Quick Add" adds a mock book to the current stack with one tap. Open the three-dot menu to set "Pages per new mock book" to any whole number from 1 to 10,000. It starts at 300 and applies to subsequent mock books during this visit.
 
-The same menu has four scenarios: four 300-page books at 7.2 cm, 10 books, 100 books, and one 2,000-page book. Choose one and confirm "Load scenario" to replace the current stack. Scenarios keep their fixed page counts. Manual books, mock books and scenarios all use the same saved stack.
+The same menu offers stacks of 1, 4, 10, 22 or 100 books. The 22-book scenario puts "Project Hail Mary" at the bottom and "Iron Gold" at the top. Its 11,346 pages add up to 68.076 cm. Choose a scenario and confirm "Load scenario" to replace the current stack. Scenarios keep their fixed page counts. Manual books, mock books and scenarios all use the same saved stack.
 
 The tower starts underground. Daylight grows between 6 and 12 cm. The fifth 300-page book brings the tower to 9 cm, halfway into daylight. Watch the light change after the book settles. Grass thins as the tower grows, and the scenery stays the same above 30 cm. Turn on reduced motion to skip the landing and keep the scene still.
 

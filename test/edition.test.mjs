@@ -62,3 +62,14 @@ test('sample presets have fixed sizes and mock books use the requested pages', a
   }
   throws(() => sampleStack('unknown'), RangeError);
 });
+
+test('the 22-book scenario preserves reading order and individual thicknesses', () => {
+  const books = sampleStack('reading-list');
+  equal(books.length, 22);
+  equal(books[0].title, 'Project Hail Mary');
+  equal(books.at(-1).title, 'Iron Gold');
+  equal(stackHeightMm(books), 680.76);
+  const layers = layoutStack(books, 390, 844).books;
+  equal(layers[5].thickness, 70.62);
+  equal(layers[10].thickness, 5.4);
+});
