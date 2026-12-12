@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import * as stack from '../web/stack.mjs';
 import { previewGoodreads } from '../web/goodreads.mjs';
+import { normalizeIsbn } from '../web/catalog.mjs';
 
 // Exercise the page's actual event handlers with a minimal document and renderer.
-async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
+async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEditions) {
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -27,7 +28,8 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
   const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
   runInNewContext(source, {
-    ...stack, previewGoodreads, Intl, window: { localStorage: storage }, Option: class {},
+    ...stack, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl,
+    window: { localStorage: storage }, Option: class {},
     document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },
     matchMedia: () => ({ matches: true }), createScene: () => () => {}
   });
@@ -209,4 +211,77 @@ test('the import preview shows inferred details before saving and keeps the sele
   $('open-import').onclick();
   await $('import-file').onchange();
   equal($('save-import').disabled, true);
+});
+
+test('choosing an edition fills an editable draft and leaves the saved stack alone', async () => {
+  const { element: $, books } = await sandbox(undefined, async () => [
+    { title: 'Moon', author: 'A. Vale', edition: 'North Press, 2022', pages: 221, isbn: '9781234567897' },
+    { title: 'Moon', author: 'A. Vale', edition: 'South Press, 2024', pages: null }
+  ]);
+  $('open-add').onclick();
+  $('end-date').value = '2025-01-03';
+  $('open-lookup').onclick();
+  $('lookup-query').value = 'Moon';
+  await $('lookup-form').onsubmit({ preventDefault() {} });
+  const [first, second] = $('editions').children;
+  equal(first.children[1].textContent.includes('North Press, 2022'), true);
+  equal(first.children[1].textContent.includes('221 pages'), true);
+  equal(second.children[1].textContent.includes('Page count unknown'), true);
+  first.onclick();
+  equal(books().length, 1);
+  equal($('title').value, 'Moon');
+  equal($('author').value, 'A. Vale');
+  equal($('isbn').value, '9781234567897');
+  equal(String($('pages').value), '221');
+  $('author').value = 'Ada Vale';
+  $('pages').value = '222';
+  $('add-form').onsubmit({ preventDefault() {} });
+  deepEqual(books()[1], {
+    title: 'Moon', author: 'Ada Vale', isbn: '9781234567897', pages: 222, endDate: '2025-01-03'
+  });
+  $('edit').onclick();
+  equal($('open-lookup').hidden, true);
+  equal($('author').value, 'Ada Vale');
+  $('isbn').value = '';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal(books()[1].isbn, undefined);
+
+  $('open-add').onclick();
+  $('pages').value = '100';
+  $('open-lookup').onclick();
+  $('lookup-query').value = 'Moon';
+  await $('lookup-form').onsubmit({ preventDefault() {} });
+  $('editions').children[1].onclick();
+  equal($('pages').value, '');
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal(books()[1].pages, null);
+  equal($('length').textContent, '≈ 300');
+});
+
+test('no match, a failed search and a late response leave manual entry available', async () => {
+  let finish;
+  const { element: $, books } = await sandbox([], async query => {
+    if (query === 'Missing') return [];
+    if (query === 'Slow') return new Promise(resolve => { finish = resolve; });
+    throw new Error('Offline');
+  });
+  $('open-add').onclick();
+  $('title').value = 'My draft';
+  $('open-lookup').onclick();
+  const search = query => {
+    $('lookup-query').value = query;
+    return $('lookup-form').onsubmit({ preventDefault() {} });
+  };
+  const pending = search('Slow');
+  await search('Missing');
+  equal($('lookup-status').textContent.includes('No matches'), true);
+  finish([{ title: 'Stale' }]);
+  await pending;
+  equal($('editions').children.length, 0);
+  await search('Offline');
+  equal($('lookup-status').textContent.includes('unavailable'), true);
+  $('manual').onclick();
+  equal($('lookup').open, false);
+  $('add-form').onsubmit({ preventDefault() {} });
+  deepEqual(books(), [{ title: 'My draft', pages: null }]);
 });
