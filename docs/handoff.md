@@ -1,12 +1,15 @@
 # Reading Stack implementation handoff
 
-The design interview is complete. The [approved specification](mvp-0.md) defines MVP 0. The current app still draws the original blueprint. See the [visual direction](visual-direction.md) for the reasoning and deferred features.
+## Prompt for a new session
 
-Open the [ascent and editor study](references/ascent-and-editor.png) before drawing the scene. Match its layered light, quiet space and distinct spines. Follow the [glossary](../GLOSSARY.md) for proportions. The reference mug is too small.
+> Build Reading Stack MVP 0 in runtenick/reading-dashboard. Fetch codex/mvp-0-design for the approved handoff if your checkout lacks it. Preserve any work already underway.
+>
+> Follow docs/mvp-0.md and look at docs/references/ascent-and-editor.png. Make finishing an ebook feel like placing a treasured object on a growing tower. Use your judgment on the art, motion and implementation. Try it on mobile and desktop, refine what you see, then share a preview and a verified GitHub branch.
 
-## Suggested build order
+## Where to start
 
-1. Run `npm run check` and `npm start` from the repo root. Preserve the calculations, input validation, saved stacks and storage error handling in `web/stack.mjs` and `web/main.mjs`. Replace the existing layout, renderer and controls as needed.
-2. Start with the fifth book landing. Show four 300-page sample books in the cavern. Add a fifth and watch the tower reach the mug before the forest appears. Compare the result on a phone-sized screen with the reference. Check reduced motion too.
-3. Finish the editor and saved designs, then Explore and Inspect. Follow the phone checks in the spec with thin books, long titles and a large sample stack. Keep sample sessions isolated from saved books.
-4. Run `npm run check` again. Report which interactions and viewport sizes you verified. Offer a preview for Nico to try.
+The [specification](mvp-0.md) defines the experience and includes the phone checks. The [visual direction](visual-direction.md) explains the choices and deferred features. The [concept image](references/ascent-and-editor.png) shows the mood. Its mug is too small, so use the [glossary](../GLOSSARY.md) for scale.
+
+A useful first visual test is the fifth 300-page book landing. Does it feel heavy? Does the tower meet the mug exactly before the forest appears?
+
+Keep the calculations, validation, reset behavior and compatibility with saved stacks. You can replace the blueprint interface and renderer. Run `npm start` for the app and `npm run check` for verification.
