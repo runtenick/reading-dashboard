@@ -19,3 +19,16 @@
 - Agent-facing writing: always read and apply [Writing for agents](.agents/skills/writing-for-agents/SKILL.md) when writing or editing `AGENTS.md`, a skill, or other instructions agents rely on. For documents used by both audiences, apply both without weakening instructions or changing domain meaning.
 - Add a term to `GLOSSARY.md` when its agreed meaning affects behavior or prevents a real ambiguity. Record a decision under `docs/adr/` only if it is hard to reverse, involves a real trade-off, and needs its rationale preserved.
 - When a change affects a documented behavior, update the doc and the behavior test in the same PR. Keep explanations in the docs and the concrete behavior in the tests.
+
+## GitHub workflow
+
+- Fetch the remote branches before starting. Reuse the active branch and PR for the feature across sessions. Start a new feature from current `origin/main`. Preserve work already underway.
+- Before a handoff, commit and push the task's changes, including referenced assets. Verify the remote branch tip matches the commit and link it.
+- When the feature is ready, open or update one PR into `main`. Merge automatically only for very small, straightforward, low-risk changes once local and GitHub checks pass. Otherwise send Nico the PR link, what to review and any unverified behavior. Leave the merge to him.
+- After a merge or on the next fetch, remove the merged feature branch only if its tip still matches the merged PR head and no open PR uses it. Keep `main` and the live deployment branch `gh-pages`.
+
+## Handoff prompts
+
+For a new session, give Nico one short, copyable prompt. Name the repo and verified branch, the desired outcome and how to tell it works. Point to the relevant spec and visual reference instead of repeating them. Mention unfinished work or constraints only when they affect the next decision. Leave implementation choices to the agent.
+
+See OpenAI's [Codex prompting guide](https://github.com/openai/openai-cookbook/blob/main/examples/gpt-5/codex_prompting_guide.ipynb) and [development workflow guidance](https://github.com/openai/openai-cookbook/blob/main/examples/codex/iterating-development-workflows-with-codex.md).
