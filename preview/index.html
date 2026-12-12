@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f6f9ff">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./inter.woff2?v=b377ea613036ac91" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=b377ea613036ac91">
-  <script type="module" src="./main.mjs?v=b377ea613036ac91"></script>
+  <link rel="preload" href="./inter.woff2?v=877af82ad89dda77" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=877af82ad89dda77">
+  <script type="module" src="./main.mjs?v=877af82ad89dda77"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -146,11 +146,12 @@
     <h2 id="quick-heading">Quick Add</h2>
     <form id="quick-form">
       <label for="mock-pages">Pages in this mock book</label>
-      <input id="mock-pages" inputmode="numeric" required autofocus aria-describedby="mock-note">
+      <input id="mock-pages" inputmode="numeric" required autofocus aria-describedby="mock-note mock-error">
       <p id="mock-note">Enter a whole number from 1 to 10,000.</p>
+      <small id="mock-error" role="alert" hidden></small>
       <div class="row">
         <button type="button" id="cancel-quick">Cancel</button>
-        <button class="primary" id="save-quick" disabled>Add to stack</button>
+        <button class="primary" id="save-quick">Add to stack</button>
       </div>
     </form>
   </dialog>
@@ -190,8 +191,9 @@
       <div class="edition-fields">
         <div>
           <label for="pages">Pages <small>Required</small></label>
-          <input id="pages" inputmode="numeric" required aria-describedby="page-note">
+          <input id="pages" inputmode="numeric" required aria-describedby="page-note page-error">
           <small id="page-note">1 to 10,000 whole pages. Your estimate is fine.</small>
+          <small id="page-error" role="alert" hidden></small>
         </div>
         <div>
           <label for="isbn">ISBN <small>Optional</small></label>

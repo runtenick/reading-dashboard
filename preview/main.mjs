@@ -1,10 +1,10 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=b377ea613036ac91';
-import { previewGoodreads } from './goodreads.mjs?v=b377ea613036ac91';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=b377ea613036ac91';
-import { createScene } from './scene.mjs?v=b377ea613036ac91';
+} from './stack.mjs?v=877af82ad89dda77';
+import { previewGoodreads } from './goodreads.mjs?v=877af82ad89dda77';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=877af82ad89dda77';
+import { createScene } from './scene.mjs?v=877af82ad89dda77';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -167,18 +167,55 @@ $('load-scenario').onclick = () => {
   $('reset-dialog').showModal();
 };
 const quick = $('quick-dialog');
-$('mock-pages').oninput = () => {
-  $('save-quick').disabled = !pageCount($('mock-pages').value);
-};
+function pageField(input, note, error) {
+  function reset() {
+    input.removeAttribute('aria-invalid');
+    error.hidden = true;
+    note.hidden = false;
+  }
+
+  function validate() {
+    const pages = pageCount(input.value);
+    if (pages) {
+      reset();
+    } else {
+      input.setAttribute('aria-invalid', 'true');
+      note.hidden = true;
+      error.hidden = false;
+      error.textContent = input.value.trim()
+        ? 'Enter a whole number from 1 to 10,000.'
+        : 'Enter a page count to save this book.';
+    }
+    return pages;
+  }
+
+  function submit() {
+    const pages = validate();
+    if (!pages) input.focus();
+    return pages;
+  }
+
+  input.oninvalid = event => {
+    event.preventDefault();
+    submit();
+  };
+  input.oninput = () => {
+    if (!error.hidden) validate();
+  };
+  return { reset, submit };
+}
+
+const mockPages = pageField($('mock-pages'), $('mock-note'), $('mock-error'));
+const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
 $('quick-add').onclick = () => {
   $('mock-pages').value = '';
-  $('mock-pages').oninput();
+  mockPages.reset();
   quick.showModal();
 };
 $('cancel-quick').onclick = () => quick.close();
 $('quick-form').onsubmit = event => {
   event.preventDefault();
-  const pages = pageCount($('mock-pages').value);
+  const pages = mockPages.submit();
   if (!pages) return;
   quick.close();
   update(appendMockBook(books, pages), 'add');
@@ -304,10 +341,6 @@ for (const field of ['start', 'end']) {
   };
 }
 
-$('pages').oninput = () => {
-  $('save').disabled = !pageCount($('pages').value);
-};
-
 function editor(edit, focus = 'title') {
   const book = edit ? books[index] : null;
   $('add-form').reset();
@@ -322,7 +355,7 @@ function editor(edit, focus = 'title') {
   $('include').hidden = !sample || edit;
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
-  $('pages').oninput();
+  bookPages.reset();
   $('series').value = book?.series ?? '';
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
@@ -332,8 +365,10 @@ function editor(edit, focus = 'title') {
   $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
+    const pages = bookPages.submit();
+    if (!pages) return;
     const input = {
-      title: $('title').value, pages: $('pages').value, series: $('series').value,
+      title: $('title').value, pages, series: $('series').value,
       author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
@@ -398,7 +433,7 @@ $('lookup-form').onsubmit = async event => {
       button.onclick = () => {
         for (const field of ['title', 'author', 'isbn', 'pages']) $(field).value = book[field] ?? '';
         $('form-error').hidden = true;
-        $('pages').oninput();
+        bookPages.reset();
         lookup.close();
         $(book.pages ? 'title' : 'pages').focus();
       };
