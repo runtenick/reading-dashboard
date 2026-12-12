@@ -1,6 +1,6 @@
 @font-face {
   font-family: Jersey;
-  src: url('./jersey.woff2?v=d165f178c62ed21c') format('woff2');
+  src: url('./jersey.woff2?v=83fa859fa0d24577') format('woff2');
 }
 :root {
   color-scheme: dark;
@@ -238,3 +238,15 @@ header, footer, #storage-warning { z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
   button, select { transition: none; }
 }
+
+#sample-tools {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#sample-preset { width: min(84vw, 310px); font-size: 21px; }
+#mock-error { max-width: 84vw; white-space: normal; color: #ffb6a4; font-size: 14px; }
+#overview:has(#sample-tools:not([hidden])) #compare { position: static; grid-row: auto; }
+#overview:has(#sample-tools:not([hidden])) { display: flex; flex-direction: column; gap: 6px; }

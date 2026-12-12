@@ -1,4 +1,4 @@
-import { colors, accents } from './stack.mjs?v=d165f178c62ed21c';
+import { colors, accents } from './stack.mjs?v=83fa859fa0d24577';
 
 export function surface(w, h) {
   const canvas = document.createElement('canvas');
