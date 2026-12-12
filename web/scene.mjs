@@ -1,5 +1,5 @@
 import { atmosphere, paintWorld } from './atmosphere.mjs';
-import { layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs';
+import { colors, layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs';
 import { surface, rect, spine, symbol } from './book.mjs';
 
 const canvas = document.getElementById('art');
@@ -26,31 +26,28 @@ function volume(i, pitch) {
   const dx = 13 + pitch * 30;
   const x = [-3, 1, -1, 3, 0][i % 5] - (w + dx) / 2;
   const edge = Math.min(pitch * 9, h * .12);
-  const face = art[i];
+  const { face, color } = art[i];
   ctx.save();
-  ctx.translate(x, top + edge);
-  if (h * scale < 1.7 || h <= 1) {
-    rect(ctx, '#ffe6ad', 0, 0, w + dx, h);
+  ctx.translate(x, top);
+  if (h * scale < 7 || h <= 1) {
+    // At a distance the title would resolve into noise. Keep the book's color.
+    rect(ctx, color, 0, 0, w + dx, h);
+    rect(ctx, '#140d3040', 0, h * .82, w + dx, h * .18);
   } else {
     ctx.save();
-    ctx.transform(1, 0, dx, -edge, 0, 0);
-    ctx.drawImage(face, 0, 0, 360, 6, 0, 0, w, 1);
-    ctx.restore();
-    ctx.save();
+    ctx.translate(0, edge);
     ctx.transform(1, -edge / dx, 0, 1, 0, 0);
-    rect(ctx, '#170e2f', 0, 0, dx + 2, h);
-    ctx.drawImage(face, 0, 0, 6, 40, 0, 0, dx, h);
-    rect(ctx, '#fed6a5', 2, h * .14, dx - 2, h * .72);
-    for (let y = h * .22; y < h * .87; y += 2.75) {
-      rect(ctx, '#a15e5788', 2, y, dx - 2, .65);
-    }
+    rect(ctx, color, 0, 0, dx, h);
+    rect(ctx, '#f1debb', 1, h * .14, dx - 2, h * .72);
     ctx.restore();
-    rect(ctx, '#100b29', dx - 1, -edge, w + 2, h + .4);
-    const band = Math.min(h - .6, 32);
+    // Extend the cloth on thick volumes without stretching the lettering.
     if (h > 32) {
-      ctx.drawImage(face, 20, 0, 1, 40, dx, -edge, w, h);
+      ctx.drawImage(face, 0, 4, 360, 1, dx, 0, w, h);
+      ctx.drawImage(face, 0, 3, 360, 34, dx, (h - 28) / 2, w, 28);
+      rect(ctx, '#160f303d', dx, h - 1, w, 1);
+    } else {
+      ctx.drawImage(face, dx, 0, w, h);
     }
-    ctx.drawImage(face, dx, -edge + (h - band) / 2, w, band);
   }
   ctx.restore();
 }
@@ -145,7 +142,10 @@ export function showStack(list, animation = null) {
   books = list;
   total = stackHeightMm(list);
   ({ books: layers, pitch } = layoutStack(books, width, height));
-  art = books.map((book, i) => spine(book.title, designFor(book, i)));
+  art = books.map((book, i) => {
+    const design = designFor(book, i);
+    return { face: spine(book.title, design), color: colors[design.color] };
+  });
   render();
 }
 
