@@ -28,7 +28,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
   const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
   runInNewContext(source, {
-    ...stack, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl,
+    ...stack, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl, setTimeout, clearTimeout,
     window: { localStorage: storage }, Option: class {},
     document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },
     matchMedia: () => ({ matches: true }), createScene: () => () => {}
@@ -284,4 +284,50 @@ test('no match, a failed search and a late response leave manual entry available
   equal($('lookup').open, false);
   $('add-form').onsubmit({ preventDefault() {} });
   deepEqual(books(), [{ title: 'My draft', pages: null }]);
+});
+
+test('confirming deletion updates the dashboard and Undo restores the selected copy', async () => {
+  const copies = [{ title: 'Echo', pages: 100 }, { title: 'Echo', pages: 200, endDate: '2025-02-02' }];
+  const { element: $, books } = await sandbox(copies);
+  $('chart').children[1].onclick();
+  $('delete-book').onclick();
+  equal($('delete-dialog').open, true);
+  equal($('delete-note').textContent.includes('Echo'), true);
+  deepEqual(books(), copies);
+  $('confirm-delete').onclick();
+  deepEqual(books(), [copies[0]]);
+  equal($('count').textContent, '1');
+  equal($('total-pages').textContent, '100');
+  equal($('height').textContent, '0.6');
+  equal($('open-history').hidden, true);
+  equal($('deleted').hidden, false);
+  $('undo-delete').onclick();
+  equal($('deleted').hidden, true);
+  deepEqual(books(), copies);
+  equal($('length').textContent, '200');
+  equal($('open-history').hidden, false);
+  equal($('total-pages').textContent, '300');
+});
+
+test('deleting the last book shows an empty stack and Quick Add retires Undo', async () => {
+  const { element: $, books } = await sandbox();
+  $('delete-book').onclick();
+  $('confirm-delete').onclick();
+  deepEqual(books(), []);
+  equal($('empty').hidden, false);
+  $('quick-add').onclick();
+  equal($('deleted').hidden, true);
+  equal(books().length, 1);
+});
+
+test('a change in another tab blocks deletion without hiding the selected book', async () => {
+  const { element: $, storage, books } = await sandbox();
+  $('delete-book').onclick();
+  const changed = [{ title: 'Another tab', pages: 10 }];
+  stack.saveStack(storage, changed);
+  $('confirm-delete').onclick();
+  deepEqual(books(), changed);
+  equal($('book-title').textContent, 'Existing book');
+  equal($('storage-warning').hidden, false);
+  equal($('deleted').hidden, true);
 });

@@ -113,7 +113,7 @@ function pointer(ctx, x, y, end, targetY, outside, mobile) {
   ctx.stroke();
 }
 
-export function createScene(canvas, anchor, select) {
+export function createScene(canvas, anchor, select, showBookActions) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 820px)');
@@ -268,15 +268,31 @@ export function createScene(canvas, anchor, select) {
       wheelCursor = undefined;
     }, 110);
   }, { passive: false });
+  function bookAt(event) {
+    const rect = canvas.getBoundingClientRect();
+    return pick(current.layers, (event.clientX - rect.left - width / 2) / current.scale,
+      (event.clientY - rect.top - height / 2) / current.scale);
+  }
+
+  canvas.oncontextmenu = event => event.preventDefault();
   canvas.onpointerdown = event => {
     if (!event.isPrimary || event.button || !current) return;
     wheelCursor = undefined;
     canvas.setPointerCapture(event.pointerId);
-    drag = { y: event.clientY, start: index, moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
+    drag = { x: event.clientX, y: event.clientY, start: index, moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
+    const hit = bookAt(event);
+    if (hit === -1) return;
+    const gesture = drag;
+    drag.hold = setTimeout(() => {
+      if (drag !== gesture) return;
+      drag = null;
+      showBookActions(hit);
+    }, 550);
   };
   canvas.onpointermove = event => {
     if (!drag || !event.isPrimary) return;
     const dy = event.clientY - drag.y;
+    if (Math.abs(dy) > 5 || Math.abs(event.clientX - drag.x) > 5) clearTimeout(drag.hold);
     if (Math.abs(dy) > 5) drag.moved = true;
     const elapsed = event.timeStamp - drag.time;
     if (elapsed > 0) drag.velocity = (event.clientY - drag.last) / elapsed;
@@ -284,7 +300,8 @@ export function createScene(canvas, anchor, select) {
     drag.time = event.timeStamp;
     if (drag.moved) browse(drag.start + dy / 38);
   };
-  canvas.onpointercancel = () => {
+  canvas.onlostpointercapture = canvas.onpointercancel = () => {
+    if (!drag) return;
     drag = null;
     if (current) browse(index, true);
   };
@@ -297,9 +314,7 @@ export function createScene(canvas, anchor, select) {
       browse(index + (flick ? clamp(gesture.velocity * 2, -5, 5) : 0), true);
       return;
     }
-    const rect = canvas.getBoundingClientRect();
-    const hit = pick(current.layers, (event.clientX - rect.left - width / 2) / current.scale,
-      (event.clientY - rect.top - height / 2) / current.scale);
+    const hit = bookAt(event);
     if (hit !== -1) select(hit, false);
   };
   const observer = new ResizeObserver(() => update(books, index, full));

@@ -16,6 +16,10 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 - Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
 - Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
+## Delete a book
+
+Choose the trash icon beside the selected book or hold a spine and choose "Delete book". Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
+
 ## Add and edit books
 
 Choose "Add book", then "Find a book". Search by title, add an author to narrow the results or enter an ISBN. Compare the publisher, publication date and page count for each edition. Choose one to fill in the form. You can change any detail before you choose "Add to stack".
