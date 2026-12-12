@@ -1,6 +1,12 @@
 # Reading Stack
 
-Explore your finished books as a stack of paperbacks. Pick a spine to see its page count, estimated thickness and share of the pages you've read.
+Reading Stack shows your finished books as a stack of paperbacks. Scroll through the stack to see how each book compares with the average length in your stack. The blue spine points to its page count, estimated thickness and share of your total pages.
+
+![Reading Stack with 22 books, 11,346 pages and Morning Star selected.](docs/references/desktop.png)
+
+[See the approved design and phone layouts](docs/visual-direction.md) · [Watch the motion demo](docs/references/motion.mp4)
+
+## Start a stack
 
 On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Quick Add and edits save the displayed stack in this browser.
 
@@ -29,5 +35,7 @@ If the app cannot read your saved stack, it leaves the data alone and shows a wa
 With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000). You do not need to install packages.
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command.
+
+For changes to the dashboard, start with the [implementation handoff](docs/handoff.md) and [interaction checks](docs/mvp-0.md).
 
 The app includes [Inter](web/inter-license.txt) and [IBM Plex Mono](web/plex-license.txt) under the SIL Open Font License.
