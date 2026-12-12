@@ -7,7 +7,7 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 1. Open a saved stack of books in Focus near the newest books. If the browser has no stack, show the 22-book sample without writing it to storage. A confirmed reset leaves an empty stack on reload.
 2. Select a spine by tapping it, dragging, scrolling or using the arrows. Keep the totals visible. Connect the selected book to its measurements and compare it with the average book length.
 3. Switch to Full stack without changing the selection. Tap a spine to return to Focus. Search by title or series to reach even a one-page book.
-4. Add a title with an optional page count and series. Check that the stack selects the new book. A book without a finish date sits below all dated finishes. With reduced motion, show the final state immediately.
+4. Enter a title and check that saving stays disabled until you enter a whole number between 1 and 10,000 pages. Add a series if you wish. Check that the stack selects the new book. A book without a finish date sits below all dated finishes. With reduced motion, show the final state immediately.
 5. Change the selected book's finish date. Check that the book moves into chronological order and stays selected. Recalculate totals when the page count changes. Keep any existing design data.
 
 ## Check the 22-book sample

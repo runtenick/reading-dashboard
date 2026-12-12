@@ -19,7 +19,7 @@ test('the 22-book stack compares a thin book and the longest book with the same 
 
 test('empty stacks and equal lengths give meaningful comparisons, including estimates', () => {
   equal(stackStats([]).average, 0);
-  const books = appendBook([{ title: 'A', pages: 300 }], { title: 'B' });
+  const books = [{ title: 'A', pages: 300 }, { title: 'B', pages: null }];
   const stats = stackStats(books);
   equal(stats.estimates, 1);
   equal(bookStats(books[1], stats).share, 50);
@@ -28,12 +28,12 @@ test('empty stacks and equal lengths give meaningful comparisons, including esti
 
 test('series tags survive reload and edits keep legacy artwork and position', () => {
   const design = designFor({}, 3);
-  const books = appendBook(sampleStack(), { title: 'E', series: '  Solar  ', design });
+  const books = appendBook(sampleStack(), { title: 'E', pages: 30, series: '  Solar  ', design });
   const saved = readStack({ getItem: () => JSON.stringify(books) });
   equal(saved[4].series, 'Solar');
   const next = editBook(saved, 4, { title: 'Sun', pages: '19', series: ' ' });
   deepEqual(next[4], { title: 'Sun', pages: 19, design });
   deepEqual(next.slice(0, 4), books.slice(0, 4));
-  throws(() => appendBook([], { title: 'F', series: 'x'.repeat(81) }));
+  throws(() => appendBook([], { title: 'F', pages: 40, series: 'x'.repeat(81) }));
   throws(() => readStack({ getItem: () => '[{"title":"Test","pages":1,"series":false}]' }));
 });

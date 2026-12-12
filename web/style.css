@@ -503,3 +503,6 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   border-radius: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; outline-offset: -3px;
 }
 #editions small { display: block; white-space: pre-line; margin-top: 5px; font: 12px/1.6 var(--mono); color: var(--muted) }
+#page-note { display: block; color: var(--muted); margin-top: 6px; line-height: 1.4 }
+#import-preview input { margin-top: 8px }
+#import-preview input[aria-invalid=true] { border-color: #b2223f }

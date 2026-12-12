@@ -8,7 +8,7 @@ import {
 test('the fifth sample book reaches 9 cm and leaves the saved collection alone', () => {
   const sample = sampleStack();
   equal(stackHeightMm(sample), 72);
-  const fifth = appendBook(sample, { title: 'Lumen' });
+  const fifth = appendBook(sample, { title: 'Lumen', pages: 300 });
   equal(stackHeightMm(fifth), 90);
   deepEqual(sampleStack(), sample);
 });
@@ -46,7 +46,7 @@ test('sample presets have fixed sizes and mock books use the requested pages', a
     equal(books.length, count);
     equal(appendBook(next, { title: 'My book', pages: 42 }).at(-1).pages, 42);
   }
-  equal(appendMockBook([])[0].pages, 300);
+  throws(() => appendMockBook([]), RangeError);
   for (const pages of ['', 0, -1, 1.5, 'abc', 10001]) {
     throws(() => appendMockBook([], pages), RangeError);
   }

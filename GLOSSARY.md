@@ -1,6 +1,6 @@
 # Glossary
 
-**Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. A book without a page count uses 300 pages, or 1.8 cm. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
+**Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. New books require a page count. Older books saved without one still contribute an estimated 300 pages, or 1.8 cm, until you enter a count. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
 
 The **selected book** is the one with the blue spine. The line connects it to its details. Changing views keeps the same book selected.
 

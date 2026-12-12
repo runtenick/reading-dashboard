@@ -14,7 +14,7 @@ test('preview fills gaps and sorts by finish date and a second import after savi
   const file = csv(
     'Dawn,read,91,,,2024/01/01,,',
     ' moon   road ,read,230,="0123456789",="9780123456786",2024/02/29,2022/12/14,',
-    'Rain,read,,,,,2024/03/15,'
+    'Rain,read,14,,,,2024/03/15,'
   );
   const { books, rows } = previewGoodreads(original, file);
   deepEqual(rows.map(row => row.status), ['update', 'update', 'new']);
@@ -22,7 +22,7 @@ test('preview fills gaps and sorts by finish date and a second import after savi
   equal(original[0].endDate, undefined);
   equal(original[1].pages, null);
   deepEqual(books, [
-    { title: 'Rain', pages: null },
+    { title: 'Rain', pages: 14 },
     { ...original[1], pages: 91 },
     { ...original[0], isbn: '9780123456786', endDate: '2024-02-29' }
   ]);
@@ -68,11 +68,11 @@ test('ambiguous matches and incompatible dates leave the stack untouched', () =>
 test('unsupported rows explain why and do not block later books', () => {
   const { books, rows } = previewGoodreads([], csv(
     'Next,to-read,,,,,,', ',read,,,,,,', 'Long,read,10001,,,,,',
-    'Late,read,,,,2025/02/29,,', 'Short,read', 'Valid,read,,="",="",,,'
+    'Late,read,,,,2025/02/29,,', 'Short,read', 'Valid,read,23,="",="",,,'
   ));
-  deepEqual(books, [{ title: 'Valid', pages: null }]);
+  deepEqual(books, [{ title: 'Valid', pages: 23 }]);
   [/shelf/i, /title/i, /pages/i, /date/i, /columns/i].forEach((reason, i) => {
-    equal(rows[i].status, 'skip');
+    equal(rows[i].status, i === 2 ? 'pages' : 'skip');
     match(rows[i].reason, reason);
   });
   throws(() => previewGoodreads([], 'Title,Date Added\nA,B'), /Exclusive Shelf/);
@@ -91,24 +91,24 @@ test('two rows cannot update the same book by different identifiers', () => {
 
 test('only the exclusive read shelf qualifies, even with other shelves, counts or dates', () => {
   const file = [
-    'Read Count,Exclusive Shelf,Bookshelves,Title,Date Read',
-    '1,to-read,read,Tomorrow,2024/01/02',
-    '1,currently-reading,,Today,',
-    '1,did-not-finish,,Stopped,',
-    '1,favorites,,Next,',
-    '0, READ ,favorites,Yesterday,'
+    'Read Count,Exclusive Shelf,Bookshelves,Title,Date Read,Number of Pages',
+    '1,to-read,read,Tomorrow,2024/01/02,50',
+    '1,currently-reading,,Today,,50',
+    '1,did-not-finish,,Stopped,,50',
+    '1,favorites,,Next,,50',
+    '0, READ ,favorites,Yesterday,,50'
   ].join('\n');
-  deepEqual(previewGoodreads([], file).books, [{ title: 'Yesterday', pages: null }]);
+  deepEqual(previewGoodreads([], file).books, [{ title: 'Yesterday', pages: 50 }]);
 });
 
 test('only book metadata survives import, edits and a reimport with a different title', () => {
   const file = [
-    'Exclusive Shelf,Book ID,Title,Author,My Rating,Private Notes,My Review,Original Publication Year',
-    'read,100,"Beacon (Islands, #1.5)",A. Vale,3.75,private,review,1989'
+    'Exclusive Shelf,Book ID,Title,Author,My Rating,Private Notes,My Review,Original Publication Year,Number of Pages',
+    'read,100,"Beacon (Islands, #1.5)",A. Vale,3.75,private,review,1989,60'
   ].join('\n');
   const { books } = previewGoodreads([], file);
   deepEqual(books, [{
-    title: 'Beacon', pages: null, author: 'A. Vale', rating: 3.75,
+    title: 'Beacon', pages: 60, author: 'A. Vale', rating: 3.75,
     series: 'Islands', volume: '1.5', goodreadsId: '100', goodreadsTitle: 'Beacon (Islands, #1.5)'
   }]);
   const edited = editBook(books, 0, { title: 'Lantern', pages: 81 });
@@ -128,14 +128,14 @@ test('extracts clear series suffixes, leaves collections and subtitles alone', (
   }
   for (const suffix of ['(Revised)', '(Orbit, #1-3)', '(Orbit, #1; Sea, #2)', '(Orbit, #1) (Sea, #3)']) {
     const title = 'Light ' + suffix;
-    deepEqual(previewGoodreads([], 'Title,Exclusive Shelf\n"' + title + '",read').books, [{ title, pages: null }]);
+    deepEqual(previewGoodreads([], 'Title,Exclusive Shelf,Number of Pages\n"' + title + '",read,60').books, [{ title, pages: 60 }]);
   }
 });
 
 test('invalid optional metadata stays unset and IDs, authors and ISBNs cannot silently conflict', () => {
   const header = 'Title,Exclusive Shelf,Book Id,Author,My Rating,ISBN13\n';
   const empty = previewGoodreads([], header + 'A,read,bad,,0,\nB,read,,,6,\nC,read,,,oops,');
-  deepEqual(empty.books, ['A', 'B', 'C'].map(title => ({ title, pages: null })));
+  deepEqual(empty.rows.map(row => row.book), ['A', 'B', 'C'].map(title => ({ title, pages: null })));
   const stack = [{ title: 'Moon', pages: null, author: 'A', goodreadsId: '10', isbn: '9780123456786' }];
   for (const row of ['Moon,read,11,A,5,', 'Moon,read,,B,4,', 'Sun,read,10,A,4,9780123456793']) {
     const preview = previewGoodreads(stack, header + row);
@@ -153,11 +153,11 @@ test('later imports interleave older finishes and keep the selected book through
     { title: 'Recent', pages: 140, endDate: '2025-03-19' }
   ];
   const file = [
-    'Date Read,Title,Exclusive Shelf',
-    '2025/03/20,Newest,read',
-    '2025/03/01,"Selected (Islands, #2)",read',
-    ',Unknown,read',
-    '2025/01/10,Older,read'
+    'Date Read,Title,Exclusive Shelf,Number of Pages',
+    '2025/03/20,Newest,read,20',
+    '2025/03/01,"Selected (Islands, #2)",read,82',
+    ',Unknown,read,38',
+    '2025/01/10,Older,read,88'
   ].join('\n');
   const { books, selectedIndex } = previewGoodreads(stack, file, 1);
   deepEqual(books.map(b => b.title), ['Undated', 'Unknown', 'Older', 'Selected', 'Recent', 'Newest']);
@@ -174,4 +174,14 @@ test('a shared title cannot merge different numbered volumes or series', () => {
     deepEqual(books, stack);
     equal(rows[0].status, 'ambiguous');
   }
+});
+
+test('correct or skip missing and invalid counts without duplicating corrected books', () => {
+  const file = csv('First,read,123,,,,,', 'Second,read,,,,,,', 'Third,read,0,,,,,');
+  const preview = previewGoodreads([], file);
+  deepEqual(preview.rows.map(row => row.status), ['new', 'pages', 'pages']);
+  deepEqual(preview.books, [{ title: 'First', pages: 123 }]);
+  const { books } = previewGoodreads([], file, -1, new Map([[1, '75'], [2, '-4']]));
+  deepEqual(books, [...preview.books, { title: 'Second', pages: 75 }]);
+  deepEqual(previewGoodreads(books, file).books, books);
 });

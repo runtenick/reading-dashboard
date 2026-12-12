@@ -3,7 +3,7 @@ import { equal, deepEqual, throws } from 'node:assert/strict';
 import { appendBook, readStack, editBook, readingDays, readingYear } from '../web/stack.mjs';
 
 test('calendar dates survive storage, support partial edits and reject impossible dates', () => {
-  const books = appendBook([], { title: 'Moon', startDate: '2024-02-29' });
+  const books = appendBook([], { title: 'Moon', pages: 81, startDate: '2024-02-29' });
   const saved = readStack({ getItem: () => JSON.stringify(books) });
   equal(saved[0].startDate, '2024-02-29');
   equal(readingDays(saved[0]), null);
