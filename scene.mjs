@@ -1,4 +1,4 @@
-import { layoutStack, MUG_HEIGHT_MM as mug } from './stack.mjs';
+import { layoutStack, MUG_HEIGHT_MM as mug } from './stack.mjs?v=48d391b9a989610a';
 
 const canvas = document.getElementById('art');
 const ctx = canvas.getContext('2d');

@@ -1,5 +1,5 @@
-import { DEFAULT_PAGES, appendBook, readStack, resetStack, saveStack, stackHeightMm } from './stack.mjs';
-import { drawScene } from './scene.mjs';
+import { DEFAULT_PAGES, appendBook, readStack, resetStack, saveStack, stackHeightMm } from './stack.mjs?v=48d391b9a989610a';
+import { drawScene } from './scene.mjs?v=48d391b9a989610a';
 
 const $ = id => document.getElementById(id);
 const dialog = $('add-dialog');
