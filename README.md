@@ -12,7 +12,7 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Browse the stack
 
-- Drag the books, scroll over them or use the up and down arrows. The newest book sits on top.
+- Drag the books, scroll over them or use the up and down arrows. The book you finished most recently sits on top. Books without a finish date sit at the bottom. Books with the same finish date keep their relative order.
 - Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
 - Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
@@ -26,13 +26,17 @@ Use the pencil to correct a title, page count or series. The book keeps its plac
 
 [Export your Goodreads library](https://www.goodreads.com/review/import). Open "Add book" or stack settings, choose "Import Goodreads CSV" and select the file. The file stays in your browser. If you still see the unsaved sample, the import starts a new stack without those books.
 
-Review the new books and missing details before you choose "Save changes". Reading Stack checks the ISBN first. When a book lacks an ISBN, it looks for a unique title match and ignores differences in case and spacing. The preview explains which rows it skips, including ambiguous matches.
+Only books with "read" in "Exclusive Shelf" qualify. "Date Read" supplies the finish date. A blank date stays blank. "Date Added" never sets a start date.
 
-Only books on the "read" shelf qualify. New books go on top in file order. Existing books keep their places and details. The import can fill a missing page count, ISBN or finish date. "Date Read" supplies the finish date for History. A blank date stays blank. "Date Added" never sets a start date.
+Review the new books and updates before you choose "Save changes". Reading Stack checks the Goodreads book ID, then the ISBN. When neither identifies the book, it looks for a unique title match and ignores differences in case and spacing. The preview explains why it skips a row if matches conflict.
+
+The import fills gaps in page counts, ISBNs, finish dates, authors and personal ratings. A rating of zero means unrated. Reviews and private notes stay out of the stack.
+
+When a title ends with a series and volume like `(Islands, #1.5)`, the preview shows them separately. Reading Stack keeps the original title for matching. It leaves uncertain labels and volume ranges in the title. If you imported before series support, choose the same file again to preview missing details and shorter titles.
 
 ## See your reading history
 
-Choose "Add dates" under a title or enter dates when you add a book. You can record when you started, when you finished or both. Use "Today" to fill either date and "Clear" to remove it. Dates never change the stack order.
+Choose "Add dates" under a title or enter dates when you add a book. You can record when you started, when you finished or both. Use "Today" to fill either date and "Clear" to remove it. Changing a finish date moves the book to its new position and keeps it selected.
 
 After you save a date, choose "History" in the header. On a phone, tap the chart icon beside search. Pick a year and switch between "Started" and "Finished" to compare monthly counts.
 

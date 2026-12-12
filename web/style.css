@@ -184,6 +184,8 @@ main h2, .caption, #position {
   text-wrap: balance;
 }
 #book-title.long { font-size: clamp(20px, 1.8vw, 32px) }
+#byline { color: var(--muted); line-height: 1.45; margin-top: 6px; overflow-wrap: anywhere }
+#byline:empty { display: none }
 #series-tag {
   padding: 0;
   color: var(--muted);

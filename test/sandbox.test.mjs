@@ -3,6 +3,7 @@ import { equal, deepEqual } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import * as stack from '../web/stack.mjs';
+import { previewGoodreads } from '../web/goodreads.mjs';
 
 // Exercise the page's actual event handlers with a minimal document and renderer.
 async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
@@ -26,7 +27,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
   const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
   runInNewContext(source, {
-    ...stack, Intl, window: { localStorage: storage }, Option: class {},
+    ...stack, previewGoodreads, Intl, window: { localStorage: storage }, Option: class {},
     document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },
     matchMedia: () => ({ matches: true }), createScene: () => () => {}
   });
@@ -159,4 +160,53 @@ test('the dated scenario shows monthly totals, cross-year books and one-sided da
   $('add-form').onsubmit({ preventDefault() {} });
   equal($('date-label').textContent, 'Started 24 Dec 2024');
   equal($('duration').textContent, '');
+});
+
+test('old stacks, additions and edits follow finish dates and keep the changed book selected', async () => {
+  const { element: $, books } = await sandbox([
+    { title: 'Newest', pages: null, endDate: '2025-03-01' },
+    { title: 'Unknown', pages: null },
+    { title: 'Early', pages: null, endDate: '2024-01-01' }
+  ]);
+  const titles = () => books().map(b => b.title);
+  const save = () => $('add-form').onsubmit({ preventDefault() {} });
+  deepEqual(titles(), ['Unknown', 'Early', 'Newest']);
+  $('open-add').onclick();
+  $('title').value = 'Middle';
+  $('end-date').value = '2024-01-01';
+  save();
+  deepEqual(titles(), ['Unknown', 'Early', 'Middle', 'Newest']);
+  equal($('book-title').textContent, 'Middle');
+  $('edit').onclick();
+  $('end-date').value = '2025-04-04';
+  save();
+  deepEqual(titles(), ['Unknown', 'Early', 'Newest', 'Middle']);
+  equal($('book-title').textContent, 'Middle');
+  $('edit').onclick();
+  $('end-date').value = '';
+  save();
+  deepEqual(titles(), ['Unknown', 'Middle', 'Early', 'Newest']);
+  equal($('book-title').textContent, 'Middle');
+});
+
+test('the import preview shows inferred details before saving and keeps the selected spine', async () => {
+  const { element: $, books } = await sandbox([
+    { title: 'Moon (Sky, #2)', pages: 57 }, { title: 'Sun', pages: 81, endDate: '2023-02-01' }
+  ]);
+  $('chart').children[0].onclick();
+  const file = 'Title,Exclusive Shelf,Book Id,Author,My Rating,Date Read\n"Moon (Sky, #2)",read,37,A. Vale,3.75,2024/03/15';
+  $('open-import').onclick();
+  $('import-file').files = [{ text: async () => file }];
+  await $('import-file').onchange();
+  const details = $('import-preview').children[0].children[1].children[1].textContent;
+  for (const value of ['Sky #2', 'A. Vale', '3.75/5', 'Goodreads ID 37']) equal(details.includes(value), true);
+  equal(books()[0].title, 'Moon (Sky, #2)');
+  $('save-import').onclick();
+  equal(books()[1].title, 'Moon');
+  equal($('book-title').textContent, 'Moon');
+  equal($('series-name').textContent, 'Sky #2');
+  equal($('byline').textContent, 'A. Vale · My rating 3.75/5');
+  $('open-import').onclick();
+  await $('import-file').onchange();
+  equal($('save-import').disabled, true);
 });

@@ -89,6 +89,28 @@ function checkIsbn(isbn) {
   }
 }
 
+// The renderer draws index zero at the bottom. Stable sorting keeps ties in order.
+export function byFinish(a, b) {
+  const left = a.endDate ?? '', right = b.endDate ?? '';
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function checkMetadata(book) {
+  checkIsbn(book.isbn);
+  for (const key of ['author', 'goodreadsTitle', 'goodreadsId', 'volume']) {
+    if (book[key] !== undefined && (typeof book[key] !== 'string' || !book[key].trim())) {
+      throw new RangeError('Invalid book metadata.');
+    }
+  }
+  if (book.goodreadsId && !/^[1-9]\d*$/.test(book.goodreadsId)) throw new RangeError('Invalid Goodreads ID.');
+  if (book.volume && (!book.series || !/^\d+(?:\.\d+)?$/.test(book.volume))) {
+    throw new RangeError('Invalid series volume.');
+  }
+  if (book.rating !== undefined && (!Number.isFinite(book.rating) || book.rating <= 0 || book.rating > 5)) {
+    throw new RangeError('Invalid rating.');
+  }
+}
+
 export function appendBook(books, input) {
   const title = input.title.trim();
   if (!title || title.length > 120) throw new RangeError('Enter a title up to 120 characters.');
@@ -98,15 +120,17 @@ export function appendBook(books, input) {
     throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   }
   const book = { title, pages };
-  checkIsbn(input.isbn);
-  if (input.isbn) book.isbn = input.isbn;
+  for (const key of ['isbn', 'author', 'rating', 'goodreadsId', 'goodreadsTitle', 'volume']) {
+    if (input[key] !== undefined) book[key] = input[key];
+  }
   if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
   if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
   checkDates(book);
   const series = seriesName(input.series);
   if (series) book.series = series;
   if (input.design) book.design = validateDesign(input.design);
-  return [...books, book];
+  checkMetadata(book);
+  return [...books, book].sort(byFinish);
 }
 
 export function readStack(storage, fallback = []) {
@@ -116,7 +140,7 @@ export function readStack(storage, fallback = []) {
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
     seriesName(book?.series);
-    checkIsbn(book?.isbn);
+    checkMetadata(book);
     checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
     if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
@@ -124,7 +148,7 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return books;
+  return books.sort(byFinish);
 }
 
 export function saveStack(storage, books, expected) {
@@ -171,8 +195,10 @@ export function designFor(book, index) {
 }
 
 export function editBook(books, index, changes) {
-  const [book] = appendBook([], { ...books[index], ...changes });
-  return books.with(index, book);
+  const input = { ...books[index], ...changes };
+  if (input.series !== books[index].series) delete input.volume;
+  const [book] = appendBook([], input);
+  return books.with(index, book).sort(byFinish);
 }
 
 export function sampleStack(preset = 'reveal') {
@@ -189,7 +215,7 @@ export function sampleStack(preset = 'reveal') {
       if (start) book.startDate = start;
       if (end) book.endDate = end;
       return book;
-    });
+    }).sort(byFinish);
   }
   if (preset === 'reading-list') {
     return [
