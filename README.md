@@ -1,16 +1,28 @@
 # Reading Stack
 
-Choose "Add a book" and enter the title of a finished ebook. Each page adds an estimated 0.06 mm to the tower. Leave the page count blank to use 300 pages.
+Explore your finished books as a stack of paperbacks. Pick a spine to see its page count, estimated thickness and share of the pages you've read.
 
-"Quick Add" adds a mock book to the current stack with one tap. Open the three-dot menu to set "Pages per new mock book" to any whole number from 1 to 10,000. It starts at 300 and applies to subsequent mock books during this visit.
+On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Quick Add and edits save the displayed stack in this browser.
 
-The same menu offers stacks of 1, 4, 10, 22 or 100 books. The 22-book scenario puts "Project Hail Mary" at the bottom and "Iron Gold" at the top. Its 11,346 pages add up to 68.076 cm. Choose a scenario and confirm "Load scenario" to replace the current stack. Scenarios keep their fixed page counts. Manual books, mock books and scenarios all use the same saved stack.
+## Browse the stack
 
-The tower starts underground. Daylight grows between 6 and 12 cm. The fifth 300-page book brings the tower to 9 cm, halfway into daylight. Watch the light change after the book settles. Grass thins as the tower grows, and the scenery stays the same above 30 cm. Turn on reduced motion to skip the landing and keep the scene still.
+- Drag the books, scroll over them or use the up and down arrows. The newest book sits on top.
+- Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
+- Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
-Tap the tower to explore. Drag up or down and pinch to zoom. Tap a spine or choose a title under "Find a book". Drag the book sideways to turn it. "Edit book" lets you change the title and design while keeping its thickness and place in the tower.
+## Add and edit books
 
-Your stack stays in this browser at this site address. To clear it, open the three dots, choose "Reset stack" and confirm. You cannot undo a reset. If the app cannot read your saved stack, it leaves the data alone and shows a warning.
+Choose "Add book" and enter the title of a finished book. The page count and series are optional. A blank page count adds an estimated 300 pages. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
+
+Use the pencil to correct a title, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
+
+## Try a scenario
+
+Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books and confirm "Load scenario". This replaces the current stack. "Reset stack" clears it after confirmation. Neither action can be undone.
+
+Quick Add adds a mock book. On a phone, tap the lightning bolt. Change "Pages per new mock book" in stack settings to use any whole number between 1 and 10,000 for the rest of the visit. It starts at 300 and leaves scenario page counts alone.
+
+If the app cannot read your saved stack, it leaves the data alone and shows a warning.
 
 ## Run it
 
@@ -18,4 +30,4 @@ With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command.
 
-The app includes [Jersey 10](web/jersey-license.txt) under the SIL Open Font License.
+The app includes [Inter](web/inter-license.txt) and [IBM Plex Mono](web/plex-license.txt) under the SIL Open Font License.

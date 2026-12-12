@@ -4,5 +4,5 @@ export const mime = {
 };
 export const files = [
   'index.html', 'style.css', 'main.mjs', 'stack.mjs', 'scene.mjs', 'book.mjs',
-  'atmosphere.mjs', 'jersey.woff2', 'jersey-license.txt'
+  'inter.woff2', 'plex.woff2', 'inter-license.txt', 'plex-license.txt'
 ];

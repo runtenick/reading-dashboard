@@ -1,178 +1,309 @@
-import { atmosphere, paintWorld } from './atmosphere.mjs';
-import { colors, layoutStack, designFor, stackHeightMm, selectSpine, overviewScale } from './stack.mjs';
-import { surface, rect, spine, symbol } from './book.mjs';
+import { drawBook } from './book.mjs';
+import { DEFAULT_PAGES } from './stack.mjs';
 
-const canvas = document.getElementById('art');
-const ctx = canvas.getContext('2d');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
-const ease = t => (1 - Math.cos(Math.PI * clamp(t))) / 2;
+const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
-const world = surface(1, 1);
-let width, height, base, scale, center, layers, pitch;
-let art = [], books = [], total = 0;
-let explore = null, landing = null, frame, idleTimer;
 
-function shadow(x, w) {
-  ctx.fillStyle = '#090b2ab5';
+// Drawing units are relative to the center of the viewport. Keep a readable
+// minimum spine in Focus. Full stack compresses tall piles to fit the screen.
+export function layout(books, index, full, width, height, cursor = index) {
+  const thickness = books.map(({ pages }, i) => {
+    const base = (pages ?? DEFAULT_PAGES) * .082;
+    return full ? Math.max(base, i === index ? 14 : 1) : clamp(10 + base, i === index ? 25 : 16, 88);
+  });
+  const sum = thickness.reduce((a, b) => a + b, 0);
+  const focusHeight = width < 490 ? 465 : 615;
+  const fit = full ? Math.max(focusHeight, Math.min(1570, sum + 200)) : focusHeight;
+  const scale = Math.min(width / (width < 490 ? 610 : 670), height / fit, 1.4);
+  const available = height / scale - 180;
+  const ratio = full ? Math.min(1, available / sum) : 1;
+  let bottom = 0;
+  const layers = books.map(({ title }, i) => {
+    const active = i === index;
+    const w = 310 + [0, -16, 13, -3, 5, -12, 17][i % 7];
+    const d = 114 + [4, -7, 0, 7, -2][i % 5];
+    const x = -(w + d) / 2 + [1, -8, 8, 2, -4][i % 5] - (active ? 28 : 0);
+    const h = thickness[i] * ratio;
+    bottom -= h;
+    return { title, i, w, d, x, h, y: bottom + x * .12, active: Number(active) };
+  });
+  // Between detents the camera follows the finger, including across unequal spines.
+  const centerOf = b => -(b.y + b.h / 2 - b.x * .12);
+  const center = mix(centerOf(layers[Math.floor(cursor)]), centerOf(layers[Math.ceil(cursor)]), cursor % 1);
+  const offset = bottom >= -available ? 42 - bottom / 2
+    : clamp(center, height / scale / 2 - 46, -bottom - height / scale / 2 + 134);
+  for (const layer of layers) layer.y += offset;
+  return { layers, scale };
+}
+
+export function pick(layers, x, y) {
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const b = layers[i];
+    const dx = x - b.x;
+    const depth = Math.max(0, dx - b.w);
+    const dy = y - b.y - .12 * dx + .72 * depth;
+    if (dx >= 0 && depth <= b.d && dy <= b.h && dy >= (i === layers.length - 1 ? -.72 * (b.d - depth) : 0)) return i;
+  }
+  return -1;
+}
+
+function guides(ctx, layers, height, scale) {
+  const top = layers.at(-1), bottom = layers[0];
+  const start = Math.max(-height / 2, top.y * scale);
+  const end = Math.min(height / 2, (bottom.y + bottom.h) * scale);
+  const x = -280 * scale;
+  ctx.save();
+  ctx.strokeStyle = '#7397cf99';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.ellipse(x, 0, w, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(x, start);
+  ctx.lineTo(x, end);
+  const origin = top.y * scale;
+  for (let n = Math.ceil((start - origin) / 7); origin + n * 7 < end; n++) {
+    ctx.moveTo(x, origin + n * 7);
+    ctx.lineTo(x + (n % 5 ? 4 : 9), origin + n * 7);
+  }
+  ctx.stroke();
+  for (const [y, edge] of [[start, top.x], [end, bottom.x]]) {
+    if (Math.abs(y) >= height / 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y);
+    ctx.lineTo(x + 5, y);
+    ctx.stroke();
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y);
+    ctx.lineTo(edge * scale, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
 }
 
-function volume(i, pitch) {
-  const { top, thickness: h } = layers[i];
-  const w = [178, 169, 180, 174, 166, 177, 170][i % 7];
-  const dx = 13 + pitch * 30;
-  const x = [-3, 1, -1, 3, 0][i % 5] - (w + dx) / 2;
-  const edge = Math.min(pitch * 9, h * .12);
-  const { face, color } = art[i];
-  ctx.save();
-  ctx.translate(x, top);
-  if (h * scale < 7 || h <= 1) {
-    // At a distance the title would resolve into noise. Keep the book's color.
-    rect(ctx, color, 0, 0, w + dx, h);
-    rect(ctx, '#140d3040', 0, h * .82, w + dx, h * .18);
+function pointer(ctx, x, y, end, targetY, outside, mobile) {
+  const blue = '#1d58f6';
+  ctx.strokeStyle = blue;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  if (mobile) {
+    ctx.lineTo(end, y);
+    ctx.lineTo(end, targetY);
   } else {
-    ctx.save();
-    ctx.translate(0, edge);
-    ctx.transform(1, -edge / dx, 0, 1, 0, 0);
-    rect(ctx, color, 0, 0, dx, h);
-    rect(ctx, '#f1debb', 1, h * .14, dx - 2, h * .72);
-    ctx.restore();
-    // Extend the cloth on thick volumes without stretching the lettering.
-    if (h > 32) {
-      ctx.drawImage(face, 0, 4, 360, 1, dx, 0, w, h);
-      ctx.drawImage(face, 0, 3, 360, 34, dx, (h - 28) / 2, w, 28);
-      rect(ctx, '#160f303d', dx, h - 1, w, 1);
-    } else {
-      ctx.drawImage(face, dx, 0, w, h);
-    }
+    const elbow = outside + (end - outside) * .24;
+    const corner = Math.min(Math.abs(y - targetY) / 2, (end - elbow) * .35);
+    ctx.lineTo(elbow, y);
+    ctx.lineTo(elbow + corner, y + Math.sign(targetY - y) * corner);
+    ctx.lineTo(elbow + corner, targetY - Math.sign(targetY - y) * corner);
+    ctx.lineTo(elbow + 2 * corner, targetY);
+    ctx.lineTo(end, targetY);
   }
-  ctx.restore();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = blue;
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, Math.PI * 2);
+  ctx.strokeStyle = '#1d58f6aa';
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }
 
-function render(now = performance.now()) {
-  cancelAnimationFrame(frame);
-  clearTimeout(idleTimer);
-  if (!width || !height) return;
-  const t = reduce.matches ? 0 : now;
-  const ms = landing && !reduce.matches ? now - landing.start : 5000;
-  const before = landing?.before ?? total;
-  const drop = clamp(ms / 660);
-  const settle = Math.sin(Math.PI * clamp((ms - 660) / 175));
-  if (landing && drop === 1 && !landing.hit) {
-    landing.hit = true;
-    landing.contact();
-  }
-  if (landing && ms >= 1510) {
-    const done = landing.done;
-    landing = null;
-    done();
-  }
-  const framing = ease((ms - 865) / 630);
-  const focus = ease(ms / 400) * (1 - framing);
-  const empty = !books.length;
-  const steady = overviewScale(width, height, total);
-  const near = Math.min(height / 388, width / 362, height * .34 / (layers.at(-1)?.thickness || 1));
-  const start = overviewScale(width, height, before);
-  scale = mix(start, steady, framing) * (1 - focus) + near * focus;
-  center = width / 2;
-  // Follow the top edge even halfway through a large change of scale.
-  const target = mix(before, total, ease(ms / 400));
-  base = height * .733 + Math.max(0, target * scale - height * (.39 - .06 * focus));
-  if (explore) {
-    scale = explore.zoom;
-    base = height / 2 + explore.at * scale;
-  }
-  ctx.imageSmoothingEnabled = false;
-  const scene = atmosphere(total, before, ms, reduce.matches);
-  paintWorld(world, scene, base * world.canvas.height / height, t);
-  ctx.drawImage(world.canvas, 0, 0, width, height);
-  ctx.save();
-  ctx.translate(center, base);
-  ctx.scale(scale, scale);
-  if (!empty) shadow(0, 108);
-  const clearance = Math.max(0, base - total * scale - height * .28);
-  const lift = (1 - drop ** 2) * Math.min(height * .32, clearance, 180 * scale) / scale;
-  const squash = Math.min(4, before * .04) * settle;
-  for (const [i, layer] of layers.entries()) {
-    const active = landing && i === layers.length - 1;
-    if (!active && (base + layer.top * scale > height || base + (layer.top + layer.thickness) * scale < 0)) continue;
+export function createScene(canvas, anchor, select) {
+  const ctx = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 820px)');
+  let books = [], index = -1, full = false, current, target;
+  let width, height, density, targetY, lastTime, landing, frame = null;
+  let drag, wheelCursor, snapTimer;
+
+  function paint() {
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (!books.length || !current) return;
+    const { layers, scale } = current;
     ctx.save();
-    if (active) {
-      ctx.globalAlpha = ease(ms / 200);
-      ctx.translate(0, squash - lift - before);
-      ctx.rotate(-.12 * (1 - drop));
-      ctx.translate(0, before);
-    } else if (before) ctx.scale(1, 1 - squash / before);
-    volume(i, pitch);
+    ctx.translate(width / 2, height / 2);
+    guides(ctx, layers, height, scale);
+    ctx.save();
+    ctx.scale(scale, scale);
+    const base = layers[0];
+    const floor = base.y + base.h + base.w * .12;
+    const shade = ctx.createRadialGradient(0, 0, 5, 0, 0, 260);
+    shade.addColorStop(0, '#3767c54a');
+    shade.addColorStop(1, '#3c69bb00');
+    ctx.save();
+    ctx.translate(0, floor - 30);
+    ctx.scale(1, .24);
+    ctx.fillStyle = shade;
+    ctx.fillRect(-260, -260, 520, 520);
     ctx.restore();
-  }
-  ctx.restore();
-  if (explore) {
-    // A glint marks a thin edge without moving either neighboring volume.
-    const x = Math.min(width - 22, center + 81 * scale);
-    for (const { top, thickness } of layers) {
-      const y = base + (top + thickness / 2) * scale;
-      if (thickness * scale < 5 && y > 0 && y < height) {
-        rect(ctx, '#fff1aa', x - 30, y - 1, 46, 2);
-        symbol(ctx, 'Star', '#ffe984', x, y, 18);
+    for (const layer of layers) {
+      if (layer.y - 85 > height / scale / 2 || layer.y + layer.h + 44 < -height / scale / 2) continue;
+      const exposed = layer.i === books.length - 1;
+      if (layer.active < 1) drawBook(ctx, layer, false, exposed, scale);
+      if (layer.active > 0) {
+        ctx.globalAlpha = layer.active;
+        drawBook(ctx, layer, true, exposed, scale);
+        ctx.globalAlpha = 1;
       }
     }
-  }
-  if (landing && ms >= 660 && ms < 1240) {
-    const p = (ms - 660) / 580;
-    ctx.globalAlpha = 1 - p;
-    for (let i = -10; i <= 10; i++) {
-      const x = center + i * scale * (9 + 5 * p);
-      const y = base - before * scale - Math.sin(p * 3) * (17 + (i * i * 19) % 46);
-      symbol(ctx, 'Star', '#ffe8a6', x, y, 4 + i * i % 8);
+    ctx.restore();
+    const topVisible = (layers.at(-1).y - layers.at(-1).d * .6) * scale > -height / 2;
+    const fade = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+    fade.addColorStop(0, 'transparent');
+    fade.addColorStop(topVisible ? .025 : .1, 'black');
+    fade.addColorStop(floor * scale < height / 2 ? .98 : .9, 'black');
+    fade.addColorStop(1, 'transparent');
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = fade;
+    ctx.fillRect(-width / 2, -height / 2, width, height);
+    ctx.globalCompositeOperation = 'source-over';
+    // Let the leader travel with the blue highlight, even if a swipe changes
+    // direction before the previous transition has finished.
+    let x = 0, y = 0, weight = 0;
+    for (const b of layers) {
+      if (!b.active) continue;
+      x += b.active * (b.x + (mobile.matches ? 0 : b.w + b.d * .64));
+      y += b.active * (b.y + b.h / 2 + (mobile.matches ? 0 : b.w * .12 - b.d * .64 * .6));
+      weight += b.active;
     }
-    ctx.globalAlpha = 1;
+    const rail = Math.max(22, (width - 660) / 2 + 22) - width / 2;
+    pointer(ctx, x * scale / weight, y * scale / weight,
+      mobile.matches ? rail : width / 2 - 12, mobile.matches ? height / 2 : targetY, 230 * scale, mobile.matches);
+    ctx.restore();
   }
-  if (reduce.matches) return;
-  // The ant and butterfly move only a few pixels per second.
-  if (landing) frame = requestAnimationFrame(render);
-  else idleTimer = setTimeout(() => { frame = requestAnimationFrame(render); }, 80);
-}
 
-export function showStack(list, animation = null) {
-  landing = animation && { ...animation, start: performance.now(), before: total };
-  books = list;
-  total = stackHeightMm(list);
-  ({ books: layers, pitch } = layoutStack(books, width, height));
-  art = books.map((book, i) => {
-    const design = designFor(book, i);
-    return { face: spine(book.title, design), color: colors[design.color] };
-  });
-  render();
-}
-
-export function view(position) {
-  explore = position;
-  if (explore) {
-    explore.zoom = clamp(explore.zoom, width / 490, width / 135);
-    explore.at = clamp(explore.at, Math.min(total / 2, height * .19 / explore.zoom), total);
+  function tick(time) {
+    frame = null;
+    const dt = clamp(time - lastTime, 1, 50);
+    lastTime = time;
+    const t = 1 - Math.exp(-dt / (drag ? 36 : 76));
+    let moving = Math.abs(current.scale - target.scale) > .0001;
+    current.scale = mix(current.scale, target.scale, t);
+    current.layers.forEach((layer, i) => {
+      for (const key of ['x', 'y', 'h', 'active']) {
+        const to = target.layers[i][key];
+        layer[key] = mix(layer[key], to, t);
+        if (Math.abs(layer[key] - to) > .01) moving = true;
+        else layer[key] = to;
+      }
+    });
+    if (landing) {
+      const p = clamp((time - landing) / 600, 0, 1);
+      const top = current.layers.at(-1);
+      const lift = p < .7 ? 135 * (1 - (p / .7) ** 3) : 6 * Math.sin((p - .7) * Math.PI / .3);
+      top.y = target.layers.at(-1).y - lift;
+      if (p === 1) landing = 0;
+    }
+    paint();
+    if (moving || landing) frame = requestAnimationFrame(tick);
   }
-  render();
-}
 
-export function pick(x, y) {
-  if (Math.abs(x - center) > scale * 109 + 14) return -1;
-  return selectSpine(layers, y - base, scale);
-}
+  function update(next, selected, overview, adding = false) {
+    const changed = next !== books;
+    if (changed || selected !== index) landing = 0;
+    books = next;
+    index = selected;
+    full = overview;
+    if (changed) {
+      drag = null;
+      wheelCursor = undefined;
+    }
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    density = Math.min(devicePixelRatio, 3);
+    if (canvas.width !== Math.round(width * density) || canvas.height !== Math.round(height * density)) {
+      canvas.width = Math.round(width * density);
+      canvas.height = Math.round(height * density);
+    }
+    if (!books.length || !width || !height) {
+      current = null;
+      cancelAnimationFrame(frame);
+      frame = null;
+      return;
+    }
+    const label = anchor.getBoundingClientRect();
+    targetY = label.top + label.height / 2 - canvas.getBoundingClientRect().top - height / 2;
+    target = layout(books, index, full, width, height);
+    if (adding && current?.layers.length === books.length - 1 && !reduced.matches) {
+      current.layers.push({ ...target.layers.at(-1), active: 0 });
+    } else if (changed || !current || reduced.matches) {
+      current = structuredClone(target);
+    }
+    if (adding && !reduced.matches) landing = performance.now();
+    if (reduced.matches || (changed && !landing)) return paint();
+    schedule();
+  }
 
-new ResizeObserver(() => {
-  width = canvas.clientWidth;
-  height = canvas.clientHeight;
-  const pixel = Math.max(2, Math.round(height / 260));
-  world.canvas.width = Math.ceil(width / pixel);
-  world.canvas.height = Math.ceil(height / pixel);
-  const ratio = Math.min(devicePixelRatio, 2);
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
-  ctx.scale(ratio, ratio);
-  view(explore);
-}).observe(canvas);
-reduce.onchange = () => render();
+  function schedule() {
+    if (frame !== null) return;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function browse(position, snap = false) {
+    const cursor = clamp(position, 0, books.length - 1);
+    const nearest = Math.round(cursor);
+    if (index !== nearest) select(nearest, full);
+    if (!full && !reduced.matches) {
+      target = layout(books, index, full, width, height, snap ? index : cursor);
+      schedule();
+    }
+    return cursor;
+  }
+
+  canvas.addEventListener('wheel', event => {
+    if (event.ctrlKey || !books.length || drag) return;
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode ? 32 : 1);
+    wheelCursor = browse((wheelCursor ?? index) - clamp(delta / 96, -4, 4));
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => {
+      if (current && !drag) browse(index, true);
+      wheelCursor = undefined;
+    }, 110);
+  }, { passive: false });
+  canvas.onpointerdown = event => {
+    if (!event.isPrimary || event.button || !current) return;
+    wheelCursor = undefined;
+    canvas.setPointerCapture(event.pointerId);
+    drag = { y: event.clientY, start: index, moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
+  };
+  canvas.onpointermove = event => {
+    if (!drag || !event.isPrimary) return;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dy) > 5) drag.moved = true;
+    const elapsed = event.timeStamp - drag.time;
+    if (elapsed > 0) drag.velocity = (event.clientY - drag.last) / elapsed;
+    drag.last = event.clientY;
+    drag.time = event.timeStamp;
+    if (drag.moved) browse(drag.start + dy / 38);
+  };
+  canvas.onpointercancel = () => {
+    drag = null;
+    if (current) browse(index, true);
+  };
+  canvas.onpointerup = event => {
+    if (!drag || !event.isPrimary) return;
+    const gesture = drag;
+    drag = null;
+    if (gesture.moved) {
+      const flick = !reduced.matches && event.timeStamp - gesture.time < 60;
+      browse(index + (flick ? clamp(gesture.velocity * 2, -5, 5) : 0), true);
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const hit = pick(current.layers, (event.clientX - rect.left - width / 2) / current.scale,
+      (event.clientY - rect.top - height / 2) / current.scale);
+    if (hit !== -1) select(hit, false);
+  };
+  const observer = new ResizeObserver(() => update(books, index, full));
+  observer.observe(canvas);
+  document.fonts.ready.then(() => update(books, index, full));
+  return update;
+}

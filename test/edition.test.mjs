@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
 import {
   sampleStack, designFor, editBook, readStack, saveStack, resetStack, stackHeightMm,
-  layoutStack, appendBook, selectSpine
+  appendBook, bookHeightMm
 } from '../web/stack.mjs';
 
 test('the fifth sample book reaches 9 cm and leaves the saved collection alone', () => {
@@ -32,16 +32,6 @@ test('legacy artwork is stable and editing a spine survives reload without chang
   throws(() => saveStack(storage, old, old));
 });
 
-test('one page has a selectable edge without changing the measurements in a tall tower', () => {
-  const books = Array.from({ length: 100 }, (_, i) => ({ title: 'Volume ' + i, pages: i === 45 ? 1 : 300 }));
-  const layout = layoutStack(books, 390, 410);
-  const thin = layout.books[45];
-  equal(thin.thickness, .06);
-  equal(selectSpine(layout.books, thin.top * 2 + 3, 2), 45);
-  equal(selectSpine(layout.books, thin.top * 2 + 19, 2), 44);
-  equal(stackHeightMm(books) * layout.scale <= 410, true);
-});
-
 test('sample presets have fixed sizes and mock books use the requested pages', async () => {
   const { appendMockBook } = await import('../web/stack.mjs');
   for (const [preset, count, pages] of [
@@ -69,7 +59,6 @@ test('the 22-book scenario preserves reading order and individual thicknesses', 
   equal(books[0].title, 'Project Hail Mary');
   equal(books.at(-1).title, 'Iron Gold');
   equal(stackHeightMm(books), 680.76);
-  const layers = layoutStack(books, 390, 844).books;
-  equal(layers[5].thickness, 70.62);
-  equal(layers[10].thickness, 5.4);
+  equal(bookHeightMm(books[5]), 70.62);
+  equal(bookHeightMm(books[10]), 5.4);
 });
