@@ -194,6 +194,11 @@ export function designFor(book, index) {
     type: 'Pixel', pattern: pick('pattern'), trim: pick('trim') };
 }
 
+export function deleteBook(books, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= books.length) throw new RangeError('Select a book.');
+  return books.toSpliced(index, 1);
+}
+
 export function editBook(books, index, changes) {
   const input = { ...books[index], ...changes };
   if (input.series !== books[index].series) delete input.volume;

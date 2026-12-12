@@ -65,6 +65,10 @@
     </section>
     <div id="stage">
       <canvas id="art" role="slider" aria-label="Selected book in reading order" tabindex="0" aria-orientation="vertical"></canvas>
+      <div id="deleted" hidden>
+        <span role="status">Book deleted</span>
+        <button id="undo-delete">Undo</button>
+      </div>
       <div id="empty" hidden>
         <svg><use href="#layers"/></svg>
         <h2>Your stack is empty</h2>
@@ -76,6 +80,9 @@
     <section id="details" aria-label="Selected book">
       <div class="row heading">
         <h2 id="number"></h2>
+        <button class="plain square" id="delete-book" title="Delete book" aria-label="Delete book">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+        </button>
         <button class="plain square" id="edit" title="Edit book" aria-label="Edit book"><svg><use href="#pencil"/></svg></button>
       </div>
       <div id="identity" aria-live="polite">
@@ -138,6 +145,22 @@
     <p id="mock-note">Quick Add uses this value for the rest of this visit.</p>
     <p id="mock-error" role="alert" hidden></p>
     <button class="danger" id="open-reset">Reset stack</button>
+  </dialog>
+  <dialog id="book-actions" aria-labelledby="action-title">
+    <h2 id="action-title"></h2>
+    <form method="dialog" class="row">
+      <button autofocus>Cancel</button>
+      <button id="action-edit" type="button">Edit book</button>
+      <button id="action-delete" type="button" class="danger">Delete book</button>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-note">
+    <h2 id="delete-title">Delete book?</h2>
+    <p id="delete-note"></p>
+    <form method="dialog" class="row">
+      <button autofocus>Cancel</button>
+      <button id="confirm-delete" type="button" class="danger">Delete book</button>
+    </form>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-heading">
     <h2 id="reset-heading"></h2>

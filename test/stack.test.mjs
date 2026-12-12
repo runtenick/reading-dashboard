@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
-import { appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
+import { deleteBook, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
 
 test('five 300-page books stack to the height of the 90 mm mug', () => {
   let books = [];
@@ -80,4 +80,23 @@ test('reset protects unreadable books and changes made in another tab', () => {
     throws(() => resetStack(storage, [{ title: 'Moon', pages: null }]));
     equal(saved, value);
   }
+});
+
+test('delete targets one copy, updates History and height, and preserves the original for Undo', () => {
+  const first = { title: 'Echo', pages: 100, endDate: '2025-01-02', series: 'Sound', volume: '1' };
+  const second = { title: 'Echo', pages: 200, endDate: '2025-02-02' };
+  const original = [first, second];
+  let saved = JSON.stringify(original);
+  const storage = { getItem: () => saved, setItem: (key, value) => saved = value };
+  const remaining = deleteBook(original, 0);
+  saveStack(storage, remaining, original);
+  deepEqual(readStack(storage), [second]);
+  equal(stackHeightMm(remaining), 12);
+  deepEqual(readingYear(remaining, 2025).finishes.slice(0, 2), [0, 1]);
+  saveStack(storage, original, remaining);
+  deepEqual(readStack(storage), [first, second]);
+  equal(stackHeightMm(original), 18);
+  saveStack(storage, deleteBook(remaining, 0));
+  deepEqual(readStack(storage, null), []);
+  throws(() => deleteBook(original, -1), RangeError);
 });
