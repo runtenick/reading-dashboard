@@ -43,6 +43,46 @@ function seriesName(value = '') {
   return value.trim();
 }
 
+function checkDates({ startDate, endDate }) {
+  for (const date of [startDate, endDate]) {
+    if (date === undefined) continue;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        date.startsWith('0000') || !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date) {
+      throw new RangeError('Enter a valid calendar date.');
+    }
+  }
+  if (startDate && endDate && startDate > endDate) {
+    throw new RangeError('The finish date cannot be before the start date.');
+  }
+}
+
+// ISO date-only strings parse at UTC midnight, even across daylight saving changes.
+function daysBetween(first, last) {
+  return (Date.parse(last) - Date.parse(first)) / 86400000;
+}
+
+export function readingDays({ startDate, endDate }) {
+  return startDate && endDate ? daysBetween(startDate, endDate) + 1 : null;
+}
+
+export function readingYear(books, year) {
+  const first = year + '-01-01', last = year + '-12-31';
+  const starts = Array(12).fill(0), finishes = Array(12).fill(0);
+  const entries = [];
+  books.forEach(({ startDate, endDate }, index) => {
+    const start = startDate || endDate, end = endDate || startDate;
+    if (!start || end < first || start > last) return;
+    if (startDate?.startsWith(year + '-')) starts[Number(startDate.slice(5, 7)) - 1]++;
+    if (endDate?.startsWith(year + '-')) finishes[Number(endDate.slice(5, 7)) - 1]++;
+    const left = start < first ? first : start;
+    const right = end > last ? last : end;
+    entries.push({ index, offset: daysBetween(first, left), days: daysBetween(left, right) + 1 });
+  });
+  entries.sort((a, b) => a.offset - b.offset);
+  return { entries, starts, finishes, days: daysBetween(first, last) + 1 };
+}
+
 export function appendBook(books, input) {
   const title = input.title.trim();
   if (!title || title.length > 120) throw new RangeError('Enter a title up to 120 characters.');
@@ -52,6 +92,9 @@ export function appendBook(books, input) {
     throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   }
   const book = { title, pages };
+  if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
+  if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
+  checkDates(book);
   const series = seriesName(input.series);
   if (series) book.series = series;
   if (input.design) book.design = validateDesign(input.design);
@@ -65,6 +108,7 @@ export function readStack(storage, fallback = []) {
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
     seriesName(book?.series);
+    checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
     if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
         (book.pages !== null && (!Number.isInteger(book.pages) || book.pages < 1 || book.pages > 10000))) {
@@ -123,6 +167,21 @@ export function editBook(books, index, changes) {
 }
 
 export function sampleStack(preset = 'reveal') {
+  if (preset === 'dated') {
+    const ranges = [
+      ['2024-12-24', '2025-01-03'], ['2025-01-09', '2025-02-20'],
+      ['2025-02-02', '2025-03-16'], [null, '2025-03-20'],
+      ['2025-03-21', '2025-03-21'], ['2025-04-04', '2025-06-02'],
+      ['2025-05-22', '2025-07-08'], ['2025-08-03', '2025-10-19'],
+      ['2025-10-20', '2025-10-30'], ['2025-11-18', null]
+    ];
+    return sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
+      const [start, end] = ranges[i];
+      if (start) book.startDate = start;
+      if (end) book.endDate = end;
+      return book;
+    });
+  }
   if (preset === 'reading-list') {
     return [
       { title: 'Project Hail Mary', pages: 476 },
