@@ -448,3 +448,19 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important }
 }
+
+#open-import, #add-import { width: 100%; color: var(--blue) }
+#add-import { margin-top: 8px }
+#import-dialog { width: min(520px, 94vw) }
+#import-heading { padding-right: 36px }
+#import-file { padding: 6px; font-size: 14px; text-overflow: ellipsis }
+#import-file::file-selector-button {
+  font: inherit; font-weight: 550; color: var(--blue); background: #e9f1ff;
+  padding: 6px 10px; border: 0; border-radius: 6px; margin-right: 10px; cursor: pointer;
+}
+#import-status { margin-bottom: 12px }
+#import-preview { max-height: min(40dvh, 400px); overflow: auto; margin-bottom: 18px }
+#import-preview summary { padding: 12px 4px; cursor: pointer; color: var(--blue); font-weight: 600 }
+#import-preview details { border-top: 1px solid var(--rule) }
+#import-preview details div { padding: 6px 4px 12px; overflow-wrap: anywhere; font-weight: 550 }
+#import-preview small { display: block; color: var(--muted); font: 12px/1.6 var(--mono); margin-top: 4px }

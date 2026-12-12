@@ -22,6 +22,14 @@ Choose "Add book" and enter the title of a finished book. The page count, series
 
 Use the pencil to correct a title, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 
+## Import from Goodreads
+
+[Export your Goodreads library](https://www.goodreads.com/review/import). Open "Add book" or stack settings, choose "Import Goodreads CSV" and select the file. The file stays in your browser. If you still see the unsaved sample, the import starts a new stack without those books.
+
+Review the new books and missing details before you choose "Save changes". Reading Stack checks the ISBN first. When a book lacks an ISBN, it looks for a unique title match and ignores differences in case and spacing. The preview explains which rows it skips, including ambiguous matches.
+
+Only books on the "read" shelf qualify. New books go on top in file order. Existing books keep their places and details. The import can fill a missing page count, ISBN or finish date. "Date Read" supplies the finish date for History. A blank date stays blank. "Date Added" never sets a start date.
+
 ## See your reading history
 
 Choose "Add dates" under a title or enter dates when you add a book. You can record when you started, when you finished or both. Use "Today" to fill either date and "Clear" to remove it. Dates never change the stack order.

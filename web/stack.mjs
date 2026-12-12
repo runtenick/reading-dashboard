@@ -83,6 +83,12 @@ export function readingYear(books, year) {
   return { entries, starts, finishes, days: daysBetween(first, last) + 1 };
 }
 
+function checkIsbn(isbn) {
+  if (isbn !== undefined && (typeof isbn !== 'string' || !/^(?:\d{9}[\dX]|\d{13})$/.test(isbn))) {
+    throw new RangeError('Invalid ISBN.');
+  }
+}
+
 export function appendBook(books, input) {
   const title = input.title.trim();
   if (!title || title.length > 120) throw new RangeError('Enter a title up to 120 characters.');
@@ -92,6 +98,8 @@ export function appendBook(books, input) {
     throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   }
   const book = { title, pages };
+  checkIsbn(input.isbn);
+  if (input.isbn) book.isbn = input.isbn;
   if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
   if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
   checkDates(book);
@@ -108,6 +116,7 @@ export function readStack(storage, fallback = []) {
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
     seriesName(book?.series);
+    checkIsbn(book?.isbn);
     checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
     if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
