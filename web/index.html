@@ -34,6 +34,12 @@
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2v16M2 10h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         Add a finished book
       </button>
+      <button id="open-reset" type="button" disabled>
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v5h5M3 8a7 7 0 1 1 .5 5"/>
+        </svg>
+        Reset stack
+      </button>
       <p id="storage-warning" role="alert" hidden></p>
       <noscript>Turn on JavaScript to add and save books.</noscript>
     </footer>
@@ -52,6 +58,12 @@
       <button class="cancel" id="cancel" type="button">Cancel</button>
       <p class="privacy">Your books stay in this browser.</p>
     </form>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-heading" aria-describedby="reset-note">
+    <h2 id="reset-heading">Reset stack?</h2>
+    <p id="reset-note"></p>
+    <button class="primary" id="confirm-reset" type="button">Reset stack</button>
+    <button class="cancel" id="cancel-reset" type="button" autofocus>Cancel</button>
   </dialog>
 </body>
 </html>

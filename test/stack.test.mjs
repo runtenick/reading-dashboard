@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
-import { layoutStack, appendBook, readStack, saveStack, stackHeightMm } from '../web/stack.mjs';
+import { layoutStack, appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
 
 test('five 300-page books stack to the height of the 90 mm mug', () => {
   let books = [];
@@ -75,4 +75,29 @@ test('the camera levels out as the pile crosses successive mug heights', () => {
   equal(view(3000).levels, 2);
   equal(view(3000).pitch < view(1500).pitch, true);
   equal(view(1500).pitch < view(1499).pitch, true);
+});
+
+test('reset clears only the saved stack and the next book starts a fresh pile', () => {
+  const data = new Map([['theme', 'dark']]);
+  const storage = {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key),
+  };
+  const books = appendBook([], { title: 'Moon', pages: '1500' });
+  saveStack(storage, books);
+  resetStack(storage, books);
+  deepEqual(readStack(storage), []);
+  equal(data.get('theme'), 'dark');
+  saveStack(storage, appendBook(readStack(storage), { title: 'Sun' }));
+  deepEqual(readStack(storage), [{ title: 'Sun', pages: null }]);
+});
+
+test('reset protects unreadable books and changes made in another tab', () => {
+  for (const value of ['broken', '[{"title":"Another book","pages":null}]']) {
+    let saved = value;
+    const storage = { getItem: () => saved, removeItem: () => { saved = null; } };
+    throws(() => resetStack(storage, [{ title: 'Moon', pages: null }]));
+    equal(saved, value);
+  }
 });
