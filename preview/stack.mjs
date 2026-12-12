@@ -1,4 +1,3 @@
-const PITCH_STEP_MM = 90;
 export const DEFAULT_PAGES = 300;
 const STORAGE_KEY = 'reading-dashboard.preview.pr5.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
@@ -9,8 +8,39 @@ export function bookHeightMm(book) {
 }
 
 export function stackHeightMm(books) {
-  return books.reduce((total, book) => total + (book.pages ?? DEFAULT_PAGES), 0)
-    * MICROMETERS_PER_PAGE / 1000;
+  return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
+}
+
+export function stackStats(books) {
+  let pages = 0, estimates = 0, min = Infinity, max = 0;
+  for (const book of books) {
+    const length = book.pages ?? DEFAULT_PAGES;
+    if (book.pages === null) estimates++;
+    pages += length;
+    max = Math.max(max, length);
+    min = Math.min(min, length);
+  }
+  return { pages, estimates, min, max, average: books.length ? pages / books.length : 0 };
+}
+
+export function bookStats(book, stats) {
+  const pages = book.pages ?? DEFAULT_PAGES;
+  const difference = Math.round(pages - stats.average);
+  let label = 'Average length';
+  if (stats.min !== stats.max) {
+    if (pages === stats.min) label = 'Shortest book';
+    else if (pages === stats.max) label = 'Longest book';
+    else if (difference < 0) label = 'Below average';
+    else if (difference > 0) label = 'Above average';
+  }
+  return { pages, share: pages / stats.pages * 100, difference, label };
+}
+
+function seriesName(value = '') {
+  if (typeof value !== 'string' || value.trim().length > 80) {
+    throw new RangeError('Enter a series up to 80 characters.');
+  }
+  return value.trim();
 }
 
 export function appendBook(books, input) {
@@ -22,16 +52,19 @@ export function appendBook(books, input) {
     throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   }
   const book = { title, pages };
+  const series = seriesName(input.series);
+  if (series) book.series = series;
   if (input.design) book.design = validateDesign(input.design);
   return [...books, book];
 }
 
-export function readStack(storage) {
+export function readStack(storage, fallback = []) {
   const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return [];
+  if (saved === null) return fallback;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
+    seriesName(book?.series);
     if (book?.design !== undefined) validateDesign(book.design);
     if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
         (book.pages !== null && (!Number.isInteger(book.pages) || book.pages < 1 || book.pages > 10000))) {
@@ -51,26 +84,8 @@ export function saveStack(storage, books, expected) {
 export function resetStack(storage, expected) {
   const saved = readStack(storage);
   checkUnchanged(saved, expected);
-  storage.removeItem(STORAGE_KEY);
-}
-
-// Coordinates are millimeters relative to the front edge of the bottom spine.
-export function layoutStack(books, width, height) {
-  let top = 0;
-  const layers = books.map(book => {
-    const thickness = bookHeightMm(book);
-    top -= thickness;
-    return { title: book.title, thickness, top };
-  });
-  const levels = Math.floor(stackHeightMm(books) / PITCH_STEP_MM);
-  return { books: layers, levels, scale: overviewScale(width, height, -top),
-    pitch: [0.42, 0.28, 0.16, 0.08][Math.min(3, levels)] };
-}
-
-// Reserve the lower ledge and clear the height readout above the tower.
-export function overviewScale(width, height, total) {
-  const tallest = total < PITCH_STEP_MM ? PITCH_STEP_MM : Math.max(total, 2 * PITCH_STEP_MM);
-  return Math.min(width / (total ? 388 : 255), height / 438, height * .39 / tallest);
+  // An explicitly empty stack stays empty on the next visit.
+  storage.setItem(STORAGE_KEY, '[]');
 }
 
 function checkUnchanged(saved, expected) {
@@ -102,8 +117,8 @@ export function designFor(book, index) {
     type: 'Pixel', pattern: pick('pattern'), trim: pick('trim') };
 }
 
-export function editBook(books, index, { title, design }) {
-  const [book] = appendBook([], { title, pages: books[index].pages, design });
+export function editBook(books, index, changes) {
+  const [book] = appendBook([], { ...books[index], ...changes });
   return books.with(index, book);
 }
 
@@ -111,13 +126,13 @@ export function sampleStack(preset = 'reveal') {
   if (preset === 'reading-list') {
     return [
       { title: 'Project Hail Mary', pages: 476 },
-      { title: 'A Game of Thrones', pages: 835 },
-      { title: 'A Clash of Kings', pages: 1009 },
+      { title: 'A Game of Thrones', pages: 835, series: 'A Song of Ice and Fire' },
+      { title: 'A Clash of Kings', pages: 1009, series: 'A Song of Ice and Fire' },
       { title: 'The Hobbit, or There and Back Again', pages: 366 },
       { title: 'The Travelling Cat Chronicles', pages: 281 },
-      { title: 'A Storm of Swords', pages: 1177 },
-      { title: 'A Feast for Crows', pages: 1060 },
-      { title: 'A Dance with Dragons', pages: 1125 },
+      { title: 'A Storm of Swords', pages: 1177, series: 'A Song of Ice and Fire' },
+      { title: 'A Feast for Crows', pages: 1060, series: 'A Song of Ice and Fire' },
+      { title: 'A Dance with Dragons', pages: 1125, series: 'A Song of Ice and Fire' },
       { title: 'The Housemaid', pages: 338 },
       { title: 'The Three-Body Problem', pages: 472 },
       { title: 'Les Forceurs de blocus', pages: 90 },
@@ -125,13 +140,13 @@ export function sampleStack(preset = 'reveal') {
       { title: 'The Devotion of Suspect X', pages: 298 },
       { title: 'I Am Legend', pages: 101 },
       { title: 'Dark Matter', pages: 342 },
-      { title: 'Red Rising', pages: 382 },
-      { title: 'Golden Son', pages: 466 },
-      { title: 'Morning Star', pages: 524 },
+      { title: 'Red Rising', pages: 382, series: 'Red Rising' },
+      { title: 'Golden Son', pages: 466, series: 'Red Rising' },
+      { title: 'Morning Star', pages: 524, series: 'Red Rising' },
       { title: 'The Alchemist', pages: 182 },
-      { title: 'Dungeon Crawler Carl', pages: 450 },
-      { title: "Carl's Doomsday Scenario", pages: 386 },
-      { title: 'Iron Gold', pages: 602 }
+      { title: 'Dungeon Crawler Carl', pages: 450, series: 'Dungeon Crawler Carl' },
+      { title: "Carl's Doomsday Scenario", pages: 386, series: 'Dungeon Crawler Carl' },
+      { title: 'Iron Gold', pages: 602, series: 'Red Rising' }
     ];
   }
 
@@ -146,20 +161,4 @@ export function sampleStack(preset = 'reveal') {
 export function appendMockBook(books, pages = DEFAULT_PAGES) {
   if (!String(pages).trim()) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
-}
-
-// Allow a finger to land a few pixels off a thin edge. Adjacent slivers
-// remain reachable by choosing the nearest center or using the title list.
-export function selectSpine(layers, y, scale) {
-  let nearest = -1;
-  let distance = Infinity;
-  for (const [i, layer] of layers.entries()) {
-    const half = layer.thickness * scale / 2;
-    const delta = Math.abs(y - layer.top * scale - half);
-    if (delta <= Math.max(8, half) && delta < distance) {
-      nearest = i;
-      distance = delta;
-    }
-  }
-  return nearest;
 }
