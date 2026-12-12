@@ -54,5 +54,7 @@ export function layoutStack(books, width, height) {
   });
   // Reserve space for the incoming cover above the highest spine.
   const scale = Math.min(width / 360, height / Math.max(200, 94 - top), 2.2);
-  return { books: layers, scale };
+  const levels = Math.floor(stackHeightMm(books) / MUG_HEIGHT_MM);
+  const pitch = [0.42, 0.28, 0.16, 0.08][Math.min(3, levels)];
+  return { books: layers, scale, levels, pitch };
 }

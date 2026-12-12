@@ -2,7 +2,7 @@
 
 Add a finished ebook to see how thick its paperback would be. Five 300-page books reach the top of the 9 cm mug.
 
-Choose "Add a finished book" and enter a title. Leave the page count blank to use a 300-page estimate. Each book lands on top of the pile. If you turn on reduced motion on your device, the book appears in place.
+Choose "Add a finished book" and enter a title. Leave the page count blank to use a 300-page estimate. Each book lands on top of the pile. At 9, 18 and 27 cm, the view shifts closer to side-on. A line marks each new mug height. If you turn on reduced motion on your device, the book appears in place.
 
 The stack stays in this browser at this site address. Clearing site data removes the stack. If the app cannot read your saved stack, it leaves the data alone and shows a warning.
 

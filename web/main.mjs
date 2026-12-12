@@ -23,9 +23,8 @@ function warn(message) {
 function render(adding = false) {
   const count = books.length;
   const last = books.at(-1);
-  $('summary').textContent = count
-    ? `${count} ${count === 1 ? 'book' : 'books'}  ·  ≈ ${cm.format(stackHeightMm(books) / 10)} cm`
-    : '';
+  $('count').textContent = count + (count === 1 ? ' book' : ' books');
+  $('height').textContent = cm.format(stackHeightMm(books) / 10);
   $('last-title').textContent = last?.title ?? '';
   $('estimate').textContent = last?.pages === null ? ` · ${DEFAULT_PAGES} pages estimated` : '';
   drawScene(books, adding);

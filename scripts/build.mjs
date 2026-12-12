@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const files = ['index.html', 'style.css', 'main.mjs', 'stack.mjs', 'scene.mjs', 'mug.svg', 'wood.svg', 'grain.svg', 'light.svg'];
+const files = ['index.html', 'style.css', 'main.mjs', 'stack.mjs', 'scene.mjs'];
 const assets = await Promise.all(files.map(file => readFile(new URL('../web/' + file, import.meta.url), 'utf8')));
 for (const [index, content] of assets.entries()) {
   if (!content.trim() || /[ \t]+$/m.test(content) || /^(<{7}|>{7})/m.test(content)) {

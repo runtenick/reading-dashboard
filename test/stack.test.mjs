@@ -67,3 +67,12 @@ test('the pile and mug zoom out together when the next book reaches the top', ()
   equal(tall.scale < 1, true);
   equal((900 + 36) * tall.scale <= 420, true);
 });
+
+test('the camera levels out as the pile crosses successive mug heights', () => {
+  const view = pages => layoutStack([{ title: 'Light', pages }], 390, 400);
+  equal(view(1499).levels, 0);
+  equal(view(1500).levels, 1);
+  equal(view(3000).levels, 2);
+  equal(view(3000).pitch < view(1500).pitch, true);
+  equal(view(1500).pitch < view(1499).pitch, true);
+});
