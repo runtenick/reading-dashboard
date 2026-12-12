@@ -59,7 +59,7 @@ test('one stack combines quick additions, scenarios and reset with saved storage
   quickAdd($, '0');
   equal(books().length, 101);
   equal($('quick-dialog').open, true);
-  equal($('save-quick').disabled, true);
+  equal($('mock-error').hidden, false);
   $('open-reset').onclick();
   $('confirm-reset').onclick();
   deepEqual(books(), []);
@@ -255,10 +255,10 @@ test('choosing an edition fills an editable draft and leaves the saved stack alo
   equal($('pages').value, '');
   $('add-form').onsubmit({ preventDefault() {} });
   equal(books().length, 2);
-  equal($('save').disabled, true);
+  equal($('page-error').textContent, 'Enter a page count to save this book.');
   $('pages').value = '178';
   $('pages').oninput();
-  equal($('save').disabled, false);
+  equal($('page-error').hidden, true);
   $('add-form').onsubmit({ preventDefault() {} });
   equal($('length').textContent, '178');
 });
@@ -341,7 +341,7 @@ test('a change in another tab blocks deletion without hiding the selected book',
 function quickAdd($, pages) {
   $('quick-add').onclick();
   equal($('mock-pages').value, '');
-  equal($('save-quick').disabled, true);
+  equal($('mock-error').hidden, true);
   $('mock-pages').value = pages;
   $('mock-pages').oninput();
   $('quick-form').onsubmit({ preventDefault() {} });
@@ -353,11 +353,13 @@ test('invalid page counts block saving until a legacy estimate is corrected', as
   for (const value of ['', '0', '-1', '1.2', 'abc', '10001']) {
     $('pages').value = value;
     $('pages').oninput();
-    equal($('save').disabled, true);
+    $('add-form').onsubmit({ preventDefault() {} });
+    equal($('page-error').hidden, false);
+    equal(books()[0].pages, null);
   }
   $('pages').value = '120';
   $('pages').oninput();
-  equal($('save').disabled, false);
+  equal($('page-error').hidden, true);
   $('add-form').onsubmit({ preventDefault() {} });
   equal(books()[0].pages, 120);
   equal($('total-pages').textContent, '120');
