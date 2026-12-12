@@ -23,10 +23,11 @@
 
 ## GitHub workflow
 
-- Fetch the remote branches before starting. Reuse the active branch and PR for the feature across sessions. Start a new feature from current `origin/main`. Preserve work already underway.
-- Before a handoff, commit and push the task's changes, including referenced assets. Verify the remote branch tip matches the commit and link it.
-- When the feature is ready, open or update one PR into `main`. Merge automatically only for very small, straightforward, low-risk changes once local and GitHub checks pass. Otherwise send Nico the PR link, what to review and any unverified behavior. Leave the merge to him.
-- After a merge or on the next fetch, remove the merged feature branch only if its tip still matches the merged PR head and no open PR uses it. Keep `main` and the live deployment branch `gh-pages`.
+- Work on one issue at a time. Fetch `origin` and check for an active branch or PR for the issue. Reuse it for feedback. For a new issue, branch from current `origin/main`.
+- Run `npm run check`. Commit and push the changes, including assets. Verify the remote branch tip and open or update one PR into `main`. Do not merge before Nico tests and approves it.
+- Publish the exact PR head for phone review. In a temporary build checkout, keep the existing preview storage key `reading-dashboard.preview.pr5.v1` in `web/stack.mjs`, then run `npm run build` so cache-busting hashes include that key. Do not commit the preview key to the feature branch or write to the real stack.
+- Replace only `preview/` on the existing `gh-pages` branch with the resulting `dist/`. Preserve everything outside `preview/`. Do not create a separate deployment branch or URL per issue. Check that [the live preview](https://runtenick.github.io/reading-dashboard/preview/) serves the new build before sending Nico the PR and that same URL.
+- Iterate on the same PR and replace the preview with the updated build. Nico merges the PR when satisfied. After merge, remove only the merged feature branch if its tip still matches the merged PR head and no open PR uses it. Keep `main` and `gh-pages`.
 
 ## Handoff prompts
 
