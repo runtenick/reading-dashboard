@@ -1,4 +1,4 @@
-import { appendBook } from './stack.mjs?v=edd31e06f1801a09';
+import { appendBook, byFinish } from './stack.mjs?v=ee47c0b40f12955a';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {
@@ -33,15 +33,38 @@ function titleKey(book) {
   return book.title.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+function splitSeries(title) {
+  // Only a single trailing, numbered series is safe to remove from the title.
+  const suffix = title.match(/^(.+?)\s+(?:\(([^()]*)\)|\[([^\[\]]*)\])$/);
+  if (!suffix || /(?:#|book|vol(?:ume)?\.?)\s*\d+[)\]]$/i.test(suffix[1])) return { title };
+  const parts = (suffix[2] ?? suffix[3]).trim().match(
+    /^([^#;]+?)(?:,\s*|\s+)(?:#\s*|(?:book|vol(?:ume)?\.?)\s+#?\s*)(\d+(?:\.\d+)?)$/i
+  );
+  if (!parts || !parts[1].trim() || parts[1].length > 80) return { title };
+  return { title: suffix[1], series: parts[1].trim(), volume: parts[2], goodreadsTitle: title };
+}
+
+function metadata(get) {
+  const author = get('Author');
+  const id = get('Book Id');
+  const rawRating = get('My Rating');
+  const rating = Number(rawRating);
+  return {
+    author: author || undefined,
+    goodreadsId: /^[1-9]\d*$/.test(id) ? id : undefined,
+    rating: /^\d+(?:\.\d+)?$/.test(rawRating) && rating > 0 && rating <= 5 ? rating : undefined
+  };
+}
+
 function parseRows(text) {
   const csv = records(text.replace(/^\uFEFF/, ''));
-  const header = csv.next().value?.map(name => name.trim()) ?? [];
-  if (!header.includes('Title') || !header.includes('Exclusive Shelf') || new Set(header).size !== header.length) {
+  const header = csv.next().value?.map(name => name.trim().toLowerCase()) ?? [];
+  if (!header.includes('title') || !header.includes('exclusive shelf') || new Set(header).size !== header.length) {
     throw new Error('Choose a Goodreads CSV with unique columns including Title and Exclusive Shelf.');
   }
   const rows = [];
   for (const cells of csv) {
-    const get = name => cells[header.indexOf(name)]?.trim() ?? '';
+    const get = name => cells[header.indexOf(name.toLowerCase())]?.trim() ?? '';
     const title = get('Title');
     const skip = reason => rows.push({ title, status: 'skip', reason });
     if (cells.length !== header.length) {
@@ -52,7 +75,8 @@ function parseRows(text) {
       try {
         const isbn = isbnField(get('ISBN13')) || isbnField(get('ISBN'));
         const [book] = appendBook([], {
-          title, pages: get('Number of Pages'), isbn: isbn || undefined,
+          ...splitSeries(title), ...metadata(get),
+          pages: get('Number of Pages'), isbn: isbn || undefined,
           endDate: get('Date Read').replaceAll('/', '-')
         });
         rows.push({ title, book });
@@ -75,22 +99,44 @@ function indexBooks(books, keyFor) {
   return index;
 }
 
-function matchBook(book, books, titles, editions) {
+function matchBook(book, books, { titles, editions, ids }) {
+  const byId = ids.get(book.goodreadsId) ?? [];
   const byIsbn = editions.get(edition(book.isbn)) ?? [];
   const byTitle = titles.get(titleKey(book)) ?? [];
-  const matches = byIsbn.length ? byIsbn : byTitle;
-  if (matches.length > 1 || (byIsbn.length && byTitle.length && !byTitle.includes(matches[0]))) {
+  const matches = byId.length ? byId : byIsbn.length ? byIsbn : byTitle;
+  const [index] = matches;
+  if (matches.length > 1 || [byIsbn, byTitle].some(group => group.length && !group.includes(index))) {
     return { status: 'ambiguous', reason: 'Multiple books match in your stack.' };
   }
   if (!matches.length) return { status: 'new', fields: book };
-  const index = matches[0];
   const saved = books[index];
-  if (!byIsbn.length && book.isbn && saved.isbn) {
-    return { status: 'ambiguous', reason: 'Same title with a different ISBN.' };
+  if (book.goodreadsId && saved.goodreadsId && book.goodreadsId !== saved.goodreadsId) {
+    return { status: 'ambiguous', reason: 'Different Goodreads IDs.' };
+  }
+  if (book.isbn && saved.isbn && edition(book.isbn) !== edition(saved.isbn)) {
+    return { status: 'ambiguous', reason: 'Different ISBNs.' };
+  }
+  if (!byId.length && !byIsbn.length && book.author && saved.author &&
+      book.author.toLowerCase() !== saved.author.toLowerCase()) {
+    return { status: 'ambiguous', reason: 'Same title by different authors.' };
+  }
+  const previous = saved.series ? saved : splitSeries(saved.title);
+  if (book.series && previous.series && (previous.series.toLowerCase() !== book.series.toLowerCase() ||
+      (previous.volume && previous.volume !== book.volume))) {
+    return { status: 'ambiguous', reason: 'Different series or volume.' };
   }
   const fields = {};
-  for (const key of ['pages', 'isbn', 'endDate']) {
+  for (const key of ['pages', 'isbn', 'endDate', 'goodreadsId', 'author', 'rating']) {
     if (saved[key] == null && book[key] != null) fields[key] = book[key];
+  }
+  if (book.series) {
+    if (!saved.series) fields.series = book.series;
+    if (!saved.volume) fields.volume = book.volume;
+    if (!saved.goodreadsTitle && (!saved.volume || saved.title === book.goodreadsTitle)) {
+      fields.goodreadsTitle = book.goodreadsTitle;
+    }
+    // A previous import may have kept this exact suffix as part of the title.
+    if (saved.title === book.goodreadsTitle) fields.title = book.title;
   }
   if (fields.endDate && saved.startDate && fields.endDate < saved.startDate) {
     return { status: 'skip', reason: 'Finish date precedes the saved start date.' };
@@ -99,17 +145,21 @@ function matchBook(book, books, titles, editions) {
   return { status: 'update', index, fields };
 }
 
-export function previewGoodreads(stack, text) {
+export function previewGoodreads(stack, text, selected) {
   const rows = parseRows(text);
-  const titles = indexBooks(stack, titleKey);
-  const editions = indexBooks(stack, book => edition(book.isbn));
+  const lookup = {
+    titles: indexBooks(stack, book => titleKey(splitSeries(book.goodreadsTitle ?? book.title))),
+    editions: indexBooks(stack, book => edition(book.isbn)),
+    ids: indexBooks(stack, book => book.goodreadsId)
+  };
   // Check the whole file before applying changes so conflicting rows cannot win by order.
   const seen = new Map();
   for (const row of rows) {
     if (!row.book) continue;
-    Object.assign(row, matchBook(row.book, stack, titles, editions));
+    Object.assign(row, matchBook(row.book, stack, lookup));
     const keys = ['title:' + titleKey(row.book)];
     if (row.status === 'update') keys.push('stack:' + row.index);
+    if (row.book.goodreadsId) keys.push('id:' + row.book.goodreadsId);
     if (row.book.isbn) keys.push('isbn:' + edition(row.book.isbn));
     for (const key of keys) {
       const first = seen.get(key);
@@ -129,5 +179,7 @@ export function previewGoodreads(stack, text) {
     if (row.status === 'new') books.push(row.book);
     if (row.status === 'update') books[row.index] = { ...stack[row.index], ...row.fields };
   }
-  return { books, rows };
+  const current = books[selected];
+  books.sort(byFinish);
+  return { books, rows, selectedIndex: books.indexOf(current) };
 }

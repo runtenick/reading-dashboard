@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=edd31e06f1801a09') format('woff2');
+  src: url('./inter.woff2?v=ee47c0b40f12955a') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=edd31e06f1801a09') format('woff2');
+  src: url('./plex.woff2?v=ee47c0b40f12955a') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -184,6 +184,8 @@ main h2, .caption, #position {
   text-wrap: balance;
 }
 #book-title.long { font-size: clamp(20px, 1.8vw, 32px) }
+#byline { color: var(--muted); line-height: 1.45; margin-top: 6px; overflow-wrap: anywhere }
+#byline:empty { display: none }
 #series-tag {
   padding: 0;
   color: var(--muted);
