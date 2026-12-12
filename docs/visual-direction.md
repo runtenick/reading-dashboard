@@ -1,53 +1,35 @@
-# The reading stack
+# The blueprint dashboard
 
-Nico reads ebooks and misses being able to pick up a book and see how much he has read. The first screen should answer two questions at a glance. "Did I really read all that?" and "How tall would that pile be?"
+Nico approved the interface, interactions and motion in [PR #16](https://github.com/runtenick/reading-dashboard/pull/16) on 12 December 2026. Start future features from this design. The [approved build](https://github.com/runtenick/reading-dashboard/tree/97a6159b5d32f5b24177ae01d36ceb3a8f44d1f6) and the captures below show how it works with the 22-book sample.
 
-## What we've agreed on
+## Start with the stack
 
-- Start with one tower of finished books. Show its height and book count.
-- Make finishing a book a moment worth watching. Readers should see what the new book adds to the tower.
-- Give readers a reason to return between finishes. Let them pick out a book, turn it around and zoom in on its spine.
-- Design for touch on a phone first and adapt the scene to larger screens.
-- Give the books the most detail and color. Leave open space around the tower.
-- Hide comparisons during the [ascent trial](mvp-0.md#first-stretch-of-the-climb).
-- Give each book its own title, color and symbol. Readers can customize these without a cover service. Keep the book recognizable as the scenery changes.
-- Let readers emerge into daylight as their tower grows. Keep the motion slow and the scenery sparse.
-- Put the pleasure of collecting and showing the tower first. Let readers discover the world as they go. Save explicit game mechanics for later.
+The stack answers two questions at once. How much have I read? How does this book compare with the rest?
 
-## The approved world
+![Desktop Focus view. Morning Star is blue, its bar is highlighted and its 524 pages put it eight pages above average.](references/desktop.png)
 
-![Five views of the same ledge. Roots fade, grass appears and the view opens into daylight.](references/ascent.png)
+Keep the books in reading order with the newest on top. Draw the spines and page edges in fine ink on a pale grid. Use the strongest blue for the selected spine, its leader line and its bar in the chart. The reader can follow that color across the screen.
 
-These frames show the [ascent](../web/atmosphere.mjs) at 0, 6, 9, 12 and 30 cm, left to right. We hid the books and controls to isolate the part Nico wants to keep. The earlier [concept study](references/ascent-and-editor.png) records the old direction. The books and menus are still open for [redesign](https://github.com/runtenick/reading-dashboard/issues/13).
+On a wide screen, put totals and the page chart on the left. Keep the stack in the center and the selected book's details on the right. Use Inter for titles and large totals, and IBM Plex Mono for labels and measurements. Give new statistics a place according to what they describe. A total belongs with the stack. A comparison that changes as the reader scrolls belongs with the selected book.
 
-Change a little at a time. At 9 cm the same roots hang over the first hills. The ledge holds its position. Those familiar shapes make the climb feel continuous.
+## Keep the reader's place
 
-### Adding another environment
+On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The same 90-page book stays selected in both views below.
 
-1. Start with the last frame of the current environment. Pick a landmark that will stay in place across the transition. Sketch an early, middle and late view on the same pixel grid.
-2. Change the light first. Use a muted gradient and a few low-contrast shapes at the edges. Leave the center open for the tower and the height readout. A distant ridge can suggest an entire landscape.
-3. Introduce a hint of the next place before the current one disappears. Blend colors and visibility between the sketches. Fade an old detail as a new one arrives so the scene stays sparse.
-4. Give one small creature room to move. The ant walks along the ledge. The butterfly drifts beside the tower. If the motion draws attention away from a landing, slow it down or remove it.
+| Focus | Full stack |
+| --- | --- |
+| <img src="references/phone-focus.png" width="300" alt="The blue spine of book 11 in close-up, connected to its title and measurements."> | <img src="references/phone-full.png" width="300" alt="The same book highlighted among all 22 books. Its title and measurements stay in place."> |
 
-The tower's height sets the atmosphere. The reader sees the book land before the light changes. The scene must also read as a still image with reduced motion.
+Focus opens near the newest books. Leave thin books enough room to select. Full stack shows the entire pile. Use the [page measurements](../GLOSSARY.md) for precise comparisons at either zoom level.
 
-### Designing the foreground
+## Motion
 
-Give every book a complete pixel design by default. Keep the stack slightly irregular and preserve each book's position across visits. The reader should notice the book they just added, then see what it did to the stack. Reserve the strongest color differences for the books. Let a spine carry the identity of a book at a distance and save fine detail for Inspect.
+[Watch the 11-second recording](references/motion.mp4) to compare scrolling, zooming and adding a book.
 
-For a menu, try spacing and type size before adding another border or shadow. Keep the primary action easy to spot. A quieter control still needs a clear label, a visible focus state and room for a thumb.
+- During a drag, the stack follows the finger between spines. Let the reader reverse direction mid-transition. On release the view settles on one book.
+- As the selected spine moves forward, the previous spine recedes. The line travels with the highlight. The title, comparison bar and measurements update together.
+- Switching views keeps the selection. Picking a spine in Full stack brings it into Focus. A chart selection brings the corresponding book into Focus too.
+- Quick Add and manual entry take the reader to the top. The new book drops into place with a small bounce as the totals change.
+- With reduced motion enabled, show the final selection, measurements and totals immediately.
 
-### Reviewing a change
-
-- On a phone, compare the same book and open menu against the darkest and lightest frames. Can you recognize the book and read the actions in both?
-- Watch the fifth 300-page book land. The height should change on contact. Look at the roots while the light shifts. Do they stay in place?
-- Compare a single book with 100 books. Check the center on a narrow phone and the edges on a wide screen. Extra space can stay empty.
-
-## Ideas to revisit after trying the prototype
-
-- **Official covers.** Nico wants to see the actual Red Rising covers. If an API supplies the right edition, try a separate, restrained gallery or blueprint view. Keep the custom pixel edition intact even when the official image exists.
-- **Series.** Let readers tag books read out of order and design matching spines together. When they select a series, lift the scattered volumes out of the tower and line them up in series order for inspection. Return each to its original place. Try gold foil or holographic finishes for a completed set. Let readers define the set so finishing a trilogy can count even if the series continues.
-- **Wear and care.** After time away, older books near the base could collect dust. Try one easy wipe in Inspect to restore the shine. Keep the artwork intact and make the effect optional.
-- **Arrangement.** Try aligned and precarious stacks alongside the slightly irregular default.
-- **Reading in progress.** Revisit how to show several current books at once. Only finished books contribute to stack height.
-- Leave sharing, recaps, alternate skins and a freeform cover editor for later.
+Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. The [pixel studies](references/archive/) document the earlier design.

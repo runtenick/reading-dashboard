@@ -2,8 +2,14 @@
 
 **Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. A book without a page count uses 300 pages, or 1.8 cm. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
 
-**Overview** shows the entire tower, its estimated height and the book count.
+The **selected book** is the one with the blue spine. The line connects it to its details. Changing views keeps the same book selected.
 
-In **Explore**, readers can zoom in and move up and down the tower to find individual books. The total stack height sets the light and scenery wherever the reader looks.
+**Focus** keeps individual spines readable as you move through the stack. The drawing gives thin spines extra room. The measurements always use page counts.
 
-**Inspect** lets readers turn and examine one book up close.
+**Full stack** fits every book on screen and keeps the selected book highlighted.
+
+**Share of pages** is the selected book's page count divided by the total for the whole stack, including estimates.
+
+**Average length** is the total page count divided by the number of books, including estimates. The dashboard rounds the difference between the selected book and the average to the nearest page.
+
+A **series** groups books with the same tag. Selecting the tag shows the matching books and their total pages. It keeps each book in its original place in the stack.

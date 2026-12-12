@@ -1,32 +1,27 @@
-# Reading Stack MVP 0
+# Reading Stack interaction checks
 
-Nico approved this specification on 12 December 2026. The [approved ascent trial](https://github.com/runtenick/reading-dashboard/issues/7#issuecomment-7652687068) replaces the cavern and forest. Keep the tower slightly irregular and stable across visits.
-
-Can a reader recognize a book they designed, feel its weight when it lands and find it again after the tower grows? Use the [visual direction](visual-direction.md) and [approved ascent](references/ascent.png) for the look. Use the [glossary](../GLOSSARY.md) for scale.
+Use the [approved blueprint dashboard](visual-direction.md) to review layout and motion. Compare the same book on phone and desktop. The [glossary](../GLOSSARY.md) explains how the app calculates the measurements.
 
 ## One complete interaction
 
-1. Open in Overview. Show the tower, estimated height, book count, and an add button. Keep the scene legible on a phone and let the landscape extend on desktop.
-2. Enter a title and optional page count. Preview a complete pixel cover and spine immediately. Offer a base color and symbol first. Expand the editor for an accent color, type style, pattern and spine decoration. Start with a few curated choices for each. Let readers skip customization or edit later.
-3. On confirmation, follow the new book to the top. Let it land, compress the stack briefly and settle. Update the height on contact. Let the light change after the book settles as the camera frames the whole tower. With reduced motion, show the final state directly and keep the scenery still.
-4. Tap the tower to enter Explore near the newest books. Pinch to zoom and drag vertically to browse. Keep thin books selectable without inflating their measured thickness. Provide a way back to Overview.
-5. Tap a spine to Inspect. Lift it forward and dim the scene. Drag to turn between spine, cover and page edge. Show the full title and offer Edit. Closing returns to the same position in Explore. Editing appearance preserves height and order.
+1. Open a saved stack of books in Focus near the newest books. If the browser has no stack, show the 22-book sample without writing it to storage. A confirmed reset leaves an empty stack on reload.
+2. Select a spine by tapping it, dragging, scrolling or using the arrows. Keep the totals visible. Connect the selected book to its measurements and compare it with the average book length.
+3. Switch to Full stack without changing the selection. Tap a spine to return to Focus. Search by title or series to reach even a one-page book.
+4. Add a title with an optional page count and series. Follow the new book to the top. With reduced motion, show the final state immediately.
+5. Edit the selected book in place. Recalculate totals when the page count changes. Keep any existing design data.
 
-## First stretch of the climb
+## Check the 22-book sample
 
-Start underground with sparse roots and a wandering ant. Blend light and scenery between underground heights of 0, 3 and 6 cm and ground heights of 12, 18 and 30 cm. Daylight starts at 6 cm. Keep the roots visible as grass appears. A butterfly arrives as the light softens. Thin the grass by 30 cm and keep that view for taller towers.
+Use a disposable stack. Loading a scenario replaces it after confirmation.
 
-Use total stack height regardless of book count, zoom or position in Explore. Hide the mug, pencil and comparison controls during this trial.
+- Load the 22-book scenario. Check for 11,346 pages and 68.076 cm. Focus opens on book 18, "Morning Star".
+- Scroll to book 11, "Les Forceurs de blocus". Its 90 pages put it 426 pages below average. Check for 5.4 mm and 0.8% of the pages.
+- Reverse direction during a drag. The line and blue spine should move together. Switch to Full stack and back. The selected book and its stats should stay the same.
+- On desktop, select the tallest bar. Focus should show "A Storm of Swords" with 1,177 pages. On a phone, find the same book with search.
+- Select "Morning Star". Tap the Red Rising tag. Check that the four books total 1,974 pages. Choose a result to inspect it in the stack.
 
-Use the current Canvas renderer for layered pixel scenery and generated book faces. Draw only the inspected book in greater detail. Project its faces as the reader turns it around one axis. Test the feel before investing in free rotation or a full 3D world.
+## Check other stack sizes
 
-## Try it on a phone
-
-Use a disposable preview stack. Loading a scenario replaces the current stack.
-
-- Load four 300-page books. Add a fifth to reach 9 cm. Check that the roots remain visible as the light changes after the landing.
-- Compare one 2,000-page book with ten 200-page books. Both should show the same daylight at 12 cm.
-- Try 100 books with one very thin volume and a long title. Find it, turn it, change its design and return to the same spot. Check that the overview still fits.
-- Reopen a saved stack from the first draft. Keep its order, titles and page counts. Give older entries stable default artwork. Verify that custom designs survive a reload.
-
-Keep the existing browser storage. The [later ideas](visual-direction.md#ideas-to-revisit-after-trying-the-prototype) are outside this trial.
+- Load four books and use Quick Add with 300 pages. Check that the fifth book brings the height to 9 cm.
+- Load 100 books. Add a one-page book, find it and edit its series. Reload and search for the series. Switch between views and confirm the selection stays on the same book.
+- Repeat a view switch and Quick Add with reduced motion enabled. The selection and totals should update without a zoom or landing animation.

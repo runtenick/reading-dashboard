@@ -5,17 +5,19 @@ import { runInNewContext } from 'node:vm';
 import * as stack from '../web/stack.mjs';
 
 // Exercise the page's actual event handlers with a minimal document and renderer.
-async function sandbox() {
+async function sandbox(initial = [{ title: 'Existing book', pages: 42 }]) {
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
       value: id === 'mock-pages' ? '300' : 'reveal', hidden: true,
-      style: {}, classList: { toggle() {} }, setAttribute() {}, focus() {},
+      children: [], replaceChildren(...items) { this.children = items; },
+      parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
+      removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
       showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
   };
-  let saved = JSON.stringify([{ title: 'Existing book', pages: 42 }]);
+  let saved = initial === null ? null : JSON.stringify(initial);
   const storage = {
     getItem: () => saved, setItem: (_, value) => { saved = value; },
     removeItem: () => { saved = null; }
@@ -23,9 +25,9 @@ async function sandbox() {
   const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
   runInNewContext(source, {
-    ...stack, choices: {}, Intl, window: { localStorage: storage },
-    document: { getElementById: element, querySelectorAll: () => [], fonts: { ready: new Promise(() => {}) } },
-    showStack: (_, callbacks) => { callbacks?.contact(); callbacks?.done(); }
+    ...stack, Intl, window: { localStorage: storage }, Option: class {},
+    document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },
+    matchMedia: () => ({ matches: true }), createScene: () => () => {}
   });
   return { element, storage, books: () => stack.readStack(storage) };
 }
@@ -59,4 +61,46 @@ test('one stack combines quick additions, scenarios and reset with saved storage
   $('open-reset').onclick();
   $('confirm-reset').onclick();
   deepEqual(books(), []);
+});
+
+test('the first visit previews the sample without saving it and a reader can start with one book', async () => {
+  const { element: $, books, storage } = await sandbox(null);
+  equal($('count').textContent, '22');
+  equal($('total-pages').textContent, '11,346');
+  equal(storage.getItem(), null);
+  $('open-add').onclick();
+  equal($('include').hidden, false);
+  $('keep').checked = false;
+  $('title').value = 'First';
+  $('pages').value = '10';
+  $('series').value = 'One';
+  $('add-form').onsubmit({ preventDefault() {} });
+  deepEqual(books(), [{ title: 'First', pages: 10, series: 'One' }]);
+  $('open-reset').onclick();
+  $('confirm-reset').onclick();
+  deepEqual(stack.readStack(storage, null), []);
+  const reset = await sandbox(books());
+  equal(reset.element('empty').hidden, false);
+});
+
+test('a chart selection, view switch and edit keep the same book in focus and update totals', async () => {
+  const { element: $, books } = await sandbox(stack.sampleStack('reading-list'));
+  $('chart').children[10].onclick();
+  $('full').onclick();
+  equal($('length').textContent, '90');
+  equal($('insight').textContent, 'Shortest book');
+  equal($('thickness').textContent, '5.4');
+  equal($('share').textContent, '0.8%');
+  $('edit').onclick();
+  $('pages').value = '100';
+  $('series').value = 'Sea';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal(books()[10].series, 'Sea');
+  equal($('series-name').textContent, 'Sea');
+  equal($('length').textContent, '100');
+  equal($('total-pages').textContent, '11,356');
+  $('older').onclick();
+  equal($('length').textContent, '472');
+  $('newer').onclick();
+  equal($('length').textContent, '100');
 });

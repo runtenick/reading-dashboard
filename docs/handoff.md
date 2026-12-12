@@ -1,15 +1,19 @@
 # Reading Stack implementation handoff
 
+For feature, layout or motion work, start with the [approved blueprint dashboard](visual-direction.md). Compare the change with the desktop and phone captures. For interaction changes, watch the [motion recording](references/motion.mp4) and try the same sequence in the app.
+
+## Where to work
+
+| Change | Start here |
+| --- | --- |
+| Layout, typography and controls | [Page](../web/index.html) and [styles](../web/style.css) |
+| Drawing the cover, spine and page edges | [Book renderer](../web/book.mjs) |
+| Stack geometry, gestures, leader line and landing | [Scene](../web/scene.mjs) |
+| Selection, search, forms and live statistics | [Dashboard](../web/main.mjs) |
+| Page calculations, samples and browser storage | [Stack model](../web/stack.mjs) and [glossary](../GLOSSARY.md) |
+
+Run `npm start` and use a fresh browser profile for the [interaction checks](mvp-0.md). The first visit shows the 22-book sample. Loading a scenario into an existing stack replaces it after confirmation. Run `npm run check` and follow the [GitHub workflow](../AGENTS.md#github-workflow) for the phone preview.
+
 ## Prompt for a new session
 
-> Work on Reading Stack MVP 0 in runtenick/reading-dashboard. Preserve any work already underway.
->
-> Read docs/visual-direction.md and view docs/references/ascent.png before changing the interface or scenery. Follow docs/mvp-0.md for behavior. Make finishing an ebook feel like placing a treasured object on a growing tower. Use your judgment on the art, motion and implementation. Try it on mobile and desktop, refine what you see, then share a preview and a verified GitHub branch.
-
-## Where to start
-
-For books, controls or a new environment, read the [visual direction](visual-direction.md) and view the [approved ascent](references/ascent.png). The reference shows the surroundings alone. Use the [specification](mvp-0.md) for interactions and phone checks.
-
-Watch the fifth 300-page book land. Does the height reach 9 cm on contact? Do the roots stay visible as the light changes after the book settles?
-
-Keep the calculations, validation, reset behavior and compatibility with saved stacks. Run `npm start` for the app and `npm run check` for verification.
+> Work on Reading Stack in runtenick/reading-dashboard. Start from main for a new issue or resume its existing branch. Build on the approved UI and motion in docs/visual-direction.md. Check the change against docs/mvp-0.md on phone and desktop. Switching views should keep the selected book and its measurements together.
