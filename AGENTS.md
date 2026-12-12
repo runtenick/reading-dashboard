@@ -2,6 +2,7 @@
 
 ## Scope and design
 
+- For MVP 0 UI work, start with the [implementation handoff](docs/handoff.md). Focus on how readers see and interact with their books, including layout, motion, and visual feedback. Use the existing browser storage and sample books for design work. Leave authentication, user accounts, databases, and backend work out of scope until Nico explicitly reopens them.
 - Deliver one small, runnable change at a time. Leave unrelated code alone.
 - Prefer readable code and small interfaces. Do not add a dependency or abstraction for a hypothetical use case.
 - Decide reversible implementation details yourself. Ask Nico when a choice changes the agreed product behavior, risks losing or exposing reading data, or commits him to paid infrastructure.
