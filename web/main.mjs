@@ -2,6 +2,7 @@ import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
+import { previewGoodreads } from './goodreads.mjs';
 import { createScene } from './scene.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,24 +29,34 @@ function warn(message) {
   $('storage-warning').hidden = false;
 }
 
-function update(next, action) {
+function update(next, action, selected = -1) {
   if (canSave) {
     try {
       saveStack(window.localStorage, next, savedBooks);
       savedBooks = next;
       $('storage-warning').hidden = true;
     } catch {
+      if (action === 'import') {
+        $('import-status').textContent = 'Could not save. Check browser storage or reload to see changes from another tab.';
+        return false;
+      }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
     }
   }
+  if (action === 'add' || action === 'edit') {
+    // All unchanged books keep their object identity when a finish date moves a spine.
+    const previous = new Set(books);
+    selected = next.findIndex(book => !previous.has(book));
+  }
   sample = false;
   books = next;
-  render(action);
+  render(action, selected);
+  return true;
 }
 
-function render(action) {
+function render(action, selected = -1) {
   const adding = action === 'add';
-  const editing = action === 'edit';
+  const keepView = action === 'edit' || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -80,7 +91,7 @@ function render(action) {
   }));
   // Leave several recent spines above the focus on first load.
   const initial = Math.max(Math.floor(books.length / 2), books.length - 5);
-  select(adding ? books.length - 1 : editing ? index : initial, editing && full, adding);
+  select(selected >= 0 ? selected : initial, keepView && full, adding && selected === books.length - 1);
 }
 
 function select(next, overview = false, adding = false) {
@@ -100,7 +111,8 @@ function select(next, overview = false, adding = false) {
   $('number').textContent = 'Book ' + String(index + 1).padStart(2, '0');
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
-  $('series-name').textContent = book.series || 'Add series';
+  $('byline').textContent = [book.author, book.rating && 'My rating ' + book.rating + '/5'].filter(Boolean).join(' · ');
+  $('series-name').textContent = book.series ? book.series + (book.volume ? ' #' + book.volume : '') : 'Add series';
   $('date-label').textContent = dateLabel(book);
   $('duration').textContent = durationLabel(book);
   $('length').textContent = (book.pages === null ? '≈ ' : '') + format(pages);
@@ -251,6 +263,7 @@ function editor(edit, focus = 'title') {
   $('form-error').hidden = true;
   $('add-heading').textContent = edit ? 'Edit book' : 'Add a book';
   $('save').textContent = edit ? 'Save changes' : 'Add to stack';
+  $('add-import').hidden = edit;
   $('include').hidden = !sample || edit;
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
@@ -281,6 +294,83 @@ function editor(edit, focus = 'title') {
   };
   dialog.showModal();
   $(focus).focus();
+}
+
+const importDialog = $('import-dialog');
+const fileInput = $('import-file');
+const saveImport = $('save-import');
+
+$('add-import').onclick = $('open-import').onclick = () => {
+  $('settings').close();
+  dialog.close();
+  $('import-sample').hidden = !sample;
+  fileInput.disabled = !canSave;
+  $('import-status').textContent = canSave ? '' : 'Check browser storage and reload before importing.';
+  importDialog.showModal();
+};
+$('cancel-import').onclick = () => importDialog.close();
+importDialog.onclose = () => {
+  fileInput.value = '';
+  clearPreview();
+};
+
+function clearPreview() {
+  $('import-preview').replaceChildren();
+  saveImport.disabled = true;
+  saveImport.onclick = null;
+}
+
+fileInput.onchange = async () => {
+  clearPreview();
+  const file = fileInput.files[0];
+  const status = $('import-status');
+  status.textContent = file ? 'Reading file…' : '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    if (file !== fileInput.files[0]) return;
+    const { books: next, rows, selectedIndex } = previewGoodreads(sample ? [] : books, text, index);
+    const changes = rows.some(row => row.status === 'new' || row.status === 'update');
+    status.textContent = changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
+      : 'No changes to save.';
+    showPreview(rows);
+    saveImport.disabled = !changes;
+    saveImport.onclick = () => {
+      if (update(next, 'import', selectedIndex)) importDialog.close();
+    };
+  } catch (error) {
+    if (file === fileInput.files[0]) status.textContent = error.message;
+  }
+};
+
+function showPreview(rows) {
+  const groups = { new: 'New books', update: 'Updates', ambiguous: 'Ambiguous · skipped', skip: 'Skipped' };
+  for (const [status, label] of Object.entries(groups)) {
+    const matches = rows.filter(row => row.status === status);
+    if (!matches.length) continue;
+    const section = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = label + ' · ' + format(matches.length);
+    section.open = status !== 'skip' && matches.length <= 8;
+    section.append(summary);
+    for (const row of matches) {
+      const item = document.createElement('div');
+      const note = document.createElement('small');
+      const fields = status === 'ambiguous' ? row.book : row.fields ?? {};
+      const { pages, isbn, endDate, author, rating, series, volume, goodreadsId } = fields;
+      note.textContent = [
+        row.reason, status === 'update' && fields.title && 'New title “' + fields.title + '”',
+        author, rating && 'My rating ' + rating + '/5',
+        volume && 'Inferred series ' + (series || row.book.series) + ' #' + volume,
+        pages ? format(pages) + ' pages' : status === 'new' && 'Estimated 300 pages',
+        endDate && 'Finished ' + endDate, isbn && 'ISBN ' + isbn, goodreadsId && 'Goodreads ID ' + goodreadsId
+      ].filter(Boolean).join(' · ');
+      const title = status === 'update' ? 'Book ' + (row.index + 1) + ' · ' + books[row.index].title : row.title;
+      item.append(status === 'new' ? fields.title : title || 'Untitled', note);
+      section.append(item);
+    }
+    $('import-preview').append(section);
+  }
 }
 
 $('find').onclick = () => find();

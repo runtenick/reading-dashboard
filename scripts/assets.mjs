@@ -3,6 +3,6 @@ export const mime = {
   woff2: 'font/woff2', txt: 'text/plain'
 };
 export const files = [
-  'index.html', 'style.css', 'main.mjs', 'stack.mjs', 'scene.mjs', 'book.mjs',
+  'index.html', 'style.css', 'main.mjs', 'goodreads.mjs', 'stack.mjs', 'scene.mjs', 'book.mjs',
   'inter.woff2', 'plex.woff2', 'inter-license.txt', 'plex-license.txt'
 ];

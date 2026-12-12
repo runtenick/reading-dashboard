@@ -80,6 +80,7 @@
       </div>
       <div id="identity" aria-live="polite">
         <h3 id="book-title"></h3>
+        <p id="byline"></p>
         <button class="plain" id="series-tag"><svg><use href="#tag"/></svg><span id="series-name"></span></button>
         <button class="plain" id="reading-dates" title="Edit reading dates">
           <svg><use href="#calendar"/></svg><span id="date-label"></span><span id="duration"></span>
@@ -121,6 +122,7 @@
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="settings-heading">Stack settings</h2>
     <p id="privacy">Your stack stays in this browser. Each page adds an estimated 0.06 mm.</p>
+    <button id="open-import">Import Goodreads CSV</button>
     <label for="sample-preset">Scenario</label>
     <select id="sample-preset">
       <option value="reading-list">With 22 books · 11,346 pages</option>
@@ -181,6 +183,20 @@
       <p id="form-error" role="alert" hidden></p>
       <button class="primary" id="save">Add to stack</button>
     </form>
+    <button class="plain" id="add-import">Import Goodreads CSV</button>
+  </dialog>
+  <dialog id="import-dialog" aria-labelledby="import-heading">
+    <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="import-heading">Import Goodreads CSV</h2>
+    <p>Choose your Goodreads export to preview books on the read shelf. The file stays in this browser.</p>
+    <p id="import-sample">Your import will start a new stack without the sample books.</p>
+    <input type="file" id="import-file" aria-label="Goodreads CSV" accept=".csv,text/csv">
+    <p id="import-status" role="status"></p>
+    <div id="import-preview"></div>
+    <div class="row">
+      <button id="cancel-import">Cancel</button>
+      <button id="save-import" class="primary" disabled>Save changes</button>
+    </div>
   </dialog>
   <dialog id="history" aria-labelledby="history-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
