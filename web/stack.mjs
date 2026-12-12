@@ -29,9 +29,30 @@ export function readStack(storage) {
   if (saved === null) return [];
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
-  return books.map(book => appendBook([], book)[0]);
+  for (const book of books) {
+    if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
+        (book.pages !== null && (!Number.isInteger(book.pages) || book.pages < 1 || book.pages > 10000))) {
+      throw new TypeError('Invalid saved book.');
+    }
+  }
+  return books;
 }
 
 export function saveStack(storage, books) {
+  // Site data can change in another tab while the form is open.
+  readStack(storage);
   storage.setItem(STORAGE_KEY, JSON.stringify(books));
+}
+
+// Coordinates are millimeters relative to the front edge of the bottom spine.
+export function layoutStack(books, width, height) {
+  let top = 0;
+  const layers = books.map(book => {
+    const thickness = bookHeightMm(book);
+    top -= thickness;
+    return { title: book.title, thickness, top };
+  });
+  // Reserve space for the incoming cover above the highest spine.
+  const scale = Math.min(width / 360, height / Math.max(200, 94 - top), 2.2);
+  return { books: layers, scale };
 }

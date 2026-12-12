@@ -8,6 +8,8 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/main.mjs', ['main.mjs', 'text/javascript']],
   ['/stack.mjs', ['stack.mjs', 'text/javascript']],
+  ['/scene.mjs', ['scene.mjs', 'text/javascript']],
+  ...['mug', 'wood', 'grain', 'light'].map(name => ['/' + name + '.svg', [name + '.svg', 'image/svg+xml']]),
 ]);
 createServer(async (req, res) => {
   const asset = assets.get((req.url ?? '/').split('?')[0]);

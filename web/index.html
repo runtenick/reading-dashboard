@@ -2,73 +2,98 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbf4e7">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6ecd9">
   <title>My reading stack</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.mjs"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="eyebrow"><span aria-hidden="true"></span> A finished-book journal</p>
-      <h1>My reading<br>stack<span class="period">.</span></h1>
-      <p class="intro">See how high your ebooks would stack as paperbacks.</p>
+      <svg class="mark" viewBox="0 0 84 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path stroke="#b96024" d="M42 2v10M28 6l5 9M56 6l-5 9M19 15l6 4M65 15l-6 4"/>
+        <path fill="currentColor" d="M42 51Q27 44 8 46V25l7 1v16q18-2 27 6 9-8 27-6V26l7-1v21q-19-2-34 5Z"/>
+        <path d="M42 47V28Q31 19 15 20v21q17-1 27 6Zm0-19q11-9 27-8v21q-17-1-27 6"/>
+      </svg>
+      <h1>My reading <i>stack</i></h1>
+      <p id="summary"></p>
     </header>
 
-    <section class="scene" aria-label="Your stack beside a mug">
-      <div class="scene-meta">
-        <p id="count">0 books</p>
-        <p><span id="height">0 cm</span> <small>estimated</small></p>
-      </div>
-      <svg viewBox="0 0 360 270" aria-hidden="true">
+    <section aria-label="Finished books beside a 9 cm mug" id="scene">
+      <div class="table"></div>
+      <svg id="art" aria-hidden="true">
         <defs>
-          <linearGradient id="mug" x2="1" y2=".2">
-            <stop stop-color="#ffe2aa"/><stop offset="1" stop-color="#d89a68"/>
+          <g id="sun">
+            <circle r="14"/>
+            <path id="rays" d="M-1 18L0 47 1 18ZM-1-18L0-47 1-18ZM18-1L47 0 18 1ZM-18-1L-47 0-18 1Z"/>
+            <use href="#rays" transform="rotate(15)"/>
+            <use href="#rays" transform="rotate(30)"/>
+            <use href="#rays" transform="rotate(45)"/>
+            <use href="#rays" transform="rotate(60)"/>
+            <use href="#rays" transform="rotate(75)"/>
+          </g>
+          <linearGradient id="round" x2="0" y2="1">
+            <stop stop-color="#130e24" stop-opacity=".32"/>
+            <stop offset=".08" stop-color="#fff7d6" stop-opacity=".35"/>
+            <stop offset=".25" stop-color="#ffefd0" stop-opacity=".06"/>
+            <stop offset=".65" stop-color="#3e1910" stop-opacity=".06"/>
+            <stop offset=".93" stop-color="#190e1d" stop-opacity=".37"/>
+            <stop offset="1" stop-color="#100916" stop-opacity=".7"/>
           </linearGradient>
-          <linearGradient id="wall" x2="0" y2="1">
-            <stop stop-color="#fbebcf"/><stop offset="1" stop-color="#ebc68e"/>
+          <linearGradient id="page-edges" x2="1" y2=".6">
+            <stop stop-color="#947059"/><stop offset=".2" stop-color="#ecd2a2"/>
+            <stop offset=".9" stop-color="#c7a578"/><stop offset="1" stop-color="#94735b"/>
           </linearGradient>
+          <linearGradient id="light" x2="1" y2=".25">
+            <stop stop-color="#ffedca" stop-opacity=".35"/><stop offset="1" stop-color="#ffedca" stop-opacity=".06"/>
+          </linearGradient>
+          <filter id="soft" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="4"/>
+          </filter>
+          <filter id="contact" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="1.3"/>
+          </filter>
         </defs>
-        <rect width="360" height="270" fill="url(#wall)"/>
-        <ellipse cx="176" cy="106" rx="151" ry="101" fill="#fff5df" opacity=".37"/>
-        <path d="M0 238H360V270H0Z" fill="#e2bb88"/>
-        <path d="M0 238H360" stroke="#997049" opacity=".45"/>
-        <g id="book-shadow"><ellipse cx="112" cy="240" rx="81" ry="8" fill="#7e4c2b" opacity=".14"/></g>
-        <path id="empty-guide" d="M43 235h137" stroke="#8a6547" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>
-        <g id="book-stack"></g>
-        <g id="mug-scene">
-          <ellipse cx="277" cy="240" rx="51" ry="7" fill="#7e4c2b" opacity=".17"/>
-          <path d="M299 165c42-12 42 46 2 39" fill="none" stroke="#8f5838" stroke-width="12"/>
-          <path d="M299 165c42-12 42 46 2 39" fill="none" stroke="#e9b181" stroke-width="8"/>
-          <path d="M239 153h66l-4 72c-1 16-58 16-59 0z" fill="url(#mug)" stroke="#8f5838" stroke-width="1.5"/>
-          <ellipse cx="272" cy="153" rx="33" ry="8" fill="#fff0cb" stroke="#8f5838" stroke-width="1.5"/>
-          <ellipse cx="272" cy="154" rx="28" ry="4.3" fill="#7a4630"/>
-          <path d="M246 193q27 13 55 0m-55 8q27 13 54 0" fill="none" stroke="#a46148" opacity=".6" stroke-width="2"/>
-          <path d="M249 165l2 18" stroke="#fff3cd" stroke-linecap="round" stroke-width="3" opacity=".64"/>
+        <g id="still-life">
+          <g id="empty">
+            <path d="M21 -2l24-32h184L205-2Z" stroke-width="1.4" stroke="#805132" stroke-dasharray="5 5" stroke-linecap="round" fill="#fff4cd" fill-opacity=".24"/>
+            <g transform="translate(101 -151) rotate(-7)" fill="currentColor">
+              <text text-anchor="middle" font-family="Georgia, serif" font-size="20" font-style="italic">Your first book<tspan x="0" dy="23">goes here</tspan></text>
+              <path d="M-9 38q-15 29 15 57m-16-6q8 2 17 7l-1-17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            </g>
+          </g>
+          <g id="pile"></g>
+          <g id="arrival"></g>
+          <image href="./mug.svg" x="223" y="-166" width="185" height="190"/>
         </g>
       </svg>
-      <div class="scene-caption"><span>Your stack</span><span>Mug · 9 cm</span></div>
+      <p id="latest" role="status"><span id="last-title"></span><span id="estimate"></span></p>
     </section>
 
-    <p id="latest" class="latest" aria-live="polite">Your first finished book goes here.</p>
-    <button id="open-add" class="primary" type="button"><span aria-hidden="true">+</span> Add a finished book</button>
-    <p class="privacy">Books stay in this browser.</p>
-    <p id="storage-warning" class="warning" role="status" hidden></p>
-    <noscript><p>This app needs JavaScript to add and save books.</p></noscript>
+    <footer>
+      <button id="open-add" class="primary" type="button">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2v16M2 10h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Add a finished book
+      </button>
+      <p id="storage-warning" role="alert" hidden></p>
+      <noscript>Turn on JavaScript to add and save books.</noscript>
+    </footer>
   </main>
 
   <dialog id="add-dialog" aria-labelledby="add-heading">
     <form id="add-form">
-      <h2 id="add-heading">Add a finished book</h2>
-      <label for="title">Title</label>
-      <input id="title" name="title" required maxlength="120" spellcheck="false">
-      <label for="pages">Pages <small>optional</small></label>
-      <input id="pages" name="pages" type="number" inputmode="numeric" min="1" max="10000" step="1" aria-describedby="page-note">
-      <p id="page-note" class="form-note">Leave it blank to estimate 300 pages.</p>
-      <p id="form-error" class="warning" role="alert" hidden></p>
+      <h2 id="add-heading">What did you finish?</h2>
+      <label for="title">Book title</label>
+      <input id="title" name="title" autocomplete="off" required maxlength="120" autofocus>
+      <label for="pages">Pages <small>Optional</small></label>
+      <input id="pages" name="pages" type="text" inputmode="numeric" aria-describedby="page-note">
+      <p id="page-note">Leave this blank for a 300-page estimate.</p>
+      <p id="form-error" role="alert" hidden></p>
       <button class="primary" type="submit">Add to stack</button>
       <button class="cancel" id="cancel" type="button">Cancel</button>
+      <p class="privacy">Your books stay in this browser.</p>
     </form>
   </dialog>
 </body>
