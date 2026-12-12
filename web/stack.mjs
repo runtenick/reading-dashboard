@@ -107,8 +107,18 @@ export function editBook(books, index, { title, design }) {
   return books.with(index, book);
 }
 
-export function sampleStack() {
-  return ['Orbit', 'Vale', 'Ember', 'Tides'].map(title => ({ title, pages: 300 }));
+export function sampleStack(preset = 'reveal') {
+  const sizes = { reveal: [4, 300], ten: [10, 300], hundred: [100, 300], thick: [1, 2000] };
+  if (!Object.hasOwn(sizes, preset)) throw new RangeError('Choose a sample preset.');
+  const [count, pages] = sizes[preset];
+  return Array.from({ length: count }, (_, i) => ({
+    title: ['Orbit', 'Vale', 'Ember', 'Tides'][i] ?? 'Sample book ' + (i + 1), pages
+  }));
+}
+
+export function appendMockBook(books, pages = DEFAULT_PAGES) {
+  if (!String(pages).trim()) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
 }
 
 export function comparison(books, preferred) {

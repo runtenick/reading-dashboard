@@ -1,6 +1,6 @@
 import {
   appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  editBook, sampleStack, designFor, comparison, colors, accents, choices
+  editBook, sampleStack, appendMockBook, designFor, comparison, colors, accents, choices
 } from './stack.mjs';
 import { showStack, view, pick } from './scene.mjs';
 import { portrait, spine, symbol } from './book.mjs';
@@ -77,10 +77,29 @@ $('sample').onclick = () => {
     books = sampleStack();
     preferred = undefined;
   }
+  $('sample-tools').hidden = $('mock-settings').hidden = !personal;
+  $('sample-preset').value = 'reveal';
+  $('mock-error').hidden = true;
   $('sample-name').textContent = personal ? 'Exit sample' : 'Try sample';
   $('sample').classList.toggle('active', !!personal);
   $('privacy').textContent = personal ? 'This sample disappears when you leave it.' : 'Your books stay in this browser.';
   render();
+};
+$('sample-preset').onchange = () => {
+  if (!personal) return;
+  preferred = undefined;
+  update(sampleStack($('sample-preset').value));
+};
+$('add-mock').onclick = () => {
+  if (!personal) return;
+  try {
+    const next = appendMockBook(books, $('mock-pages').value);
+    $('mock-error').hidden = true;
+    update(next, true);
+  } catch (error) {
+    $('mock-error').textContent = error.message + ' Change mock pages in Stack settings.';
+    $('mock-error').hidden = false;
+  }
 };
 $('compare').onclick = () => {
   preferred = comparison(books, preferred) === 'Mug' ? 'Pencil' : 'Mug';
