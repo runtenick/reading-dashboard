@@ -1,4 +1,3 @@
-export const MUG_HEIGHT_MM = 90;
 export const DEFAULT_PAGES = 300;
 const STORAGE_KEY = 'reading-dashboard.stack.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
@@ -9,8 +8,107 @@ export function bookHeightMm(book) {
 }
 
 export function stackHeightMm(books) {
-  return books.reduce((total, book) => total + (book.pages ?? DEFAULT_PAGES), 0)
-    * MICROMETERS_PER_PAGE / 1000;
+  return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
+}
+
+export function stackStats(books) {
+  let pages = 0, estimates = 0, min = Infinity, max = 0;
+  for (const book of books) {
+    const length = book.pages ?? DEFAULT_PAGES;
+    if (book.pages === null) estimates++;
+    pages += length;
+    max = Math.max(max, length);
+    min = Math.min(min, length);
+  }
+  return { pages, estimates, min, max, average: books.length ? pages / books.length : 0 };
+}
+
+export function bookStats(book, stats) {
+  const pages = book.pages ?? DEFAULT_PAGES;
+  const difference = Math.round(pages - stats.average);
+  let label = 'Average length';
+  if (stats.min !== stats.max) {
+    if (pages === stats.min) label = 'Shortest book';
+    else if (pages === stats.max) label = 'Longest book';
+    else if (difference < 0) label = 'Below average';
+    else if (difference > 0) label = 'Above average';
+  }
+  return { pages, share: pages / stats.pages * 100, difference, label };
+}
+
+function seriesName(value = '') {
+  if (typeof value !== 'string' || value.trim().length > 80) {
+    throw new RangeError('Enter a series up to 80 characters.');
+  }
+  return value.trim();
+}
+
+function checkDates({ startDate, endDate }) {
+  for (const date of [startDate, endDate]) {
+    if (date === undefined) continue;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        date.startsWith('0000') || !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date) {
+      throw new RangeError('Enter a valid calendar date.');
+    }
+  }
+  if (startDate && endDate && startDate > endDate) {
+    throw new RangeError('The finish date cannot be before the start date.');
+  }
+}
+
+// ISO date-only strings parse at UTC midnight, even across daylight saving changes.
+function daysBetween(first, last) {
+  return (Date.parse(last) - Date.parse(first)) / 86400000;
+}
+
+export function readingDays({ startDate, endDate }) {
+  return startDate && endDate ? daysBetween(startDate, endDate) + 1 : null;
+}
+
+export function readingYear(books, year) {
+  const first = year + '-01-01', last = year + '-12-31';
+  const starts = Array(12).fill(0), finishes = Array(12).fill(0);
+  const entries = [];
+  books.forEach(({ startDate, endDate }, index) => {
+    const start = startDate || endDate, end = endDate || startDate;
+    if (!start || end < first || start > last) return;
+    if (startDate?.startsWith(year + '-')) starts[Number(startDate.slice(5, 7)) - 1]++;
+    if (endDate?.startsWith(year + '-')) finishes[Number(endDate.slice(5, 7)) - 1]++;
+    const left = start < first ? first : start;
+    const right = end > last ? last : end;
+    entries.push({ index, offset: daysBetween(first, left), days: daysBetween(left, right) + 1 });
+  });
+  entries.sort((a, b) => a.offset - b.offset);
+  return { entries, starts, finishes, days: daysBetween(first, last) + 1 };
+}
+
+function checkIsbn(isbn) {
+  if (isbn !== undefined && (typeof isbn !== 'string' || !/^(?:\d{9}[\dX]|\d{13})$/.test(isbn))) {
+    throw new RangeError('Invalid ISBN.');
+  }
+}
+
+// The renderer draws index zero at the bottom. Stable sorting keeps ties in order.
+export function byFinish(a, b) {
+  const left = a.endDate ?? '', right = b.endDate ?? '';
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function checkMetadata(book) {
+  checkIsbn(book.isbn);
+  for (const key of ['author', 'goodreadsTitle', 'goodreadsId', 'volume']) {
+    if (book[key] !== undefined && (typeof book[key] !== 'string' || !book[key].trim())) {
+      throw new RangeError('Invalid book metadata.');
+    }
+  }
+  if (book.goodreadsId && !/^[1-9]\d*$/.test(book.goodreadsId)) throw new RangeError('Invalid Goodreads ID.');
+  if (book.volume && (!book.series || !/^\d+(?:\.\d+)?$/.test(book.volume))) {
+    throw new RangeError('Invalid series volume.');
+  }
+  if (book.rating !== undefined && (!Number.isFinite(book.rating) || book.rating <= 0 || book.rating > 5)) {
+    throw new RangeError('Invalid rating.');
+  }
 }
 
 export function appendBook(books, input) {
@@ -21,49 +119,145 @@ export function appendBook(books, input) {
   if (rawPages && (!/^\d+$/.test(rawPages) || pages < 1 || pages > 10000)) {
     throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   }
-  return [...books, { title, pages }];
+  const book = { title, pages };
+  for (const key of ['isbn', 'author', 'rating', 'goodreadsId', 'goodreadsTitle', 'volume']) {
+    if (input[key] !== undefined) book[key] = input[key];
+  }
+  if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
+  if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
+  checkDates(book);
+  const series = seriesName(input.series);
+  if (series) book.series = series;
+  if (input.design) book.design = validateDesign(input.design);
+  checkMetadata(book);
+  return [...books, book].sort(byFinish);
 }
 
-export function readStack(storage) {
+export function readStack(storage, fallback = []) {
   const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return [];
+  if (saved === null) return fallback;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
+    seriesName(book?.series);
+    checkMetadata(book);
+    checkDates(book);
+    if (book?.design !== undefined) validateDesign(book.design);
     if (typeof book?.title !== 'string' || !book.title.trim() || book.title.length > 120 ||
         (book.pages !== null && (!Number.isInteger(book.pages) || book.pages < 1 || book.pages > 10000))) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return books;
+  return books.sort(byFinish);
 }
 
-export function saveStack(storage, books) {
+export function saveStack(storage, books, expected) {
   // Site data can change in another tab while the form is open.
-  readStack(storage);
+  const saved = readStack(storage);
+  if (expected) checkUnchanged(saved, expected);
   storage.setItem(STORAGE_KEY, JSON.stringify(books));
 }
 
 export function resetStack(storage, expected) {
   const saved = readStack(storage);
-  if (saved.length !== expected.length || saved.some((book, i) =>
-    book.title !== expected[i].title || book.pages !== expected[i].pages)) {
-    throw new Error('The saved stack changed.');
-  }
-  storage.removeItem(STORAGE_KEY);
+  checkUnchanged(saved, expected);
+  // An explicitly empty stack stays empty on the next visit.
+  storage.setItem(STORAGE_KEY, '[]');
 }
 
-// Coordinates are millimeters relative to the front edge of the bottom spine.
-export function layoutStack(books, width, height) {
-  let top = 0;
-  const layers = books.map(book => {
-    const thickness = bookHeightMm(book);
-    top -= thickness;
-    return { title: book.title, thickness, top };
-  });
-  // Reserve space for the incoming cover above the highest spine.
-  const scale = Math.min(width / 360, height / Math.max(200, 94 - top), 2.2);
-  const levels = Math.floor(stackHeightMm(books) / MUG_HEIGHT_MM);
-  const pitch = [0.42, 0.28, 0.16, 0.08][Math.min(3, levels)];
-  return { books: layers, scale, levels, pitch };
+function checkUnchanged(saved, expected) {
+  if (JSON.stringify(saved) !== JSON.stringify(expected)) throw new Error('The saved stack changed.');
+}
+
+export const colors = {
+  Ember: '#c23527', Violet: '#7746b8', Honey: '#eba52b', Lagoon: '#087b82',
+  Ocean: '#2751b6', Moss: '#527431', Rose: '#b73263', Midnight: '#273262'
+};
+export const accents = { Gold: '#ffd36b', Ivory: '#fff3ce', Mint: '#82ffd8', Peach: '#ffac92', Sky: '#88dfff' };
+export const choices = {
+  color: Object.keys(colors), symbol: ['Orbit', 'Peak', 'Flame', 'Waves', 'Star', 'Leaf', 'Moon', 'Crystal'],
+  accent: Object.keys(accents), type: ['Pixel', 'Serif', 'Bold'],
+  pattern: ['Hills', 'Stars', 'Diamonds', 'Plain'], trim: ['Bands', 'Gilt', 'Simple']
+};
+
+function validateDesign(design) {
+  for (const [field, values] of Object.entries(choices)) {
+    if (!values.includes(design?.[field])) throw new RangeError('Choose a valid book design.');
+  }
+  return { ...design };
+}
+
+export function designFor(book, index) {
+  if (book.design) return { ...book.design };
+  const pick = field => choices[field][index % choices[field].length];
+  return { color: pick('color'), symbol: pick('symbol'), accent: pick('accent'),
+    type: 'Pixel', pattern: pick('pattern'), trim: pick('trim') };
+}
+
+export function deleteBook(books, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= books.length) throw new RangeError('Select a book.');
+  return books.toSpliced(index, 1);
+}
+
+export function editBook(books, index, changes) {
+  const input = { ...books[index], ...changes };
+  if (input.series !== books[index].series) delete input.volume;
+  const [book] = appendBook([], input);
+  return books.with(index, book).sort(byFinish);
+}
+
+export function sampleStack(preset = 'reveal') {
+  if (preset === 'dated') {
+    const ranges = [
+      ['2024-12-24', '2025-01-03'], ['2025-01-09', '2025-02-20'],
+      ['2025-02-02', '2025-03-16'], [null, '2025-03-20'],
+      ['2025-03-21', '2025-03-21'], ['2025-04-04', '2025-06-02'],
+      ['2025-05-22', '2025-07-08'], ['2025-08-03', '2025-10-19'],
+      ['2025-10-20', '2025-10-30'], ['2025-11-18', null]
+    ];
+    return sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
+      const [start, end] = ranges[i];
+      if (start) book.startDate = start;
+      if (end) book.endDate = end;
+      return book;
+    }).sort(byFinish);
+  }
+  if (preset === 'reading-list') {
+    return [
+      { title: 'Project Hail Mary', pages: 476 },
+      { title: 'A Game of Thrones', pages: 835, series: 'A Song of Ice and Fire' },
+      { title: 'A Clash of Kings', pages: 1009, series: 'A Song of Ice and Fire' },
+      { title: 'The Hobbit, or There and Back Again', pages: 366 },
+      { title: 'The Travelling Cat Chronicles', pages: 281 },
+      { title: 'A Storm of Swords', pages: 1177, series: 'A Song of Ice and Fire' },
+      { title: 'A Feast for Crows', pages: 1060, series: 'A Song of Ice and Fire' },
+      { title: 'A Dance with Dragons', pages: 1125, series: 'A Song of Ice and Fire' },
+      { title: 'The Housemaid', pages: 338 },
+      { title: 'The Three-Body Problem', pages: 472 },
+      { title: 'Les Forceurs de blocus', pages: 90 },
+      { title: 'The Duke and I', pages: 384 },
+      { title: 'The Devotion of Suspect X', pages: 298 },
+      { title: 'I Am Legend', pages: 101 },
+      { title: 'Dark Matter', pages: 342 },
+      { title: 'Red Rising', pages: 382, series: 'Red Rising' },
+      { title: 'Golden Son', pages: 466, series: 'Red Rising' },
+      { title: 'Morning Star', pages: 524, series: 'Red Rising' },
+      { title: 'The Alchemist', pages: 182 },
+      { title: 'Dungeon Crawler Carl', pages: 450, series: 'Dungeon Crawler Carl' },
+      { title: "Carl's Doomsday Scenario", pages: 386, series: 'Dungeon Crawler Carl' },
+      { title: 'Iron Gold', pages: 602, series: 'Red Rising' }
+    ];
+  }
+
+  const sizes = { reveal: [4, 300], ten: [10, 300], hundred: [100, 300], thick: [1, 2000] };
+  if (!Object.hasOwn(sizes, preset)) throw new RangeError('Choose a sample preset.');
+  const [count, pages] = sizes[preset];
+  return Array.from({ length: count }, (_, i) => ({
+    title: ['Orbit', 'Vale', 'Ember', 'Tides'][i] ?? 'Sample book ' + (i + 1), pages
+  }));
+}
+
+export function appendMockBook(books, pages = DEFAULT_PAGES) {
+  if (!String(pages).trim()) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
 }
