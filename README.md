@@ -18,9 +18,13 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Add and edit books
 
-Choose "Add book" and enter the title of a finished book. The page count, series and reading dates are optional. A blank page count adds an estimated 300 pages. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
+Choose "Add book", then "Find a book". Search by title, add an author to narrow the results or enter an ISBN. Compare the publisher, publication date and page count for each edition. Choose one to fill in the form. You can change any detail before you choose "Add to stack".
 
-Use the pencil to correct a title, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
+When you choose "Search", Reading Stack sends your query to [Open Library](https://openlibrary.org/) and requests details for the matching editions. Your saved stack stays in your browser.
+
+You can also type a title directly into "Add book". If the search fails or you cannot find your edition, choose "Enter manually" to return to the form. Only the title is required. A blank page count adds an estimated 300 pages. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
+
+Use the pencil to correct a title, author, ISBN, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 
 ## Import from Goodreads
 
