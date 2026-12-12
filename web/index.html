@@ -25,7 +25,7 @@
         Reading Stack
       </h1>
       <div id="actions">
-        <button id="sample" class="glass"><span aria-hidden="true"></span><span id="sample-name">Try sample</span></button>
+        <button id="quick-add" class="glass">+ Quick Add</button>
         <button id="menu" class="glass square" aria-label="Stack settings">
           <svg width="24" height="8" viewBox="0 0 24 8" fill="currentColor" aria-hidden="true"><path d="M1 2h4v4H1zm9 0h4v4h-4zm9 0h4v4h-4z"/></svg>
         </button>
@@ -60,6 +60,20 @@
     <h2 id="settings-heading">Your stack</h2>
     <p id="privacy">Your books stay in this browser.</p>
     <p>Each page adds an estimated 0.06 mm. Five 300-page books reach the rim of the 9 cm mug.</p>
+    <label for="sample-preset">Scenario</label>
+    <select id="sample-preset" class="glass">
+      <option value="reveal">4 books · Before reveal</option>
+      <option value="ten">10 books · 300 pages each</option>
+      <option value="hundred">100 books · 300 pages each</option>
+      <option value="thick">1 book · 2,000 pages</option>
+    </select>
+    <button id="load-scenario" class="glass">Load scenario</button>
+    <div id="mock-settings">
+      <label for="mock-pages">Pages per new mock book</label>
+      <input id="mock-pages" type="number" inputmode="numeric" min="1" max="10000" step="1" value="300" aria-describedby="mock-note">
+      <p id="mock-note">Used by Quick Add. Existing books and presets keep their page counts.</p>
+    </div>
+    <p id="mock-error" role="alert" hidden></p>
     <button class="glass" id="open-reset">Reset stack</button>
   </dialog>
   <dialog id="add-dialog" aria-labelledby="add-heading">

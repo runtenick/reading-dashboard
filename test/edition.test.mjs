@@ -44,3 +44,24 @@ test('one page has a selectable edge without changing the measurements in a tall
   equal(selectSpine(layout.books, thin.top * 2 + 19, 2), 44);
   equal(stackHeightMm(books) * layout.scale <= 410, true);
 });
+
+test('sample presets have fixed sizes and mock books use the requested pages', async () => {
+  const { appendMockBook } = await import('../web/stack.mjs');
+  for (const [preset, count, pages] of [
+    ['reveal', 4, 300], ['ten', 10, 300], ['hundred', 100, 300], ['thick', 1, 2000]
+  ]) {
+    const books = sampleStack(preset);
+    equal(books.length, count);
+    equal(books.every(book => book.pages === pages), true);
+    const next = appendMockBook(books, 1000);
+    equal(next.length, count + 1);
+    equal(next.at(-1).pages, 1000);
+    equal(books.length, count);
+    equal(appendBook(next, { title: 'My book', pages: 42 }).at(-1).pages, 42);
+  }
+  equal(appendMockBook([])[0].pages, 300);
+  for (const pages of ['', 0, -1, 1.5, 'abc', 10001]) {
+    throws(() => appendMockBook([], pages), RangeError);
+  }
+  throws(() => sampleStack('unknown'), RangeError);
+});
