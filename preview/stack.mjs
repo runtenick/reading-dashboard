@@ -1,4 +1,4 @@
-export const MUG_HEIGHT_MM = 90;
+const PITCH_STEP_MM = 90;
 export const DEFAULT_PAGES = 300;
 const STORAGE_KEY = 'reading-dashboard.preview.pr5.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
@@ -62,14 +62,14 @@ export function layoutStack(books, width, height) {
     top -= thickness;
     return { title: book.title, thickness, top };
   });
-  const levels = Math.floor(stackHeightMm(books) / MUG_HEIGHT_MM);
-  return { books: layers, levels, scale: overviewScale(width, height, -top, comparison(books)),
+  const levels = Math.floor(stackHeightMm(books) / PITCH_STEP_MM);
+  return { books: layers, levels, scale: overviewScale(width, height, -top),
     pitch: [0.42, 0.28, 0.16, 0.08][Math.min(3, levels)] };
 }
 
 // Reserve the lower ledge and clear the height readout above the tower.
-export function overviewScale(width, height, total, object) {
-  const tallest = Math.max(total, object === 'Mug' ? MUG_HEIGHT_MM : 180);
+export function overviewScale(width, height, total) {
+  const tallest = total < PITCH_STEP_MM ? PITCH_STEP_MM : Math.max(total, 2 * PITCH_STEP_MM);
   return Math.min(width / (total ? 388 : 255), height / 438, height * .39 / tallest);
 }
 
@@ -119,10 +119,6 @@ export function sampleStack(preset = 'reveal') {
 export function appendMockBook(books, pages = DEFAULT_PAGES) {
   if (!String(pages).trim()) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
-}
-
-export function comparison(books, preferred) {
-  return stackHeightMm(books) < MUG_HEIGHT_MM || preferred === 'Mug' ? 'Mug' : 'Pencil';
 }
 
 // Allow a finger to land a few pixels off a thin edge. Adjacent slivers
