@@ -43,6 +43,28 @@ function seriesName(value = '') {
   return value.trim();
 }
 
+export function seriesKey(name = '') {
+  return name.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function seriesIndex(books) {
+  const tags = new Map();
+  for (const { series, volume } of books) {
+    if (!series) continue;
+    const key = seriesKey(series);
+    if (!tags.has(key)) tags.set(key, { name: series, next: 1 });
+    const tag = tags.get(key);
+    if (volume) tag.next = Math.max(tag.next, Math.floor(Number(volume)) + 1);
+  }
+  return tags;
+}
+
+// Older manual entries can include the Goodreads number in the tag itself.
+export function seriesParts(name = '') {
+  const match = name.trim().match(/^(.+?)\s+#\s*(\d+(?:\.\d+)?)$/);
+  return match ? { series: match[1], volume: match[2] } : { series: name.trim() };
+}
+
 function checkDates({ startDate, endDate }) {
   for (const date of [startDate, endDate]) {
     if (date === undefined) continue;
@@ -89,10 +111,34 @@ function checkIsbn(isbn) {
   }
 }
 
-// The renderer draws index zero at the bottom. Stable sorting keeps ties in order.
-export function byFinish(a, b) {
-  const left = a.endDate ?? '', right = b.endDate ?? '';
-  return left < right ? -1 : left > right ? 1 : 0;
+function orderDate(book) {
+  return book.endDate ?? book.startDate ?? '';
+}
+
+export function canMove(book) {
+  return !book.startDate && !book.endDate;
+}
+
+export function moveBook(books, from, to) {
+  if (![from, to].every(i => Number.isInteger(i) && i >= 0 && i < books.length) || !canMove(books[from])) {
+    throw new RangeError('Choose an undated book and a position in the stack.');
+  }
+  if (from === to) return books;
+  return books.toSpliced(from, 1).toSpliced(to, 0, { ...books[from], manual: true });
+}
+
+// Index zero is the bottom. For sorting only, a manually placed book shares
+// the key of the last stationary book below it. Never write a guessed date.
+export function orderStack(books, previous = books) {
+  let below = '';
+  const keyed = books.map((book, i) => {
+    const date = orderDate(book);
+    if (book.manual && !date) return { book, key: below };
+    if (previous[i] && date === orderDate(previous[i])) below = date;
+    return { book, key: date };
+  });
+  keyed.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return keyed.map(entry => entry.book);
 }
 
 function checkMetadata(book) {
@@ -129,17 +175,25 @@ export function bookDraft(input) {
   if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
   if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
   checkDates(book);
-  const series = seriesName(input.series);
+  if (input.manual && canMove(book)) book.manual = true;
+  const { series, volume } = seriesParts(seriesName(input.series));
   if (series) book.series = series;
+  if (input.volume === '') delete book.volume;
+  else if (!book.volume && volume) book.volume = volume;
   if (input.design) book.design = validateDesign(input.design);
   checkMetadata(book);
   return book;
 }
 
-export function appendBook(books, input) {
+function manualBook(books, input) {
   const book = bookDraft(input);
   if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
-  return [...books, book].sort(byFinish);
+  if (book.series) book.series = seriesIndex(books).get(seriesKey(book.series))?.name ?? book.series;
+  return book;
+}
+
+export function appendBook(books, input) {
+  return orderStack([...books, manualBook(books, input)], books);
 }
 
 export function readStack(storage, fallback = []) {
@@ -149,6 +203,11 @@ export function readStack(storage, fallback = []) {
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
     seriesName(book?.series);
+    if (book.series) {
+      const parts = seriesParts(book.series);
+      book.series = parts.series;
+      if (parts.volume && !book.volume) book.volume = parts.volume;
+    }
     checkMetadata(book);
     checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
@@ -157,7 +216,7 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return books.sort(byFinish);
+  return orderStack(books);
 }
 
 export function saveStack(storage, books, expected) {
@@ -210,9 +269,9 @@ export function deleteBook(books, index) {
 
 export function editBook(books, index, changes) {
   const input = { ...books[index], ...changes };
-  if (input.series !== books[index].series) delete input.volume;
-  const [book] = appendBook([], input);
-  return books.with(index, book).sort(byFinish);
+  if (seriesKey(input.series) !== seriesKey(books[index].series) && !('volume' in changes)) delete input.volume;
+  const book = manualBook(books, input);
+  return orderStack(books.with(index, book), books);
 }
 
 export function sampleStack(preset = 'reveal') {
@@ -224,12 +283,12 @@ export function sampleStack(preset = 'reveal') {
       ['2025-05-22', '2025-07-08'], ['2025-08-03', '2025-10-19'],
       ['2025-10-20', '2025-10-30'], ['2025-11-18', null]
     ];
-    return sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
+    return orderStack(sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
       const [start, end] = ranges[i];
       if (start) book.startDate = start;
       if (end) book.endDate = end;
       return book;
-    }).sort(byFinish);
+    }));
   }
   if (preset === 'reading-list') {
     return [

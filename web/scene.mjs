@@ -1,5 +1,5 @@
 import { drawBook } from './book.mjs';
-import { DEFAULT_PAGES } from './stack.mjs';
+import { canMove, DEFAULT_PAGES } from './stack.mjs';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -113,7 +113,22 @@ function pointer(ctx, x, y, end, targetY, outside, mobile) {
   ctx.stroke();
 }
 
-export function createScene(canvas, anchor, select, showBookActions) {
+// Measure against the original spines so opening a gap cannot move the
+// threshold under a stationary finger. Positive distances travel upward.
+export function dropPosition(layers, from, distance) {
+  const step = Math.sign(distance);
+  let to = from;
+  let remaining = Math.abs(distance);
+  while (step && layers[to + step]) {
+    const height = layers[to + step].h;
+    if (remaining < height / 2) break;
+    remaining -= height;
+    to += step;
+  }
+  return to;
+}
+
+export function createScene(canvas, anchor, select, grip, commitMove, status) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 820px)');
@@ -172,6 +187,11 @@ export function createScene(canvas, anchor, select, showBookActions) {
       y += b.active * (b.y + b.h / 2 + (mobile.matches ? 0 : b.w * .12 - b.d * .64 * .6));
       weight += b.active;
     }
+    if (!grip.hidden) {
+      const row = height / 2 + y * scale / weight;
+      grip.style.top = clamp(row, 22, height - 22) + 'px';
+      grip.style.left = Math.min(width - 28, width / 2 + 235 * scale + 24) + 'px';
+    }
     const rail = Math.max(22, (width - 660) / 2 + 22) - width / 2;
     pointer(ctx, x * scale / weight, y * scale / weight,
       mobile.matches ? rail : width / 2 - 12, mobile.matches ? height / 2 : targetY, 230 * scale, mobile.matches);
@@ -205,6 +225,7 @@ export function createScene(canvas, anchor, select, showBookActions) {
   }
 
   function update(next, selected, overview, adding = false) {
+    if (drag?.held) stopMove();
     const changed = next !== books;
     if (changed || selected !== index) landing = 0;
     books = next;
@@ -274,41 +295,122 @@ export function createScene(canvas, anchor, select, showBookActions) {
       (event.clientY - rect.top - height / 2) / current.scale);
   }
 
-  canvas.oncontextmenu = event => event.preventDefault();
-  canvas.onpointerdown = event => {
-    if (!event.isPrimary || event.button || !current) return;
+  function stopMove() {
+    clearInterval(drag.scroll);
+    drag = null;
+    status.hidden = true;
+    current = null;
+  }
+
+  function previewMove() {
+    const { from, original, offset, dy, cancel } = drag;
+    const distance = -dy / original.scale + offset;
+    const to = dropPosition(original.layers, from, distance);
+    status.textContent = cancel ? 'Release to cancel' : 'Position ' + (to + 1) + ' of ' + books.length
+      + ' · Slide sideways to cancel';
+    if (drag.to === to && drag.lastOffset === offset) return;
+
+    // Follow each book through the animation, including when reversing.
+    const [held] = current.layers.splice(drag.to, 1);
+    current.layers.splice(to, 0, held);
+    current.layers.forEach((layer, i) => { layer.i = i; });
+    drag.to = to;
+    drag.lastOffset = offset;
+    const preview = books.toSpliced(from, 1).toSpliced(to, 0, books[from]);
+    target = layout(preview, to, full, width, height);
+    const bottom = layer => layer.y + layer.h - layer.x * .12;
+    const shift = bottom(original.layers[0]) - bottom(target.layers[0]) + offset;
+    for (const layer of target.layers) layer.y += shift;
+    target.layers[to].x -= 30;
+    target.layers[to].y -= 30 * .12;
+    if (reduced.matches) {
+      current = structuredClone(target);
+      paint();
+    } else schedule();
+  }
+
+  function startMove() {
+    suppressClick = true;
+    const original = structuredClone(current);
+    landing = 0;
+    Object.assign(drag, { held: true, from: index, to: index, original, dy: 0, offset: 0 });
+    status.hidden = false;
+    navigator.vibrate?.(12);
+    // Pan at the edges in Focus so distant positions are reachable.
+    if (!full) drag.scroll = setInterval(() => {
+      if (drag.cancel) return;
+      const y = drag.y + drag.dy - canvas.getBoundingClientRect().top;
+      const step = y < 36 ? 1 : y > height - 36 ? -1 : 0;
+      if (!step || !books[drag.to + step]) return;
+      drag.offset += step * 9 / drag.original.scale;
+      previewMove();
+    }, 40);
+  }
+
+  // A pointer release after a drag also fires click. Keep taps and keyboard activation.
+  let suppressClick = false;
+  grip.addEventListener('click', event => {
+    if (suppressClick && event.detail) event.stopImmediatePropagation();
+  }, true);
+  canvas.oncontextmenu = grip.oncontextmenu = event => event.preventDefault();
+  canvas.onpointerdown = grip.onpointerdown = event => {
+    if (!event.isPrimary || event.button || !current || drag) return;
+    suppressClick = false;
+    const moving = event.currentTarget === grip;
+    if (moving && !canMove(books[index])) return;
     wheelCursor = undefined;
-    canvas.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, y: event.clientY, start: index, moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
-    const hit = bookAt(event);
-    if (hit === -1) return;
-    const gesture = drag;
-    drag.hold = setTimeout(() => {
-      if (drag !== gesture) return;
-      drag = null;
-      showBookActions(hit);
-    }, 550);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, start: index, moving,
+      moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
   };
-  canvas.onpointermove = event => {
+  canvas.onpointermove = grip.onpointermove = event => {
     if (!drag || !event.isPrimary) return;
     const dy = event.clientY - drag.y;
-    if (Math.abs(dy) > 5 || Math.abs(event.clientX - drag.x) > 5) clearTimeout(drag.hold);
     if (Math.abs(dy) > 5) drag.moved = true;
+    if (drag.moving && drag.moved && !drag.held) startMove();
+    if (drag.held) {
+      drag.cancel = Math.abs(event.clientX - drag.x) > Math.min(110, width * .23);
+      drag.dy = dy;
+      previewMove();
+      return;
+    }
     const elapsed = event.timeStamp - drag.time;
     if (elapsed > 0) drag.velocity = (event.clientY - drag.last) / elapsed;
     drag.last = event.clientY;
     drag.time = event.timeStamp;
     if (drag.moved) browse(drag.start + dy / 38);
   };
-  canvas.onlostpointercapture = canvas.onpointercancel = () => {
+  function cancelDrag() {
+    if (drag?.held) {
+      stopMove();
+      update(books, index, full);
+      return;
+    }
     if (!drag) return;
     drag = null;
     if (current) browse(index, true);
-  };
-  canvas.onpointerup = event => {
+  }
+  grip.onlostpointercapture = grip.onpointercancel = cancelDrag;
+  canvas.onlostpointercapture = canvas.onpointercancel = cancelDrag;
+  window.addEventListener('blur', cancelDrag);
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') cancelDrag();
+  });
+  canvas.onpointerup = grip.onpointerup = event => {
     if (!drag || !event.isPrimary) return;
     const gesture = drag;
+    if (gesture.held) {
+      const { from, to, cancel } = gesture;
+      stopMove();
+      if (!cancel && from !== to && commitMove(from, to)) {
+        navigator.vibrate?.(8);
+        return;
+      }
+      update(books, index, full);
+      return;
+    }
     drag = null;
+    if (gesture.moving) return;
     if (gesture.moved) {
       const flick = !reduced.matches && event.timeStamp - gesture.time < 60;
       browse(index + (flick ? clamp(gesture.velocity * 2, -5, 5) : 0), true);
@@ -317,7 +419,9 @@ export function createScene(canvas, anchor, select, showBookActions) {
     const hit = bookAt(event);
     if (hit !== -1) select(hit, false);
   };
-  const observer = new ResizeObserver(() => update(books, index, full));
+  const observer = new ResizeObserver(() => {
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) update(books, index, full);
+  });
   observer.observe(canvas);
   document.fonts.ready.then(() => update(books, index, full));
   return update;

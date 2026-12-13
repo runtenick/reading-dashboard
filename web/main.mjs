@@ -1,6 +1,6 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select, showBookActions);
+const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let books = [], savedBooks = [], scenario, stats, index, full;
 let canSave = true, sample = false;
@@ -42,7 +42,7 @@ function update(next, action, selected = -1) {
         return false;
       }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
-      if (action === 'delete' || action === 'undo') return false;
+      if (['delete', 'undo', 'move'].includes(action)) return false;
     }
   }
   if (action === 'add' || action === 'edit') {
@@ -59,7 +59,7 @@ function update(next, action, selected = -1) {
 function render(action, selected = -1) {
   dismissUndo();
   const adding = action === 'add';
-  const keepView = ['edit', 'delete', 'undo'].includes(action) || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -103,7 +103,10 @@ function select(next, overview = false, adding = false) {
   index = next;
   full = Boolean(overview);
   const book = books[index];
-  if (!book) return showStack(books, -1, false);
+  if (!book) {
+    $('grip').hidden = true;
+    return showStack(books, -1, false);
+  }
   const { pages, share, difference, label } = bookStats(book, stats);
   $('chart').children[index].setAttribute('aria-current', 'true');
   $('focus').setAttribute('aria-pressed', String(!full));
@@ -112,6 +115,7 @@ function select(next, overview = false, adding = false) {
   $('older').disabled = index === 0;
   $('position').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(books.length).padStart(2, '0');
   $('number').textContent = 'Book ' + String(index + 1).padStart(2, '0');
+  $('grip').hidden = $('move-book').hidden = books.length < 2 || !canMove(book);
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
   $('byline').textContent = [book.author, book.rating && 'My rating ' + book.rating + '/5'].filter(Boolean).join(' · ');
@@ -149,6 +153,7 @@ document.onkeydown = event => {
   if (event.key === '/') {
     event.preventDefault();
     find();
+    $('query').focus();
     return;
   }
   const keys = { ArrowUp: index + 1, ArrowDown: index - 1, Home: 0, End: books.length - 1 };
@@ -262,18 +267,41 @@ $('first').onclick = $('open-add').onclick = () => editor(false);
 $('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor(true);
 
-function showBookActions(hit) {
-  select(hit, full);
-  $('action-title').textContent = books[hit].title;
-  $('book-actions').showModal();
+function commitMove(from, to) {
+  return update(moveBook(books, from, to), 'move', to);
 }
 
-$('action-edit').onclick = () => {
-  $('book-actions').close();
-  editor(true);
+$('move-book').onclick = $('grip').onclick = () => {
+  const rest = books.toSpliced(index, 1);
+  const position = $('destination');
+  $('move-title').textContent = books[index].title;
+  $('destination-label').textContent = 'Position from 1 (bottom) to ' + books.length + ' (top)';
+  position.max = books.length;
+  position.value = index + 1;
+  position.oninput = () => {
+    const to = Number(position.value) - 1;
+    const valid = Number.isInteger(to) && to >= 0 && to < books.length;
+    $('save-move').disabled = !valid || to === index;
+    let hint = '';
+    if (valid) {
+      if (to === 0) hint = 'At the bottom, below ' + rest[0].title;
+      else if (to === rest.length) hint = 'At the top, above ' + rest.at(-1).title;
+      else hint = 'Above ' + rest[to - 1].title + ' and below ' + rest[to].title;
+    }
+    $('neighbors').textContent = hint;
+  };
+  position.oninput();
+  $('move-dialog').showModal();
 };
-$('action-delete').onclick = $('delete-book').onclick = () => {
-  $('book-actions').close();
+$('cancel-move').onclick = () => $('move-dialog').close();
+$('move-form').onsubmit = event => {
+  event.preventDefault();
+  if ($('save-move').disabled) return;
+  $('move-dialog').close();
+  commitMove(index, Number($('destination').value) - 1);
+};
+
+$('delete-book').onclick = () => {
   const book = books[index];
   $('delete-note').textContent = 'Remove "' + book.title + '" from your stack?'
     + (sample ? ' This saves the remaining sample books in this browser.' : '');
@@ -341,7 +369,67 @@ for (const field of ['start', 'end']) {
   };
 }
 
-function editor(edit, focus = 'title') {
+function setupSeries(book) {
+  const tags = seriesIndex(books);
+  const field = $('series'), list = $('suggestions'), number = $('volume');
+  field.value = book?.series ?? '';
+  number.value = book?.volume ?? '';
+  list.hidden = $('suggested').hidden = true;
+  number.disabled = !field.value;
+  let explicit = Boolean(number.value);
+
+  function suggest(tag) {
+    if (explicit) return;
+    number.value = tag ? String(tag.next) : '';
+    $('suggested').hidden = !tag;
+  }
+
+  function show(query) {
+    const matches = [...tags].filter(([key]) => key.includes(query)).map(([, tag]) => tag);
+    if (!matches.length && query) matches.push({ name: field.value.trim() });
+    list.replaceChildren(...matches.map(tag => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'plain';
+      button.textContent = tag.next ? tag.name : 'Create "' + tag.name + '"';
+      button.onmousedown = event => event.preventDefault();
+      button.onclick = () => {
+        field.value = tag.name;
+        number.disabled = false;
+        suggest(tag.next ? tag : null);
+        list.hidden = true;
+        number.focus();
+        number.select?.();
+      };
+      return button;
+    }));
+    list.hidden = !matches.length;
+  }
+
+  field.onfocus = () => show('');
+  field.oninput = () => {
+    const key = seriesKey(field.value);
+    number.disabled = !key;
+    suggest(tags.get(key));
+    show(key);
+  };
+  number.oninput = () => {
+    explicit = true;
+    $('suggested').hidden = true;
+  };
+  $('series-picker').onfocusout = event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) list.hidden = true;
+  };
+  $('series-picker').onkeydown = event => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      field.focus();
+      list.hidden = true;
+    }
+  };
+}
+
+function editor(edit, section) {
   const book = edit ? books[index] : null;
   $('add-form').reset();
   $('form-error').hidden = true;
@@ -356,19 +444,19 @@ function editor(edit, focus = 'title') {
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
   bookPages.reset();
-  $('series').value = book?.series ?? '';
+  setupSeries(book);
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
   $('start-date').oninput();
   $('end-date').oninput();
-  const tags = new Set(books.map(b => b.series).filter(Boolean));
-  $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
     const pages = bookPages.submit();
     if (!pages) return;
+    const { series, volume } = seriesParts($('series').value);
     const input = {
-      title: $('title').value, pages, series: $('series').value,
+      title: $('title').value, pages, series,
+      volume: series ? $('volume').value.trim().replace(',', '.') || volume || '' : '',
       author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
@@ -385,7 +473,8 @@ function editor(edit, focus = 'title') {
     update(next, edit ? 'edit' : 'add');
   };
   dialog.showModal();
-  $(focus).focus();
+  dialog.scrollTop = 0;
+  if (section) $(section).scrollIntoView?.({ block: 'center' });
 }
 
 const lookup = $('lookup');
@@ -435,7 +524,7 @@ $('lookup-form').onsubmit = async event => {
         $('form-error').hidden = true;
         bookPages.reset();
         lookup.close();
-        $(book.pages ? 'title' : 'pages').focus();
+        $(book.pages ? 'title' : 'pages').scrollIntoView?.({ block: 'nearest' });
       };
       $('editions').append(button);
     }
@@ -483,7 +572,7 @@ fileInput.onchange = async () => {
     const changes = rows.some(row => row.status === 'new' || row.status === 'update');
     const missing = rows.some(row => row.status === 'pages');
     status.textContent = missing ? 'Enter whole page counts from 1 to 10,000. Leave a field blank to skip that book.'
-      : changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
+      : changes ? 'Review changes before saving. You can move new undated books after saving.'
       : 'No changes to save.';
     saveImport.disabled = !changes;
     const invalid = new Set();
@@ -555,16 +644,15 @@ function find(query = '') {
   $('query').value = query;
   results(Boolean(query));
   $('library').showModal();
-  $('query').focus();
 }
 
 function results(seriesOnly = false) {
-  const term = $('query').value.trim().toLowerCase();
+  const term = seriesKey($('query').value);
   const matches = [];
   let pages = 0;
   for (let i = books.length - 1; i >= 0; i--) {
     const book = books[i];
-    const series = book.series?.toLowerCase() ?? '';
+    const series = seriesKey(book.series);
     if (seriesOnly ? series !== term : !series.includes(term) && !book.title.toLowerCase().includes(term)) continue;
     const button = document.createElement('button');
     button.className = 'row plain';

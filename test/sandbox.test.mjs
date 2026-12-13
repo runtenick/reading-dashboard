@@ -383,3 +383,83 @@ test('Goodreads lets the reader correct one count and skip another before saving
   await $('import-file').onchange();
   equal($('save-import').disabled, true);
 });
+
+test('choose an imported series on focus, then keep, replace or clear its suggested number', async () => {
+  const csv = ['Title,Exclusive Shelf,Number of Pages', ...[1, 2, 3, 4].map(n =>
+    `"Story ${n} (${n === 2 ? 'red   rising saga' : 'Red Rising Saga'}, #${n})",read,120`)].join('\n');
+  const { element: $, books } = await sandbox(previewGoodreads([], csv).books);
+  const save = () => $('add-form').onsubmit({ preventDefault() {} });
+  $('open-add').onclick();
+  $('title').value = 'Story 5';
+  $('pages').value = '400';
+  $('series').onfocus();
+  equal($('suggestions').children.length, 1);
+  $('suggestions').children[0].onclick();
+  equal($('volume').value, '5');
+  equal($('suggested').hidden, false);
+  save();
+  equal(books().every(book => book.series === 'Red Rising Saga'), true);
+  const reload = await sandbox(books());
+  reload.element('chart').children[4].onclick();
+  equal(reload.element('series-name').textContent, 'Red Rising Saga #5');
+  $('edit').onclick();
+  $('series').onfocus();
+  $('suggestions').children[0].onclick();
+  equal($('volume').value, '5');
+  equal($('suggested').hidden, true);
+  $('volume').value = '1.5';
+  $('volume').oninput();
+  save();
+  equal($('series-name').textContent, 'Red Rising Saga #1.5');
+  $('edit').onclick();
+  $('volume').value = '';
+  $('volume').oninput();
+  save();
+  equal($('series-name').textContent, 'Red Rising Saga');
+  equal(books().at(-1).volume, undefined);
+});
+
+test('Move in stack uses the displayed book number and keeps the moved book selected', async () => {
+  const { element: $, books } = await sandbox([
+    { title: 'Moon', pages: 70 }, { title: 'Sun', pages: 100, endDate: '2024-01-01' },
+    { title: 'Star', pages: 90, startDate: '2025-01-01' }
+  ]);
+  for (const i of [1, 2]) {
+    $('chart').children[i].onclick();
+    equal($('move-book').hidden, true);
+    equal($('grip').hidden, true);
+  }
+  $('chart').children[0].onclick();
+  equal($('move-book').hidden, false);
+  equal($('grip').hidden, false);
+  $('grip').onclick();
+  equal($('move-dialog').open, true);
+  $('destination').value = '3';
+  $('destination').oninput();
+  equal($('neighbors').textContent, 'At the top, above Star');
+  $('cancel-move').onclick();
+  equal(books()[0].title, 'Moon');
+  $('move-book').onclick();
+  $('destination').value = '2';
+  $('destination').oninput();
+  $('move-form').onsubmit({ preventDefault() {} });
+  deepEqual(books().map(book => book.title), ['Sun', 'Moon', 'Star']);
+  equal($('book-title').textContent, 'Moon');
+  equal($('number').textContent, 'Book 02');
+});
+
+test('opening book forms leaves text entry to the reader', async () => {
+  const { element: $ } = await sandbox(stack.sampleStack());
+  const focused = [];
+  for (const id of ['title', 'series', 'start-date', 'end-date', 'destination']) {
+    $(id).focus = () => focused.push(id);
+    $(id).select = () => focused.push(id);
+  }
+  for (const id of ['open-add', 'edit', 'series-tag', 'reading-dates']) {
+    $(id).onclick();
+    equal($('add-dialog').open, true);
+    $('add-dialog').close();
+  }
+  $('move-book').onclick();
+  deepEqual(focused, []);
+});

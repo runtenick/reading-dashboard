@@ -12,13 +12,21 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Browse the stack
 
-- Drag the books, scroll over them or use the up and down arrows. The book you finished most recently sits on top. Books without a finish date sit at the bottom. Books with the same finish date keep their relative order.
+- Drag the books, scroll over them or use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
 - Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
 - Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
+## Move an undated book
+
+New books without dates start below the dated books. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
+
+For a long move, tap the handle or choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
+
+Adding either reading date by hand or through an import puts the book back in chronological order. Clear both dates to move it again.
+
 ## Delete a book
 
-Choose the trash icon beside the selected book or hold a spine and choose "Delete book". Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
+Choose the trash icon beside the selected book. Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
 
 ## Add and edit books
 
@@ -27,6 +35,8 @@ Choose "Add book", then "Find a book". Search by title, add an author to narrow 
 When you choose "Search", Reading Stack sends your query to [Open Library](https://openlibrary.org/) and requests details for the matching editions. Your saved stack stays in your browser.
 
 You can also type a title directly into "Add book". If the search fails or you cannot find your edition, choose "Enter manually" to return to the form. Enter a title and a whole number between 1 and 10,000 pages. If the edition has no page count, enter your own estimate. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
+
+In Add a book or Edit book, tap Series to see existing names. Type to filter the list or create a series. Choose a name to suggest the next whole book number. You can replace it with a number like 1.5 or leave it blank. A book with a saved number keeps it until you change it or remove the series.
 
 Use the pencil to correct a title, author, ISBN, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 

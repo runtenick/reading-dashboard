@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { ok, equal } from 'node:assert/strict';
-import { layout, pick } from '../web/scene.mjs';
+import { layout, pick, dropPosition } from '../web/scene.mjs';
 import { sampleStack, bookHeightMm } from '../web/stack.mjs';
 
 test('full stack fits the cover and bottom edge in both phone and desktop views', () => {
@@ -25,4 +25,13 @@ test('one page stays selectable in focus while the measurement remains accurate'
   equal(pick(layers, thin.x + 100, thin.y + 12 + thin.h / 2), 42);
   equal(bookHeightMm(books[42]), .06);
   equal(pick(layers, -400, 0), -1);
+});
+
+test('dragging crosses neighboring spines in either direction and stops at the ends', () => {
+  const layers = [{ h: 40 }, { h: 10 }, { h: 80 }, { h: 20 }];
+  equal(dropPosition(layers, 1, 39), 1);
+  equal(dropPosition(layers, 1, 41), 2);
+  equal(dropPosition(layers, 1, 1000), 3);
+  equal(dropPosition(layers, 1, -1000), 0);
+  equal(dropPosition(layers, 1, 0), 1);
 });
