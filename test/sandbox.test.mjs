@@ -67,6 +67,30 @@ test('one stack combines quick additions, scenarios and reset with saved storage
   deepEqual(books(), []);
 });
 
+test('Quick Add and Add book put undated books on top and select dated books where they fit', async () => {
+  const { element: $, books } = await sandbox([
+    { title: 'Early', pages: 70, endDate: '2025-01-01' },
+    { title: 'Late', pages: 90, startDate: '2025-03-01' }
+  ]);
+  quickAdd($, '300');
+  equal(books().at(-1).title, 'Mock book 3');
+  equal($('number').textContent, 'Book 03');
+  for (const [title, date, number] of [
+    ['Undated', '', '04'], ['Middle', '2025-02-01', '02'], ['First', '2024-12-01', '01'],
+    ['Latest', '2025-04-01', '07']
+  ]) {
+    $('open-add').onclick();
+    $('title').value = title;
+    $('pages').value = '120';
+    $('end-date').value = date;
+    $('add-form').onsubmit({ preventDefault() {} });
+    equal($('book-title').textContent, title);
+    equal($('number').textContent, 'Book ' + number);
+    equal($('move-book').hidden, !!date);
+  }
+  deepEqual(books().map(b => b.title), ['First', 'Early', 'Middle', 'Late', 'Mock book 3', 'Undated', 'Latest']);
+});
+
 test('the first visit previews the sample without saving it and a reader can start with one book', async () => {
   const { element: $, books, storage } = await sandbox(null);
   equal($('count').textContent, '22');

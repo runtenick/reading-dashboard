@@ -24,7 +24,7 @@ Use the arrows beside the object name to revisit earlier comparisons. Choose "Hi
 
 ## Move an undated book
 
-New books without dates start below the dated books. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
+When you use Add book or Quick Add without dates, the book starts on top. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
 
 For a long move, tap the handle or choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
 

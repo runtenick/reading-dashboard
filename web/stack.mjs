@@ -220,7 +220,10 @@ function manualBook(books, input) {
 }
 
 export function appendBook(books, input) {
-  return orderStack([...books, manualBook(books, input)], books);
+  const book = manualBook(books, input);
+  // Treat the top as the initial placement so a reload keeps it above dated books.
+  if (canMove(book) && books.some(orderDate)) book.manual = true;
+  return orderStack([...books, book], books);
 }
 
 export function readStack(storage, fallback = []) {
