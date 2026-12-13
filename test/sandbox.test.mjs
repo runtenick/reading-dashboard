@@ -3,6 +3,7 @@ import { equal, deepEqual } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import * as stack from '../web/stack.mjs';
+import { glyphs } from '../web/book.mjs';
 import { previewGoodreads } from '../web/goodreads.mjs';
 import { normalizeIsbn } from '../web/catalog.mjs';
 
@@ -32,7 +33,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
     readFile(new URL('../web/' + name + '.mjs', import.meta.url), 'utf8')));
   const source = scripts.join('\n').replace(/^import[\s\S]*?from '[^']+';\n|^export /gm, '');
   runInNewContext(source, {
-    ...stack, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl, setTimeout, clearTimeout,
+    ...stack, glyphs, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl, setTimeout, clearTimeout,
     window: { localStorage: storage }, Option: class {},
     document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },
     matchMedia: () => ({ matches: true }), createScene: () => () => {}
@@ -676,7 +677,7 @@ test('editing or removing a bookmark leaves the other copy and the empty stack a
   $('remove-reading').onclick();
   $('confirm-delete').onclick();
   deepEqual(stack.readBookmarks(storage), [{
-    title: 'Echo', pages: 120, currentPage: 110, author: 'Ada Vale',
+    title: 'Echo', pages: 120, currentPage: 110, mark: 1, author: 'Ada Vale',
     series: 'Sound', volume: '2', startDate: '2025-03-16'
   }]);
   equal($('current-page').value, '110');
@@ -707,4 +708,99 @@ test('a stale tab cannot overwrite another saved page', async () => {
   $('reading').close();
   $('open-reading').onclick();
   equal($('current-page').value, '70');
+});
+
+test('percentage tracking works without a page count and keeps decimals across reloads', async () => {
+  const { element: $, storage, books } = await sandbox([]);
+  $('open-reading').onclick();
+  $('first-reading').onclick();
+  $('initial-percent-mode').onclick();
+  $('title').value = 'Audio';
+  $('pages').value = '';
+  $('initial-page').value = '101';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('form-error').hidden, false);
+  deepEqual(stack.readBookmarks(storage), []);
+  $('initial-page').value = '23.75';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('add-dialog').open, false);
+  equal($('current-page').value, '23.75');
+  equal($('page-slider').max, 100);
+  equal($('page-mode').disabled, true);
+  for (const invalid of ['-1', '100.1', '99.995', '', '1e2', 'abc']) {
+    $('current-page').value = invalid;
+    $('progress-form').onsubmit({ preventDefault() {} });
+    equal($('progress-error').hidden, false);
+    equal(stack.readBookmarks(storage)[0].percent, 23.75);
+  }
+  $('current-page').value = '68,5';
+  $('progress-form').onsubmit({ preventDefault() {} });
+  const reload = (await sandbox([], undefined, storage)).element;
+  reload('open-reading').onclick();
+  equal(reload('current-page').value, '68.5');
+  reload('edit-reading').onclick();
+  reload('pages').value = '315';
+  reload('add-form').onsubmit({ preventDefault() {} });
+  equal(reload('current-page').value, '68.5');
+  reload('page-mode').onclick();
+  equal(reload('current-page').value, '216');
+  reload('percent-mode').onclick();
+  equal(reload('current-page').value, '68.5');
+  deepEqual(books(), []);
+});
+
+test('each book keeps its unit and the last update floats above the finished books', async () => {
+  const { element: $, storage } = await sandbox();
+  equal($('floating-book').hidden, true);
+  $('open-reading').onclick();
+  startBook($, 'Coast', '301', '27');
+  startBook($, 'Island', '55', '12');
+  $('reading-list').children[0].onclick();
+  $('percent-mode').onclick();
+  $('current-page').value = '100';
+  $('progress-form').onsubmit({ preventDefault() {} });
+  const reload = (await sandbox([], undefined, storage)).element;
+  equal(reload('floating-book').hidden, false);
+  reload('floating-book').onclick();
+  equal(reload('reading-title').textContent, 'Coast');
+  equal(reload('current-page').value, '100');
+  equal(reload('page-slider').max, 100);
+  reload('reading-list').children[1].onclick();
+  equal(reload('current-page').value, '12');
+  equal(reload('page-slider').max, 55);
+  equal(reload('total-pages').textContent, '42');
+});
+
+test('existing page bookmarks can switch units without affecting the other book', async () => {
+  const { storage } = await sandbox([]);
+  const old = [{ title: 'North', pages: 299, currentPage: 203 }, { title: 'South', pages: 500, currentPage: 0 }];
+  stack.saveBookmarks(storage, old, []);
+  const { element: $ } = await sandbox([], undefined, storage);
+  $('open-reading').onclick();
+  $('reading-list').children[0].onclick();
+  $('percent-mode').onclick();
+  equal($('current-page').value, '67.89');
+  $('page-mode').onclick();
+  equal($('current-page').value, '203');
+  deepEqual(stack.readBookmarks(storage), old);
+  $('percent-mode').onclick();
+  $('current-page').value = '0';
+  $('progress-form').onsubmit({ preventDefault() {} });
+  const [north, south] = stack.readBookmarks(storage);
+  equal(north.percent, 0);
+  equal(north.currentPage, undefined);
+  equal(south.currentPage, 0);
+  equal(south.percent, undefined);
+});
+
+test('removing a different title leaves the last updated book on top', async () => {
+  const { element: $ } = await sandbox();
+  $('open-reading').onclick();
+  for (const title of ['Night', 'Morning', 'Noon']) startBook($, title, '130');
+  $('reading-list').children[0].onclick();
+  $('remove-reading').onclick();
+  $('confirm-delete').onclick();
+  $('reading').close();
+  $('floating-book').onclick();
+  equal($('reading-title').textContent, 'Noon');
 });

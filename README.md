@@ -12,11 +12,11 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Save your place
 
-Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title, total pages and current page. Leave the page at zero if you haven't started yet.
+Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
 
-Pick a book and drag the blue bookmark along the ruler. The sun and sailboat move across the open book as you go. You can also type a page number. Choose "Save page" to keep your place in this browser.
+Drag across the spine or type your progress. Choose "Save" to fill the spine up to your new bookmark. To switch books, tap a spine under "Also reading". Each book keeps its own unit and progress in this browser.
 
-The app opens on your finished stack. Books in Currently reading stay out of the totals, charts and height comparisons, even on the last page.
+The book you last updated floats above the finished stack. Tap it to update your place. Even at 100%, it stays out of the totals, charts and height comparisons.
 
 ## Browse the stack
 

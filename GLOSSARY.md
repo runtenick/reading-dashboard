@@ -1,6 +1,6 @@
 # Glossary
 
-A **bookmark** is the page you save for a book in Currently reading. Zero means you haven't started. Saving the last page keeps the book in Currently reading. Only books in the finished stack count toward totals, charts and milestones.
+A **bookmark** is the page or percentage you save for a book in Currently reading. Zero means you haven't started. Saving the last page or 100% keeps the book in Currently reading. Only books in the finished stack count toward totals, charts and milestones.
 
 **Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. New books require a page count. Older books saved without one still contribute an estimated 300 pages, or 1.8 cm, until you enter a count. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
 

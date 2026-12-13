@@ -4,14 +4,14 @@ import {
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
-import { setupReading } from './reading.mjs';
+import { setupReading, progressInput } from './reading.mjs';
 import { createScene } from './scene.mjs';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'));
+const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'), $('floating-book'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let books = [], savedBooks = [], scenario, stats, index, full;
 let canSave = true, sample = false;
@@ -494,7 +494,9 @@ function setupSeries(book, library) {
   };
 }
 
-setupReading(editor);
+setupReading(editor, () => {
+  if (stats) showComparison();
+});
 
 function editor({ book, section, reading } = {}) {
   const edit = Boolean(book);
@@ -510,7 +512,6 @@ function editor({ book, section, reading } = {}) {
   }
   showExtras(!reading || edit);
   extras.onclick = () => showExtras($('isbn-field').hidden);
-  $('initial-page').value = book?.currentPage ?? 0;
   $('finish-field').hidden = Boolean(reading);
   $('add-import').hidden = edit || Boolean(reading);
   $('open-lookup').hidden = edit;
@@ -520,7 +521,15 @@ function editor({ book, section, reading } = {}) {
   $('include').hidden = !sample || edit || Boolean(reading);
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
-  bookPages.reset();
+  $('pages-label').textContent = reading ? 'Total pages' : 'Pages';
+  function requirePages(byPercent) {
+    $('pages').required = !byPercent;
+    $('page-note').textContent = byPercent ? 'Optional for percentage tracking.' : '1 to 10,000 whole pages. Your estimate is fine.';
+    bookPages.reset();
+    $('form-error').hidden = true;
+  }
+  if (!reading) requirePages(false);
+  const initialProgress = reading && progressInput('initial-', $('initial-page'), book, requirePages);
   setupSeries(book, reading ? [...books, ...reading.books] : books);
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
@@ -528,8 +537,9 @@ function editor({ book, section, reading } = {}) {
   $('end-date').oninput();
   $('add-form').onsubmit = event => {
     event.preventDefault();
-    const pages = bookPages.submit();
-    if (!pages) return;
+    const needsCount = $('pages').required || $('pages').value.trim();
+    const pages = needsCount ? bookPages.submit() : null;
+    if (needsCount && !pages) return;
     const { series, volume } = seriesParts($('series').value);
     const input = {
       title: $('title').value, pages, series,
@@ -541,7 +551,7 @@ function editor({ book, section, reading } = {}) {
     let next;
     try {
       if (reading) {
-        reading.save({ ...input, currentPage: $('initial-page').value });
+        reading.save({ ...input, ...initialProgress() });
         dialog.close();
         return;
       }

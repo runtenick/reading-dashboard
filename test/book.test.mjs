@@ -78,3 +78,19 @@ test('comparisons leave space for the ruler and the move handle on either side o
     }
   }
 });
+
+test('the 22-book sample leaves room for a floating bookmark above the finished stack', () => {
+  const books = sampleStack('reading-list');
+  for (const [width, height] of [[320, 196], [390, 434], [680, 690]]) {
+    for (const [full, object] of [[false, null], [true, null], [true, milestones[0]]]) {
+      const { layers, scale, figure } = layout(books, 17, full, width, height, 17, object, width < 490, true);
+      equal(layers.length, 22);
+      equal(layers[17].title, 'Morning Star');
+      ok((layers.at(-1).y - 135) * scale > -height / 2);
+      if (figure) {
+        const pile = layers.reduce((sum, layer) => sum + layer.h, 0);
+        ok(Math.abs(figure.h / pile - object.cm * 10 / stackHeightMm(books)) < 1e-6);
+      }
+    }
+  }
+});

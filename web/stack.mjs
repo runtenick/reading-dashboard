@@ -212,9 +212,9 @@ export function bookDraft(input) {
   return book;
 }
 
-function manualBook(books, input) {
+function manualBook(books, input, needsPages = true) {
   const book = bookDraft(input);
-  if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  if (needsPages && !book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   if (book.series) book.series = seriesIndex(books).get(seriesKey(book.series))?.name ?? book.series;
   return book;
 }
@@ -262,18 +262,36 @@ export function currentPage(value, pages) {
   return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
 }
 
+// Keep the value the reader entered. The other unit is only a display conversion.
+export function progressPercent(book) {
+  return book.percent ?? Math.round(book.currentPage * 10000 / book.pages) / 100;
+}
+
+export function progressValue(value, pages, byPercent) {
+  if (byPercent) {
+    const raw = String(value).trim().replace(',', '.');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
+      throw new RangeError('Enter a percentage from 0 to 100 with up to two decimal places.');
+    }
+    return { percent: Number(raw) };
+  }
+  const page = currentPage(value, pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + pages + '.');
+  return { currentPage: page };
+}
+
 export function bookInProgress(books, input) {
-  const book = manualBook(books, input);
-  const page = currentPage(input.currentPage, book.pages);
-  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + book.pages + '.');
-  return { ...book, currentPage: page };
+  const byPercent = input.percent !== undefined;
+  const book = manualBook(books, input, !byPercent || Boolean(String(input.pages ?? '').trim()));
+  return { ...book, ...progressValue(input.percent ?? input.currentPage, book.pages, byPercent) };
 }
 
 function checkBookmarks(books) {
-  for (const { pages, currentPage: page, endDate } of books) {
-    if (endDate || !pages || pageCount(pages) !== pages || !Number.isInteger(page) || page < 0 || page > pages) {
-      throw new TypeError('Invalid saved bookmark.');
-    }
+  for (const { pages, currentPage: page, percent, endDate } of books) {
+    const valid = percent === undefined
+      ? pages && Number.isInteger(page) && page >= 0 && page <= pages
+      : page === undefined && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+    if (endDate || !valid || pageCount(pages) !== pages) throw new TypeError('Invalid saved bookmark.');
   }
 }
 

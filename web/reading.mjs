@@ -1,56 +1,171 @@
-import { currentPage, deleteBook, bookInProgress, readBookmarks, saveBookmarks } from './stack.mjs';
+import { deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs';
+import { glyphs } from './book.mjs';
 
-export function setupReading(editor) {
+// Both forms switch units without rounding the original value on a round trip.
+export function progressInput(prefix, field, book = {}, onMode) {
+  const $ = id => document.getElementById(id);
+  const page = $(prefix + 'page-mode'), percent = $(prefix + 'percent-mode');
+  let byPercent = book.percent !== undefined;
+  let original;
+  field.onfocus = () => field.select();
+  field.value = String(book.percent ?? book.currentPage ?? 0);
+
+  function display() {
+    page.setAttribute('aria-pressed', String(!byPercent));
+    percent.setAttribute('aria-pressed', String(byPercent));
+    field.inputMode = byPercent ? 'decimal' : 'numeric';
+    field.setAttribute('aria-label', byPercent ? 'Percentage read' : 'Current page');
+    onMode(byPercent);
+  }
+
+  function change(next) {
+    if (byPercent === next) return;
+    const pages = prefix ? pageCount($('pages').value) : book.pages;
+    const raw = field.value;
+    if (original && original.converted === raw && original.pages === pages) {
+      field.value = original.raw;
+      original = null;
+    } else {
+      try {
+        const value = progressValue(raw, pages, byPercent);
+        if (!pages) field.value = Number(raw) === 0 ? '0' : '';
+        else if (next) field.value = String(progressPercent({ ...value, pages }));
+        else field.value = String(Math.round(value.percent * pages / 100));
+      } catch {
+        field.value = '';
+      }
+      original = { pages, raw, converted: field.value };
+    }
+    byPercent = next;
+    display();
+  }
+  page.onclick = () => change(false);
+  percent.onclick = () => change(true);
+  display();
+  return () => byPercent ? { percent: field.value } : { currentPage: field.value };
+}
+
+// Keep the same ink and spine ornament on the shelf, meter and stack.
+const inks = ['#1d58f6', '#5842cf', '#037f88', '#2462bd', '#8044b8', '#107893'];
+function binding(element, { mark }) {
+  element.style.setProperty('--ink-blue', inks[mark % inks.length]);
+  const path = glyphs[mark % glyphs.length];
+  const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -11 22 22"><path d="' + path +
+    '" stroke="black" stroke-width="1.5" stroke-linejoin="round" fill="none"/></svg>';
+  element.style.setProperty('--ornament', 'url("data:image/svg+xml,' + encodeURIComponent(icon) + '")');
+}
+
+function label(book) {
+  const percent = progressPercent(book);
+  if (book.percent !== undefined) return percent + '%';
+  if (percent > 0 && percent < 1) return '<1%';
+  if (percent > 99 && percent < 100) return '>99%';
+  return Math.round(percent) + '%';
+}
+
+export function setupReading(editor, refreshStack) {
   const $ = id => document.getElementById(id);
   const format = new Intl.NumberFormat('en').format;
   const list = $('reading-list');
   const field = $('current-page');
   const slider = $('page-slider');
+  const floating = $('floating-book');
   const error = $('progress-error');
-  let books = [], index = 0;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let books = [], savedBooks, index = 0, byPercent, changed = false;
 
-  $('open-reading').onclick = () => {
-    $('reading').showModal();
+  function activeIndex() {
+    const active = books.findIndex(book => book.active);
+    return active < 0 ? books.length - 1 : active;
+  }
+
+  function updateStack() {
+    const book = books[activeIndex()];
+    floating.hidden = !book;
+    $('open-reading').classList.toggle('has-book', Boolean(book));
+    if (book) {
+      spine(floating, book);
+      floating.setAttribute('aria-label', 'Update ' + book.title + ', ' + label(book) + ' read');
+    }
+    refreshStack();
+  }
+
+  function load() {
     try {
-      books = readBookmarks(window.localStorage);
+      savedBooks = readBookmarks(window.localStorage);
+      // Earlier bookmarks only stored the page. Assign their marks in shelf order.
+      books = savedBooks.map((book, i) => ({ mark: i, ...book }));
     } catch {
-      $('reading-desk').hidden = true;
+      books = [];
+      $('reading-desk').hidden = $('add-reading').hidden = true;
       $('reading-warning').hidden = false;
       $('reading-warning').textContent = 'Could not read your bookmarks. Check browser storage and try again.';
-      return;
+      updateStack();
+      return false;
     }
     $('reading-warning').hidden = true;
     $('reading-desk').hidden = false;
-    render(Math.min(index, books.length - 1));
+    updateStack();
+    return true;
+  }
+  load();
+  floating.onclick = $('open-reading').onclick = () => {
+    $('reading').showModal();
+    if (load()) render(activeIndex());
   };
 
-  function save(next) {
+  $('reading').onclose = () => {
+    if (changed && !floating.hidden && !reduced.matches) {
+      floating.animate([{ translate: '0 -16px', opacity: .2 }, { translate: '0 3px', offset: .62 },
+        { translate: '0 0', opacity: 1 }], 420);
+    }
+    changed = false;
+  };
+
+  function save(next, active) {
+    const marked = next.map((book, i) => {
+      const entry = { ...book };
+      delete entry.active;
+      if (i === active && next.length > 1) entry.active = true;
+      return entry;
+    });
     try {
-      saveBookmarks(window.localStorage, next, books);
+      saveBookmarks(window.localStorage, marked, savedBooks);
     } catch {
       throw new Error('Could not save. Check browser storage or reopen Currently reading to see changes from another tab.');
     }
-    books = next;
+    savedBooks = books = marked;
+    changed = true;
+    updateStack();
   }
 
-  function edit(book) {
+  function edit(book, section) {
     function saveBook(input) {
-      const updated = bookInProgress(books, { ...book, ...input });
-      save(book ? books.with(index, updated) : [...books, updated]);
-      render(book ? index : books.length - 1);
+      const updated = bookInProgress(books, input);
+      let mark = book?.mark ?? 0;
+      while (!book && books.some(item => item.mark === mark)) mark++;
+      updated.mark = mark;
+      const selected = book ? index : books.length;
+      save(book ? books.with(index, updated) : [...books, updated], selected);
+      render(selected);
+      if (!book) celebrate(0, true);
     }
-    editor({ book, reading: { books, save: saveBook } });
+    editor({ book, section, reading: { books, save: saveBook } });
   }
 
   $('add-reading').onclick = $('first-reading').onclick = () => edit();
   $('edit-reading').onclick = () => edit(books[index]);
+  $('add-count').onclick = () => edit(books[index], 'pages');
   $('remove-reading').onclick = () => {
-    $('delete-note').textContent = 'Remove "' + books[index].title + '" and its saved page from Currently reading?';
+    $('delete-note').textContent = 'Remove "' + books[index].title + '" and its progress from Currently reading?';
     $('confirm-delete').onclick = () => {
       $('delete-dialog').close();
       try {
-        save(deleteBook(books, index));
-        render(Math.min(index, books.length - 1));
+        const next = deleteBook(books, index);
+        const active = next.indexOf(books[activeIndex()]);
+        const selected = active < 0 ? Math.min(index, next.length - 1) : active;
+        save(next, selected);
+        render(selected);
       } catch (e) {
         showError(e.message);
       }
@@ -58,47 +173,58 @@ export function setupReading(editor) {
     $('delete-dialog').showModal();
   };
 
-  function pageLabel(book) {
-    return format(book.currentPage) + ' / ' + format(book.pages);
+  function spine(button, book) {
+    binding(button, book);
+    const title = document.createElement('span');
+    title.textContent = book.title;
+    const percent = document.createElement('small');
+    percent.textContent = label(book);
+    button.style.setProperty('--progress', progressPercent(book) + '%');
+    button.replaceChildren(title, percent);
   }
 
   function render(selected) {
     const empty = !books.length;
-    $('shelf').hidden = $('progress-form').hidden = $('reading-info').hidden = empty;
+    $('shelf').hidden = books.length < 2;
+    $('add-reading').hidden = $('progress-form').hidden = $('reading-info').hidden = empty;
     $('reading-empty').hidden = !empty;
     list.replaceChildren(...books.map((book, i) => {
       const button = document.createElement('button');
-      const title = document.createElement('span');
-      title.textContent = book.title;
-      const pages = document.createElement('small');
-      pages.textContent = pageLabel(book);
-      button.append(title, pages);
-      button.onclick = () => select(i);
+      button.className = 'binding';
+      spine(button, book);
+      button.onclick = () => {
+        select(i);
+        $('reading-heading').focus();
+      };
       return button;
     }));
-    if (empty) return illustrate(.64);
-    select(selected);
+    if (!empty) select(selected);
   }
 
   function select(i) {
     index = i;
     const book = books[i];
-    for (const button of list.children) button.setAttribute('aria-pressed', String(button === list.children[i]));
-    list.children[i].scrollIntoView?.({ block: 'nearest' });
+    for (const button of list.children) button.hidden = button === list.children[i];
     $('reading-title').textContent = book.title;
     const series = book.series && book.series + (book.volume ? ' #' + book.volume : '');
     $('reading-author').textContent = [book.author, series].filter(Boolean).join(' · ');
-    $('page-of').textContent = 'of ' + format(book.pages);
-    slider.max = book.pages;
-    field.value = String(book.currentPage);
-    preview();
+    binding($('spread'), book);
+    $('page-mode').disabled = !book.pages;
+    $('add-count').hidden = Boolean(book.pages);
+    setupInput(book);
+    if (!reduced.matches) {
+      $('ruler').animate([{ translate: '16px 0', opacity: .35 }, { translate: '0 0', opacity: 1 }], 230);
+    }
   }
 
-  function illustrate(fraction) {
-    const x = 70 + 260 * fraction;
-    const y = 75 - 5 * Math.sin(Math.PI * fraction);
-    $('boat').setAttribute('transform', 'translate(' + (fraction * 108 - 78) + ' 0)');
-    $('sun').setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+  function setupInput(book) {
+    progressInput('', field, book, percent => {
+      byPercent = percent;
+      $('page-of').textContent = percent ? '%' : '/ ' + format(book.pages);
+      slider.max = percent ? 100 : book.pages;
+      slider.step = percent ? 'any' : '1';
+      preview();
+    });
   }
 
   function showError(text) {
@@ -107,51 +233,83 @@ export function setupReading(editor) {
   }
 
   function preview() {
-    const { pages } = books[index];
-    const page = currentPage(field.value, pages);
+    const book = books[index];
+    if (!reduced.matches) {
+      for (const motion of $('ruler').getAnimations({ subtree: true })) motion.cancel();
+    }
     $('saved-page').textContent = '';
-    $('save-page').textContent = 'Save page';
-    if (page === null) {
+    $('save-page').textContent = 'Save';
+    let value;
+    try {
+      value = progressValue(field.value, book.pages, byPercent);
+    } catch (e) {
       field.setAttribute('aria-invalid', 'true');
-      showError('Enter a whole page number from 0 to ' + format(pages) + '.');
-      return null;
+      showError(e.message);
+      return;
     }
     field.removeAttribute('aria-invalid');
     error.hidden = true;
-    slider.value = page;
-    const fraction = page / pages;
-    $('ruler').style.setProperty('--progress', fraction * 100 + '%');
-    $('percent').textContent = Math.floor(page * 100 / pages) + '%';
-    const left = pages - page;
-    $('remaining').textContent = format(left) + (left === 1 ? ' page left' : ' pages left');
-    illustrate(fraction);
-    return page;
+    slider.value = value.percent ?? value.currentPage;
+    const draft = { pages: book.pages, ...value };
+    const percent = progressPercent(draft);
+    slider.setAttribute('aria-valuetext', byPercent ? label(draft) : 'Page ' + value.currentPage + ' of ' + book.pages);
+    const saved = progressPercent(book);
+    const ruler = $('ruler');
+    ruler.style.setProperty('--progress', percent + '%');
+    ruler.style.setProperty('--saved', Math.min(percent, saved) + '%');
+    for (const id of ['bar-track', 'bar-fill']) $(id).textContent = label(draft);
+    const left = byPercent ? Number((100 - percent).toFixed(2)) : book.pages - value.currentPage;
+    $('remaining').textContent = byPercent ? left + '% left' : format(left) + (left === 1 ? ' page left' : ' pages left');
+    return value;
+  }
+
+  function celebrate(from, adding) {
+    if (reduced.matches) return;
+    const delay = adding ? 230 : 0;
+    if (adding) $('ruler').animate([
+      { transform: 'translateY(-42px) rotate(-3deg)', opacity: 0 },
+      { transform: 'translateY(3px)', opacity: 1, offset: .6 },
+      { transform: 'translateY(-4px)', offset: .77 },
+      { transform: 'none' }
+    ], 480);
+    const to = progressPercent(books[index]);
+    const fill = { duration: 580, delay, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
+    $('bar-fill').animate([from, to].map(p => ({ clipPath: 'inset(0 ' + (100 - p) + '% 0 0)' })), fill);
+    $('pin').animate([from, to].map(p => ({ left: p + '%' })), fill);
+    $('pin').animate([{ scale: 1 }, { scale: 1.4 }, { scale: 1 }], { duration: 290, delay: delay + 340 });
+    if (adding || to > from) $('glints').animate([
+      { opacity: 0, transform: 'translateY(16px) scale(.3)' },
+      { opacity: 1, transform: 'scale(1)', offset: .36 },
+      { opacity: 0, transform: 'translateY(-8px) scale(.7)' }
+    ], { duration: 460, delay: delay + 340 });
+    $('bar-gleam').animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }],
+      { duration: 680, delay: delay + 120 });
   }
 
   slider.oninput = () => {
-    field.value = slider.value;
+    field.value = byPercent ? String(Math.round(slider.value)) : slider.value;
     preview();
   };
   field.oninput = preview;
-  field.onfocus = () => field.select();
   $('progress-form').onsubmit = event => {
     event.preventDefault();
-    const page = preview();
-    if (page === null) return field.focus();
+    const value = preview();
+    if (!value) return field.focus();
+    const book = books[index];
+    const updated = { ...book };
+    delete updated.currentPage;
+    delete updated.percent;
     try {
-      save(books.with(index, { ...books[index], currentPage: page }));
+      save(books.with(index, { ...updated, ...value }), index);
     } catch (e) {
       return showError(e.message);
     }
-    field.value = String(page);
-    list.children[index].lastElementChild.textContent = pageLabel(books[index]);
+    spine(list.children[index], books[index]);
+    setupInput(books[index]);
     $('save-page').textContent = 'Saved';
-    $('saved-page').textContent = 'Page ' + format(page) + ' saved';
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      $('glimmer').animate([
-        { opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 0, translate: '0 -14px' }
-      ], 650);
-      $('ribbon').animate([{ translate: '0 -14px' }, { translate: '0 4px', offset: .6 }, { translate: '0 0' }], 420);
-    }
+    const before = byPercent ? progressPercent(book) : book.currentPage ?? Math.round(book.percent * book.pages / 100);
+    const change = Number((Number(field.value) - before).toFixed(2));
+    $('saved-page').textContent = change > 0 ? '+' + format(change) + (byPercent ? '%' : change === 1 ? ' page' : ' pages') : 'Progress saved';
+    celebrate(progressPercent(book), false);
   };
 }

@@ -81,6 +81,7 @@
         <button id="toggle-object" class="plain"></button>
       </div>
       <canvas id="art" role="slider" aria-label="Selected book in reading order" tabindex="0" aria-orientation="vertical"></canvas>
+      <div id="hover-space"><button id="floating-book" class="binding" hidden></button></div>
       <button id="grip" hidden aria-label="Move selected book" title="Drag to move or tap to choose a position">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l5-4 5 4M7 18l5 4 5-4M7 10h10M7 14h10"/></svg>
       </button>
@@ -217,13 +218,16 @@
       <input id="author" autocomplete="off">
       <div class="edition-fields">
         <div>
-          <label for="pages">Pages <small>Required</small></label>
+          <label for="pages"><span id="pages-label">Pages</span> <small id="pages-required">Required</small></label>
           <input id="pages" inputmode="numeric" required aria-describedby="page-note page-error">
           <small id="page-note">1 to 10,000 whole pages. Your estimate is fine.</small>
           <small id="page-error" role="alert" hidden></small>
         </div>
         <div id="initial-field" hidden>
-          <label for="initial-page">Current page</label>
+          <div class="toggle" role="group" aria-label="Starting progress unit">
+            <button type="button" id="initial-page-mode">Page</button>
+            <button type="button" id="initial-percent-mode" aria-label="Percentage">%</button>
+          </div>
           <input id="initial-page" inputmode="numeric" autocomplete="off" aria-describedby="form-error">
         </div>
         <button id="reading-extras" type="button" class="plain" aria-controls="isbn-field series-picker volume-label volume dates" hidden>
@@ -300,13 +304,12 @@
   </dialog>
   <dialog id="reading" aria-labelledby="reading-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <h2 id="reading-heading" tabindex="-1" autofocus><svg><use href="#bookmark"/></svg>Currently reading</h2>
+    <div id="reading-header" class="row">
+      <h2 id="reading-heading" tabindex="-1" autofocus><svg><use href="#bookmark"/></svg>Currently reading</h2>
+      <button id="add-reading" class="plain" aria-label="Add a book to Currently reading" hidden><svg><use href="#plus"/></svg><span>Add book</span></button>
+    </div>
     <p id="reading-warning" role="alert" hidden></p>
     <div id="reading-desk">
-      <div id="shelf" hidden>
-        <button id="add-reading" aria-label="Add a book to Currently reading"><svg><use href="#plus"/></svg><span>Add book</span></button>
-        <div id="reading-list" role="group" aria-label="Books in progress"></div>
-      </div>
       <div id="spread">
         <div class="row" id="reading-info" hidden>
           <div>
@@ -316,103 +319,46 @@
           <button class="plain square" id="remove-reading" aria-label="Remove book" title="Remove book"><svg><use href="#trash"/></svg></button>
           <button class="plain square" id="edit-reading" aria-label="Edit book" title="Edit book"><svg><use href="#pencil"/></svg></button>
         </div>
-        <svg id="landscape" viewBox="0 0 400 246" aria-hidden="true">
-          <defs>
-            <!-- Each leaf curves up from the binding. The same profile draws the page edges. -->
-            <path id="leaf" d="M200 37C158 11 89 6 35 23L14 196Q111 170 200 210Q289 170 386 196L365 23C311 6 242 11 200 37Z"/>
-            <clipPath id="print">
-              <path d="M200 52Q134 11 47 33L29 180Q119 160 200 196Q281 160 371 180L353 33Q266 11 200 52Z"/>
-            </clipPath>
-            <linearGradient id="fold">
-              <stop stop-color="#90b2e8" stop-opacity=".18"/>
-              <stop offset=".35" stop-color="#fff" stop-opacity="0"/>
-              <stop offset=".5" stop-color="#193f8c" stop-opacity=".26"/>
-              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
-              <stop offset="1" stop-color="#90b2e8" stop-opacity=".18"/>
-            </linearGradient>
-            <linearGradient id="sky" x2="0" y2="1">
-              <stop stop-color="#d0e3ff"/>
-              <stop offset=".54" stop-color="#fff"/>
-              <stop offset="1" stop-color="#aecaff"/>
-            </linearGradient>
-            <path id="pine" d="M0 0V-7M0-51L-6-33L-3-34L-10-19L-5-21L-13-5L0-10L13-5L5-21L10-19L3-34L6-33Z"/>
-            <path id="spark" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8"/>
-          </defs>
-          <ellipse cx="200" cy="214" rx="186" ry="12" fill="#1444a5" opacity=".12"/>
-          <g stroke="#24467f" stroke-linejoin="round" stroke-width="1.4">
-            <path fill="#1656f5" d="M28 34Q107 13 200 53Q293 13 372 34L395 210Q397 218 391 217Q301 201 219 224Q200 236 181 224Q99 201 9 217Q3 218 5 210Z"/>
-            <use href="#leaf" y="15" fill="#adc8f9"/>
-            <g stroke="#6086c4" stroke-width=".8" fill="#e1edff">
-              <use href="#leaf" y="12"/><use href="#leaf" y="9"/><use href="#leaf" y="6"/><use href="#leaf" y="3"/>
-            </g>
-            <path id="ribbon" fill="#1656f5" d="M77 192L72 237L87 228L101 240L105 191Z"/>
-            <use href="#leaf" fill="white"/>
-          </g>
-          <g clip-path="url(#print)" stroke-linejoin="round" stroke-linecap="round">
-            <path fill="url(#sky)" d="M0 14H400V200H0Z"/>
-            <g fill="#4a78cc">
-              <use href="#spark" x="76" y="51"/><use href="#spark" transform="translate(152 62) scale(.6)"/>
-              <use href="#spark" x="282" y="45"/><use href="#spark" transform="translate(326 63) scale(.5)"/>
-              <circle cx="60" cy="68" r="1.6"/><circle cx="116" cy="40" r="1.4"/><circle cx="92" cy="38" r="1"/>
-              <circle cx="303" cy="55" r="1.7"/><circle cx="257" cy="66" r="1.4"/><circle cx="332" cy="41" r="1.3"/>
-            </g>
-            <path d="M47 86H94M90 73H127M116 77H151M245 87H283M290 72H363M316 68H347" stroke="#89a9df"/>
-            <path d="M129 47q5-2 9 3q2-6 7-6M144 40q3-1 6 2q2-4 5-4M224 106q4-1 7 3q2-5 7-5" fill="none" stroke="#174998" stroke-width="1.6"/>
-            <g id="sun" stroke="#1d58f6">
-              <circle r="20" fill="none" stroke-dasharray="1.5 6.35" stroke-linecap="butt" stroke-width="6"/>
-              <circle r="14" fill="#296bff"/>
-            </g>
-            <g stroke="#4775c5">
-              <path fill="#d2e4ff" d="M30 109L62 89L104 108L145 87L169 118L186 106L212 127L240 93L281 105L327 83L380 98V148H22Z"/>
-              <path fill="#93b9ff" d="M27 86L70 113L111 78L129 93L140 90L177 122L202 135L244 112L281 81L327 116L364 93V145H27Z"/>
-              <path fill="#f7faff" d="M70 113L111 78L129 93L113 90L115 99L103 91L96 102L94 96ZM244 112L281 81L302 92L282 90L285 99L273 93L271 102L266 98Z"/>
-              <path fill="none" d="M111 78L123 105L145 125M118 87L132 112M281 81L260 115L247 124M277 91L268 110M145 87L153 110"/>
-            </g>
-            <path fill="#507edd" d="M27 93L81 119L100 114L152 134L214 139L284 121L302 106L328 115L369 87V145H27Z"/>
-            <path fill="#ecf5ff" d="M68 140H328L375 201H20Z"/>
-            <path stroke="#6495ec" d="M89 147H155M161 151H194M185 156H201M157 162H185M124 169H168M181 174H219M191 180H212M211 164H252M239 158H283M244 151H318M218 144H267M139 155H154"/>
-            <path fill="#1c57d2" d="M23 110L74 136L144 145L88 150L150 161L95 170L29 196L21 176ZM377 108L336 127L267 144L315 148L274 158L302 166L248 183L374 198Z"/>
-            <g stroke="#173c85" fill="#1851bc" stroke-width="1.8">
-              <use href="#pine" x="52" y="151"/><use href="#pine" transform="translate(79 145) scale(.7)"/>
-              <use href="#pine" transform="translate(97 144) scale(.46)"/><use href="#pine" transform="translate(117 145) scale(.31)"/>
-              <use href="#pine" transform="translate(297 143) scale(.43)"/><use href="#pine" transform="translate(318 145) scale(.83)"/>
-              <use href="#pine" transform="translate(354 144) scale(1.3)"/>
-              <g fill="#153d8b">
-                <use href="#pine" transform="translate(36 178) scale(1.6)"/><use href="#pine" x="66" y="171"/>
-                <use href="#pine" transform="translate(95 166) scale(.66)"/><use href="#pine" transform="translate(314 175) scale(.68)"/>
-                <use href="#pine" transform="translate(338 176) scale(1.34)"/><use href="#pine" x="360" y="184"/>
-              </g>
-            </g>
-            <path fill="#153d8b" d="M24 161L123 173L27 191ZM375 152L287 177L380 188Z"/>
-            <path id="boat" fill="#1351cf" d="M210 155H239L234 160H215ZM225 130V153H212ZM228 136V153H237Z"/>
-          </g>
-          <use href="#leaf" fill="url(#fold)"/>
-          <path stroke="#5379ba" d="M200 37V210"/>
-          <g id="glimmer" opacity="0" fill="#1656f5" stroke="white">
-            <use href="#spark" transform="translate(24 42) scale(1.7)"/>
-            <use href="#spark" x="11" y="61"/>
-            <use href="#spark" transform="translate(370 23) scale(1.3)"/>
-          </g>
-        </svg>
         <div id="reading-empty">
           <h3>Where did you leave off?</h3>
-          <p>Save your place in each book you're reading. Only finished books count toward your stack.</p>
+          <p>Save your page or percentage. Only finished books count toward your stack.</p>
           <button id="first-reading" class="primary"><svg><use href="#plus"/></svg>Add book</button>
         </div>
         <form id="progress-form" hidden>
-          <div class="row">
-            <label for="current-page">Page</label>
-            <input id="current-page" inputmode="numeric" autocomplete="off" aria-describedby="page-of progress-error">
-            <span id="page-of"></span>
-            <button id="save-page" class="primary">Save page</button>
-          </div>
           <div id="ruler">
+            <div id="progress-book" aria-hidden="true">
+              <div id="bar-track"></div>
+              <div id="bar-preview"></div>
+              <div id="bar-fill"></div>
+              <div id="bar-gleam"></div>
+            </div>
+            <svg id="glints" viewBox="0 0 52 32" aria-hidden="true">
+              <path d="M25 1Q26 14 36 15Q26 16 25 29Q24 16 14 15Q24 14 25 1Z"/>
+              <path d="M44 9Q45 17 51 18Q45 19 44 27Q43 19 37 18Q43 17 44 9Z"/>
+              <path d="M6 17Q7 23 11 24Q7 25 6 31Q5 25 1 24Q5 23 6 17Z"/>
+            </svg>
+            <div id="ticks"><span id="pin"></span></div>
             <input id="page-slider" type="range" min="0" aria-label="Move bookmark">
           </div>
-          <div class="row caption"><span id="percent"></span><span id="remaining"></span></div>
+          <div class="row caption"><span id="saved-page" role="status"></span><span id="remaining"></span></div>
+          <div id="progress-controls" class="row">
+            <div class="toggle" role="group" aria-label="Progress unit">
+              <button type="button" id="page-mode">Page</button>
+              <button type="button" id="percent-mode" aria-label="Percentage">%</button>
+            </div>
+            <div id="progress-value">
+              <input id="current-page" inputmode="numeric" autocomplete="off" aria-describedby="page-of progress-error">
+              <span id="page-of"></span>
+            </div>
+            <button id="save-page" class="primary">Save</button>
+          </div>
           <p id="progress-error" role="alert" hidden></p>
-          <span id="saved-page" role="status"></span>
+          <button id="add-count" type="button" class="plain" hidden>Add a page count</button>
         </form>
+      </div>
+      <div id="shelf" hidden>
+        <div class="caption">Also reading</div>
+        <div id="reading-list" role="group" aria-label="Other books in progress"></div>
       </div>
     </div>
   </dialog>

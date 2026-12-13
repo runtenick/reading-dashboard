@@ -22,9 +22,11 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 
 ## Check Currently reading
 
-1. Open the bookmark in the header. Add two books with different page counts. Give one a start date. Drag its bookmark and choose "Save page". Type a page for the other book and save.
-2. Reload. Check that the stack opens as before and that its totals, charts and unlocked comparisons haven't changed. Open Currently reading and check both saved pages.
-3. Save zero, then the last page. Check that the book stays in Currently reading. Try a negative number, a fraction and a page past the end. Reload and check that the last page is still saved.
+1. Open the bookmark in the header. Start a 315-page book on page 25. Check that the spine drops into place. Drag across the spine and choose "Save". Check that the ink fills to the new page and the number of pages left changes.
+2. Add a second book at 68.5% with no page count. Use "Also reading" to switch books. Check that each book keeps its own color, symbol, unit and progress.
+3. Reload. Tap the book floating above the stack. Add a page count of 315. Switch to "Page" and back to "%". Check that you see page 216 and then 68.5%.
+4. Save zero, then 100%. Try a percentage over 100, a negative page, a fractional page and a page past the end. Reload and check that 100% is still saved. The stack totals, charts and unlocked comparisons should match the original stack.
+5. Remove both bookmarks. Check that the floating book disappears. Repeat with reduced motion and check that each save shows the final position immediately.
 
 ## Check other stack sizes
 
