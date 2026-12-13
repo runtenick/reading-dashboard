@@ -20,6 +20,12 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 - On desktop, select the tallest bar. Focus should show "A Storm of Swords" with 1,177 pages. On a phone, find the same book with search.
 - Select "Morning Star". Tap the Red Rising tag. Check that the four books total 1,974 pages. Choose a result to inspect it in the stack.
 
+## Check Currently reading
+
+1. Open the bookmark in the header. Add two books with different page counts. Give one a start date. Drag its bookmark and choose "Save page". Type a page for the other book and save.
+2. Reload. Check that the stack opens as before and that its totals, charts and unlocked comparisons haven't changed. Open Currently reading and check both saved pages.
+3. Save zero, then the last page. Check that the book stays in Currently reading. Try a negative number, a fraction and a page past the end. Reload and check that the last page is still saved.
+
 ## Check other stack sizes
 
 - Load four books and use Quick Add with 300 pages. Check that the fifth book brings the height to 9 cm.

@@ -10,6 +10,7 @@ Use the row that matches your change. For layout work, compare the [approved das
 | Drawing the cover, spine and page edges | [Book renderer](../web/book.mjs) |
 | Stack geometry, gestures, leader line and landing | [Scene](../web/scene.mjs) |
 | Selection, search, forms and live statistics | [Dashboard](../web/main.mjs) |
+| Currently reading and bookmarks | [Reading view](../web/reading.mjs) and [stack model](../web/stack.mjs) |
 | Page calculations, samples and browser storage | [Stack model](../web/stack.mjs) and [glossary](../GLOSSARY.md) |
 | Goodreads CSV parsing, matching and import preview | [Importer](../web/goodreads.mjs) and [import tests](../test/goodreads.test.mjs) |
 | Book search, ISBNs and edition lookup | [Catalog](../web/catalog.mjs) and [catalog tests](../test/catalog.test.mjs) |

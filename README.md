@@ -10,6 +10,14 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Quick Add and edits save the displayed stack in this browser.
 
+## Save your place
+
+Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title, total pages and current page. Leave the page at zero if you haven't started yet.
+
+Pick a book and drag the blue bookmark along the ruler. The sun and sailboat move across the open book as you go. You can also type a page number. Choose "Save page" to keep your place in this browser.
+
+The app opens on your finished stack. Books in Currently reading stay out of the totals, charts and height comparisons, even on the last page.
+
 ## Browse the stack
 
 - Drag the books, scroll over them or use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
@@ -70,7 +78,7 @@ The timeline shows when your books overlapped. A single date marks one day. With
 
 ## Try a scenario
 
-Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your books and unlocked comparisons after confirmation. Neither action can be undone.
+Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your finished books and unlocked comparisons after confirmation. Both actions leave Currently reading alone. You cannot undo either action.
 
 Quick Add adds a mock book. On a phone, tap the lightning bolt. Enter the page count for each mock book and choose "Add to stack".
 

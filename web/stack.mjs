@@ -226,9 +226,9 @@ export function appendBook(books, input) {
   return orderStack([...books, book], books);
 }
 
-export function readStack(storage, fallback = []) {
-  const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return fallback;
+function readBooks(storage, key) {
+  const saved = storage.getItem(key);
+  if (saved === null) return null;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
@@ -246,7 +246,47 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return orderStack(books);
+  return books;
+}
+
+export function readStack(storage, fallback = []) {
+  const books = readBooks(storage, STORAGE_KEY);
+  return books ? orderStack(books) : fallback;
+}
+
+// A bookmark, even on the last page, never adds a spine or earns a milestone.
+const READING_KEY = STORAGE_KEY + '.reading';
+
+export function currentPage(value, pages) {
+  const raw = String(value ?? '').trim();
+  return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
+}
+
+export function bookInProgress(books, input) {
+  const book = manualBook(books, input);
+  const page = currentPage(input.currentPage, book.pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + book.pages + '.');
+  return { ...book, currentPage: page };
+}
+
+function checkBookmarks(books) {
+  for (const { pages, currentPage: page, endDate } of books) {
+    if (endDate || !pages || pageCount(pages) !== pages || !Number.isInteger(page) || page < 0 || page > pages) {
+      throw new TypeError('Invalid saved bookmark.');
+    }
+  }
+}
+
+export function readBookmarks(storage) {
+  const books = readBooks(storage, READING_KEY) ?? [];
+  checkBookmarks(books);
+  return books;
+}
+
+export function saveBookmarks(storage, books, expected) {
+  checkBookmarks(books);
+  checkUnchanged(readBookmarks(storage), expected);
+  storage.setItem(READING_KEY, JSON.stringify(books));
 }
 
 export function saveStack(storage, books, expected) {

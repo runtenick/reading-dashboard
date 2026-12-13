@@ -13,6 +13,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
     if (!elements.has(id)) elements.set(id, {
       value: 'reveal', hidden: true,
       children: [], append(...items) { this.children.push(...items); },
+      get lastElementChild() { return this.children.at(-1); },
       replaceChildren(...items) { this.children = items; },
       parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
       removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
@@ -27,8 +28,9 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
     removeItem: key => data.delete(key)
   };
   if (!store && initial !== null) stack.saveStack(storage, initial);
-  const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
-    .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
+  const scripts = await Promise.all(['reading', 'main'].map(name =>
+    readFile(new URL('../web/' + name + '.mjs', import.meta.url), 'utf8')));
+  const source = scripts.join('\n').replace(/^import[\s\S]*?from '[^']+';\n|^export /gm, '');
   runInNewContext(source, {
     ...stack, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl, setTimeout, clearTimeout,
     window: { localStorage: storage }, Option: class {},
@@ -585,4 +587,124 @@ test('the first milestone includes the exact threshold and celebrates only once'
   quickAdd(reload, '1');
   reload('full').onclick();
   equal(reload('next-object').disabled, true);
+});
+
+function startBook($, title, pages, page = '0') {
+  $('add-reading').onclick();
+  $('title').value = title;
+  $('pages').value = pages;
+  $('initial-page').value = page;
+  $('start-date').value = '2025-03-16';
+  $('add-form').onsubmit({ preventDefault() {} });
+}
+
+test('bookmarks survive reload independently without adding to charts, history or milestones', async () => {
+  const finished = [{ title: 'Moon', pages: 2499, endDate: '2025-01-03' }];
+  const { element: $, storage, books } = await sandbox(finished);
+  $('full').onclick();
+  $('open-reading').onclick();
+  startBook($, 'Echo', '200');
+  startBook($, 'Echo', '400', '120');
+  $('reading-list').children[0].onclick();
+  equal($('current-page').value, '0');
+  $('page-slider').value = '200';
+  $('page-slider').oninput();
+  equal($('current-page').value, '200');
+  $('progress-form').onsubmit({ preventDefault() {} });
+  deepEqual(books(), finished);
+  equal($('objects').hidden, false);
+
+  const reload = (await sandbox([], undefined, storage)).element;
+  equal(Boolean(reload('reading').open), false);
+  equal(reload('count').textContent, '1');
+  equal(reload('total-pages').textContent, '2,499');
+  equal(reload('height').textContent, '14.994');
+  equal(reload('chart').children.length, 1);
+  reload('full').onclick();
+  equal(reload('next-object').disabled, true);
+  reload('open-history').onclick();
+  equal(reload('timeline').children.length, 1);
+  reload('history').close();
+  reload('open-reading').onclick();
+  reload('reading-list').children[1].onclick();
+  equal(reload('current-page').value, '120');
+  reload('reading-list').children[0].onclick();
+  equal(reload('current-page').value, '200');
+});
+
+test('invalid bookmarks keep the last saved page and never save the sample', async () => {
+  const { element: $, storage } = await sandbox(null);
+  $('open-reading').onclick();
+  startBook($, 'Lake', '75', '76');
+  equal($('add-dialog').open, true);
+  equal($('form-error').hidden, false);
+  $('initial-page').value = '24';
+  $('add-form').onsubmit({ preventDefault() {} });
+  for (const value of ['-1', '76', '', '1.5', 'abc']) {
+    $('current-page').value = value;
+    $('current-page').oninput();
+    $('progress-form').onsubmit({ preventDefault() {} });
+    equal($('progress-error').hidden, false);
+    equal(stack.readBookmarks(storage)[0].currentPage, 24);
+  }
+  $('current-page').value = '0';
+  $('current-page').oninput();
+  $('progress-form').onsubmit({ preventDefault() {} });
+  equal(stack.readBookmarks(storage)[0].currentPage, 0);
+  equal(stack.readStack(storage, null), null);
+  equal($('count').textContent, '22');
+});
+
+test('editing or removing a bookmark leaves the other copy and the empty stack alone', async () => {
+  const { element: $, books, storage } = await sandbox([]);
+  $('open-reading').onclick();
+  equal($('reading-empty').hidden, false);
+  startBook($, 'Echo', '42', '7');
+  startBook($, 'Echo', '300', '150');
+  $('edit-reading').onclick();
+  equal($('finish-field').hidden, true);
+  $('pages').value = '120';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('add-dialog').open, true);
+  equal(stack.readBookmarks(storage)[1].pages, 300);
+  $('initial-page').value = '110';
+  $('author').value = 'Ada Vale';
+  $('series').value = 'Sound';
+  $('volume').value = '2';
+  $('add-form').onsubmit({ preventDefault() {} });
+  $('reading-list').children[0].onclick();
+  $('remove-reading').onclick();
+  $('confirm-delete').onclick();
+  deepEqual(stack.readBookmarks(storage), [{
+    title: 'Echo', pages: 120, currentPage: 110, author: 'Ada Vale',
+    series: 'Sound', volume: '2', startDate: '2025-03-16'
+  }]);
+  equal($('current-page').value, '110');
+  $('remove-reading').onclick();
+  $('confirm-delete').onclick();
+  equal($('reading-empty').hidden, false);
+  deepEqual(stack.readBookmarks(storage), []);
+  deepEqual(books(), []);
+  $('reading').close();
+  $('open-add').onclick();
+  equal($('finish-field').hidden, false);
+  equal($('initial-field').hidden, true);
+  equal($('save').textContent, 'Add to stack');
+});
+
+test('a stale tab cannot overwrite another saved page', async () => {
+  const { element: $, storage } = await sandbox([]);
+  $('open-reading').onclick();
+  startBook($, 'The Sea', '100');
+  const other = (await sandbox([], undefined, storage)).element;
+  other('open-reading').onclick();
+  other('current-page').value = '70';
+  other('progress-form').onsubmit({ preventDefault() {} });
+  $('current-page').value = '80';
+  $('progress-form').onsubmit({ preventDefault() {} });
+  equal($('progress-error').hidden, false);
+  equal($('saved-page').textContent, '');
+  $('reading').close();
+  $('open-reading').onclick();
+  equal($('current-page').value, '70');
 });
