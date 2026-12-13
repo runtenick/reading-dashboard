@@ -1,12 +1,13 @@
 import { drawBook } from './book.mjs';
-import { canMove, DEFAULT_PAGES } from './stack.mjs';
+import { createObjectRenderer } from './objects.mjs';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
 
 // Drawing units are relative to the center of the viewport. Keep a readable
 // minimum spine in Focus. Full stack compresses tall piles to fit the screen.
-export function layout(books, index, full, width, height, cursor = index) {
+export function layout(books, index, full, width, height, cursor = index, object = null, mobile = false) {
   const thickness = books.map(({ pages }, i) => {
     const base = (pages ?? DEFAULT_PAGES) * .082;
     return full ? Math.max(base, i === index ? 14 : 1) : clamp(10 + base, i === index ? 25 : 16, 88);
@@ -14,9 +15,31 @@ export function layout(books, index, full, width, height, cursor = index) {
   const sum = thickness.reduce((a, b) => a + b, 0);
   const focusHeight = width < 490 ? 465 : 615;
   const fit = full ? Math.max(focusHeight, Math.min(1570, sum + 200)) : focusHeight;
-  const scale = Math.min(width / (width < 490 ? 610 : 670), height / fit, 1.4);
+  let scale = Math.min(width / (width < 490 ? 610 : 670), height / fit, 1.4);
   const available = height / scale - 180;
-  const ratio = full ? Math.min(1, available / sum) : 1;
+  let ratio = full ? Math.min(1, available / sum) : 1;
+  let shift = 0, figure = null;
+  if (full && object) {
+    // Normalize the whole pile, including the minimum selected spine, to
+    // the same units per cm as the object. Leave space for the handle.
+    const cm = stackHeightMm(books) / 10;
+    const units = Math.min(14, 1390 / Math.max(cm, object.cm));
+    ratio = cm * units / sum;
+    const h = object.cm * units;
+    const w = h * object.width / 100;
+    const extent = Math.max(cm * units + 125, h);
+    // The ruler starts at -285 and the grip starts at +235. Reserve its
+    // touch target in screen pixels, between the subjects on phones.
+    const stackWidth = 285 + 235;
+    const gap = mobile ? 60 : 38;
+    const left = mobile ? 28 : 18;
+    const right = mobile ? 20 : 62;
+    scale = Math.min(1.4, (width - left - gap - right) / (stackWidth + w), height * .9 / extent);
+    const start = (left - right - gap) / (2 * scale) - (stackWidth + w) / 2;
+    shift = start + 285 + (mobile ? 0 : w + gap / scale);
+    const x = start + w / 2 + (mobile ? stackWidth + gap / scale : 0);
+    figure = { x, h, floor: extent / 2 };
+  }
   let bottom = 0;
   const layers = books.map(({ title }, i) => {
     const active = i === index;
@@ -30,10 +53,11 @@ export function layout(books, index, full, width, height, cursor = index) {
   // Between detents the camera follows the finger, including across unequal spines.
   const centerOf = b => -(b.y + b.h / 2 - b.x * .12);
   const center = mix(centerOf(layers[Math.floor(cursor)]), centerOf(layers[Math.ceil(cursor)]), cursor % 1);
-  const offset = bottom >= -available ? 42 - bottom / 2
+  const foot = layers[0];
+  const offset = figure ? figure.floor - (foot.x + foot.w) * .12 : bottom >= -available ? 42 - bottom / 2
     : clamp(center, height / scale / 2 - 46, -bottom - height / scale / 2 + 134);
   for (const layer of layers) layer.y += offset;
-  return { layers, scale };
+  return { layers, scale, shift, figure };
 }
 
 export function pick(layers, x, y) {
@@ -130,21 +154,23 @@ export function dropPosition(layers, from, distance) {
 
 export function createScene(canvas, anchor, select, grip, commitMove, status) {
   const ctx = canvas.getContext('2d');
+  const drawObject = createObjectRenderer(paint);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 820px)');
   let books = [], index = -1, full = false, current, target;
   let width, height, density, targetY, lastTime, landing, frame = null;
-  let drag, wheelCursor, snapTimer;
+  let drag, wheelCursor, snapTimer, object = null;
 
   function paint() {
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, width, height);
     if (!books.length || !current) return;
-    const { layers, scale } = current;
+    const { layers, scale, shift } = current;
     ctx.save();
     ctx.translate(width / 2, height / 2);
-    guides(ctx, layers, height, scale);
     ctx.save();
+    ctx.translate(shift * scale, 0);
+    guides(ctx, layers, height, scale);
     ctx.scale(scale, scale);
     const base = layers[0];
     const floor = base.y + base.h + base.w * .12;
@@ -168,6 +194,15 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
       }
     }
     ctx.restore();
+    if (object && target.figure) {
+      ctx.save();
+      // Fade in at the destination as the books make room for the object.
+      const distance = Math.abs(shift * scale - target.shift * target.scale);
+      ctx.globalAlpha = clamp(1 - distance / 48, 0, 1);
+      ctx.scale(target.scale, target.scale);
+      drawObject(ctx, object, target.figure, mobile.matches);
+      ctx.restore();
+    }
     const topVisible = (layers.at(-1).y - layers.at(-1).d * .6) * scale > -height / 2;
     const fade = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
     fade.addColorStop(0, 'transparent');
@@ -189,12 +224,12 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     }
     if (!grip.hidden) {
       const row = height / 2 + y * scale / weight;
-      grip.style.top = clamp(row, 22, height - 22) + 'px';
-      grip.style.left = Math.min(width - 28, width / 2 + 235 * scale + 24) + 'px';
+      grip.style.top = canvas.offsetTop + clamp(row, 22, height - 22) + 'px';
+      grip.style.left = Math.min(width - 28, width / 2 + (shift + 235) * scale + 24) + 'px';
     }
     const rail = Math.max(22, (width - 660) / 2 + 22) - width / 2;
-    pointer(ctx, x * scale / weight, y * scale / weight,
-      mobile.matches ? rail : width / 2 - 12, mobile.matches ? height / 2 : targetY, 230 * scale, mobile.matches);
+    pointer(ctx, (shift + x / weight) * scale, y * scale / weight,
+      mobile.matches ? rail : width / 2 - 12, mobile.matches ? height / 2 : targetY, (shift + 230) * scale, mobile.matches);
     ctx.restore();
   }
 
@@ -204,7 +239,10 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     lastTime = time;
     const t = 1 - Math.exp(-dt / (drag ? 36 : 76));
     let moving = Math.abs(current.scale - target.scale) > .0001;
+    const center = mix(current.shift * current.scale, target.shift * target.scale, t);
     current.scale = mix(current.scale, target.scale, t);
+    current.shift = center / current.scale;
+    if (Math.abs(current.shift - target.shift) > .01) moving = true;
     current.layers.forEach((layer, i) => {
       for (const key of ['x', 'y', 'h', 'active']) {
         const to = target.layers[i][key];
@@ -224,7 +262,8 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     if (moving || landing) frame = requestAnimationFrame(tick);
   }
 
-  function update(next, selected, overview, adding = false) {
+  function update(next, selected, overview, adding = false, comparison = object) {
+    object = comparison;
     if (drag?.held) stopMove();
     const changed = next !== books;
     if (changed || selected !== index) landing = 0;
@@ -250,7 +289,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     }
     const label = anchor.getBoundingClientRect();
     targetY = label.top + label.height / 2 - canvas.getBoundingClientRect().top - height / 2;
-    target = layout(books, index, full, width, height);
+    target = layout(books, index, full, width, height, index, object, mobile.matches);
     if (adding && current?.layers.length === books.length - 1 && !reduced.matches) {
       current.layers.push({ ...target.layers.at(-1), active: 0 });
     } else if (changed || !current || reduced.matches) {
@@ -291,7 +330,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
   }, { passive: false });
   function bookAt(event) {
     const rect = canvas.getBoundingClientRect();
-    return pick(current.layers, (event.clientX - rect.left - width / 2) / current.scale,
+    return pick(current.layers, (event.clientX - rect.left - width / 2) / current.scale - current.shift,
       (event.clientY - rect.top - height / 2) / current.scale);
   }
 
@@ -317,7 +356,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     drag.to = to;
     drag.lastOffset = offset;
     const preview = books.toSpliced(from, 1).toSpliced(to, 0, books[from]);
-    target = layout(preview, to, full, width, height);
+    target = layout(preview, to, full, width, height, to, object, mobile.matches);
     const bottom = layer => layer.y + layer.h - layer.x * .12;
     const shift = bottom(original.layers[0]) - bottom(target.layers[0]) + offset;
     for (const layer of target.layers) layer.y += shift;

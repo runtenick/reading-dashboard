@@ -64,10 +64,22 @@
       <p id="estimate" hidden></p>
     </section>
     <div id="stage">
+      <div id="objects" hidden role="group" aria-label="Height comparison">
+        <div id="object-picker">
+          <button class="plain square" id="previous-object" aria-label="Previous object"><svg><use href="#down"/></svg></button>
+          <div aria-live="polite">
+            <strong id="object-name"></strong> <span id="object-height"></span>
+            <p id="next-unlock"></p>
+          </div>
+          <button class="plain square" id="next-object" aria-label="Next object"><svg><use href="#down"/></svg></button>
+        </div>
+        <button id="toggle-object" class="plain"></button>
+      </div>
       <canvas id="art" role="slider" aria-label="Selected book in reading order" tabindex="0" aria-orientation="vertical"></canvas>
       <button id="grip" hidden aria-label="Move selected book" title="Drag to move or tap to choose a position">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l5-4 5 4M7 18l5 4 5-4M7 10h10M7 14h10"/></svg>
       </button>
+      <div id="reward" role="status" hidden></div>
       <div id="moving" role="status" hidden></div>
       <div id="deleted" hidden>
         <span role="status">Book deleted</span>

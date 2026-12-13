@@ -1,5 +1,5 @@
 import {
-  readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
@@ -50,11 +50,70 @@ function update(next, action, selected = -1) {
     const previous = new Set(books);
     selected = next.findIndex(book => !previous.has(book));
   }
+  if (sample) unlocked = 0;
   sample = false;
   books = next;
   render(action, selected);
   return true;
 }
+
+let unlocked = 0, selectedObject = 0, comparing = true;
+let rewardTimer;
+function updateObjects(cm, action) {
+  const current = Math.max(0, milestones.findLastIndex(object => object.cm <= cm));
+  const previous = unlocked;
+  if (!sample && canSave && books === savedBooks) {
+    try {
+      unlocked = recordMilestone(window.localStorage, current);
+    } catch {
+      warn('Could not save your unlocked comparisons in this browser.');
+    }
+  }
+  unlocked = Math.max(current, unlocked);
+  if (action !== 'move') selectedObject = current;
+  const next = milestones[unlocked + 1];
+  $('next-unlock').hidden = !next;
+  if (next) {
+    const gap = next.cm - cm;
+    $('next-unlock').textContent = '? · ' + (gap < .1 ? '<0.1' : format(Number(gap.toFixed(1)))) + ' cm to next unlock';
+  }
+  $('previous-object').disabled = $('next-object').disabled = !unlocked;
+  clearTimeout(rewardTimer);
+  const reward = $('reward');
+  reward.hidden = true;
+  if (action && unlocked > previous) {
+    const count = unlocked - previous;
+    reward.textContent = count === 1 ? milestones[unlocked].name + ' unlocked' : count + ' comparisons unlocked';
+    reward.hidden = false;
+    if (!reduced.matches) reward.animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
+    rewardTimer = setTimeout(() => { reward.hidden = true; }, 2800);
+  }
+}
+
+function showComparison(adding = false) {
+  const object = milestones[selectedObject];
+  $('objects').hidden = !full || !books.length;
+  $('object-picker').hidden = !comparing;
+  $('toggle-object').textContent = comparing ? 'Hide' : 'Compare heights';
+  if ($('object-name').textContent !== object.name) {
+    $('object-name').textContent = object.name;
+    $('object-height').textContent = format(object.cm) + ' cm';
+  }
+  showStack(books, index, full, adding, full && comparing ? object : null);
+}
+
+$('previous-object').onclick = () => {
+  selectedObject = selectedObject ? selectedObject - 1 : unlocked;
+  showComparison();
+};
+$('next-object').onclick = () => {
+  selectedObject = (selectedObject + 1) % (unlocked + 1);
+  showComparison();
+};
+$('toggle-object').onclick = () => {
+  comparing = !comparing;
+  showComparison();
+};
 
 function render(action, selected = -1) {
   dismissUndo();
@@ -73,7 +132,9 @@ function render(action, selected = -1) {
   stats = stackStats(books);
   $('count').textContent = format(books.length);
   $('total-pages').textContent = format(stats.pages);
-  $('height').textContent = format(stackHeightMm(books) / 10);
+  const cm = stackHeightMm(books) / 10;
+  $('height').textContent = format(cm);
+  updateObjects(cm, action);
   $('height').parentElement.classList.toggle('compact', $('height').textContent.length > 6);
   $('estimate').hidden = !stats.estimates;
   $('estimate').textContent = 'Includes ' + stats.estimates + (stats.estimates === 1 ? ' estimate' : ' estimates') + ' at 300 pages';
@@ -105,7 +166,7 @@ function select(next, overview = false, adding = false) {
   const book = books[index];
   if (!book) {
     $('grip').hidden = true;
-    return showStack(books, -1, false);
+    return showComparison();
   }
   const { pages, share, difference, label } = bookStats(book, stats);
   $('chart').children[index].setAttribute('aria-current', 'true');
@@ -140,7 +201,7 @@ function select(next, overview = false, adding = false) {
       $(id).animate([{ opacity: .35, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 230);
     }
   }
-  showStack(books, index, full, adding);
+  showComparison(adding);
 }
 
 $('newer').onclick = () => select(index + 1, full);
@@ -235,7 +296,7 @@ $('open-reset').onclick = () => {
   $('reset-heading').textContent = 'Reset stack?';
   $('confirm-reset').textContent = 'Reset stack';
   $('reset-note').textContent = canSave
-    ? 'This removes all books in this stack from this browser. You cannot undo it.'
+    ? 'This removes all books and unlocked comparisons from this browser. You cannot undo it.'
     : 'This clears the books added on this page. Your unreadable saved stack will stay untouched.';
   $('reset-dialog').showModal();
 };
@@ -258,6 +319,7 @@ $('confirm-reset').onclick = () => {
     }
   }
   books = [];
+  unlocked = 0;
   sample = false;
   render();
   $('open-add').focus();

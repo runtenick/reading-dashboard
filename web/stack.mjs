@@ -11,6 +11,33 @@ export function stackHeightMm(books) {
   return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
 }
 
+// Artwork width as a percentage of the object's height.
+export const milestones = [
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp' }
+];
+
+// Each reward includes all shorter objects. Keep just the tallest earned height.
+const REWARD_KEY = STORAGE_KEY + '.milestone';
+export function recordMilestone(storage, current) {
+  const best = Number(storage.getItem(REWARD_KEY));
+  const earned = milestones.findIndex(object => object.cm === best);
+  if (current > Math.max(0, earned)) storage.setItem(REWARD_KEY, String(milestones[current].cm));
+  return Math.max(current, earned);
+}
+
 export function stackStats(books) {
   let pages = 0, estimates = 0, min = Infinity, max = 0;
   for (const book of books) {
@@ -231,6 +258,7 @@ export function resetStack(storage, expected) {
   checkUnchanged(saved, expected);
   // An explicitly empty stack stays empty on the next visit.
   storage.setItem(STORAGE_KEY, '[]');
+  storage.removeItem(REWARD_KEY);
 }
 
 function checkUnchanged(saved, expected) {

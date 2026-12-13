@@ -16,6 +16,12 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 - Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
 - Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
+## Compare heights
+
+Choose "Full stack" to see the tallest object your stack reaches. The 10 cm coffee mug is available right away. At 15 cm you unlock a rubber duck. The question mark shows how much taller your stack needs to grow for the next object.
+
+Use the arrows beside the object name to revisit earlier comparisons. Choose "Hide" to see the books alone. Even if you delete a book or correct a page count, you keep the objects you earned in this browser. The first visit's sample earns no rewards until you save it.
+
 ## Move an undated book
 
 New books without dates start below the dated books. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
@@ -64,7 +70,7 @@ The timeline shows when your books overlapped. A single date marks one day. With
 
 ## Try a scenario
 
-Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears it after confirmation. Neither action can be undone.
+Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your books and unlocked comparisons after confirmation. Neither action can be undone.
 
 Quick Add adds a mock book. On a phone, tap the lightning bolt. Enter the page count for each mock book and choose "Add to stack".
 

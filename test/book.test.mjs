@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { ok, equal } from 'node:assert/strict';
 import { layout, pick, dropPosition } from '../web/scene.mjs';
-import { sampleStack, bookHeightMm } from '../web/stack.mjs';
+import { sampleStack, bookHeightMm, milestones, stackHeightMm } from '../web/stack.mjs';
 
 test('full stack fits the cover and bottom edge in both phone and desktop views', () => {
   for (const [width, height] of [[360, 270], [720, 640]]) {
@@ -34,4 +34,47 @@ test('dragging crosses neighboring spines in either direction and stops at the e
   equal(dropPosition(layers, 1, 1000), 3);
   equal(dropPosition(layers, 1, -1000), 0);
   equal(dropPosition(layers, 1, 0), 1);
+});
+
+test('Full stack fits earned objects on the same baseline and scale, even after shrinking', () => {
+  for (const [width, height, mobile] of [[360, 210, true], [720, 580, false]]) {
+    for (const pages of [1, 18333, 21233, 166667]) {
+      const books = Array.from({ length: Math.ceil(pages / 300) }, (_, i) =>
+        ({ title: 'Book', pages: Math.min(300, pages - i * 300) }));
+      for (const object of milestones) {
+        const { layers, scale, shift, figure } = layout(books, 0, true, width, height, 0, object, mobile);
+        const pile = layers.reduce((sum, book) => sum + book.h, 0);
+        ok(Math.abs(figure.h / pile - object.cm * 10 / stackHeightMm(books)) < 1e-6);
+        const base = layers[0];
+        ok(Math.abs(figure.floor - (base.y + base.h + base.w * .12)) < 1e-6);
+        ok((figure.floor - figure.h) * scale >= -height / 2);
+        ok(figure.floor * scale <= height / 2);
+        ok(Math.abs(figure.x) + figure.h * object.width / 200 <= width / scale / 2);
+        for (const b of layers) {
+          ok((b.y - b.d * .6) * scale >= -height / 2);
+          ok(Math.abs(b.x + shift) * scale <= width / 2);
+          ok((b.x + shift + b.w + b.d) * scale <= width / 2);
+        }
+      }
+    }
+  }
+});
+
+test('comparisons leave space for the ruler and the move handle on either side of the books', () => {
+  const books = sampleStack('reading-list');
+  for (const [width, height, mobile] of [[320, 208, true], [390, 380, true], [760, 650, false]]) {
+    for (const object of milestones) {
+      const { figure, scale, shift } = layout(books, 17, true, width, height, 17, object, mobile);
+      const halfWidth = figure.h * object.width / 200;
+      const ruler = (shift - 285) * scale;
+      const handle = (shift + 235) * scale + 24 + 22;
+      if (mobile) {
+        ok((figure.x - halfWidth) * scale >= handle + 12, object.name);
+        ok(ruler >= -width / 2 + 24, object.name);
+      } else {
+        ok((figure.x + halfWidth) * scale <= ruler - 32, object.name);
+        ok(handle <= width / 2 - 12, object.name);
+      }
+    }
+  }
 });

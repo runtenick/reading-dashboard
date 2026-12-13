@@ -7,7 +7,7 @@ import { previewGoodreads } from '../web/goodreads.mjs';
 import { normalizeIsbn } from '../web/catalog.mjs';
 
 // Exercise the page's actual event handlers with a minimal document and renderer.
-async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEditions) {
+async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEditions, store) {
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -20,11 +20,13 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
     });
     return elements.get(id);
   };
-  let saved = initial === null ? null : JSON.stringify(initial);
-  const storage = {
-    getItem: () => saved, setItem: (_, value) => { saved = value; },
-    removeItem: () => { saved = null; }
+  const data = new Map();
+  const storage = store ?? {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: key => data.delete(key)
   };
+  if (!store && initial !== null) stack.saveStack(storage, initial);
   const source = (await readFile(new URL('../web/main.mjs', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '');
   runInNewContext(source, {
@@ -69,7 +71,7 @@ test('the first visit previews the sample without saving it and a reader can sta
   const { element: $, books, storage } = await sandbox(null);
   equal($('count').textContent, '22');
   equal($('total-pages').textContent, '11,346');
-  equal(storage.getItem(), null);
+  equal(stack.readStack(storage, null), null);
   $('open-add').onclick();
   equal($('include').hidden, false);
   $('keep').checked = false;
@@ -462,4 +464,101 @@ test('opening book forms leaves text entry to the reader', async () => {
   }
   $('move-book').onclick();
   deepEqual(focused, []);
+});
+
+test('Full stack compares a short pile with the mug and keeps previews out of saved progress', async () => {
+  const { element: $ } = await sandbox(null);
+  $('full').onclick();
+  equal($('object-name').textContent, 'Penguin');
+  $('open-add').onclick();
+  $('keep').checked = false;
+  $('title').value = 'First';
+  $('pages').value = '100';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('objects').hidden, true);
+  $('full').onclick();
+  equal($('objects').hidden, false);
+  equal($('object-name').textContent, 'Coffee mug');
+  equal($('object-height').textContent, '10 cm');
+  equal($('next-unlock').textContent, '? · 14.4 cm to next unlock');
+  equal($('next-object').disabled, true);
+  $('toggle-object').onclick();
+  equal($('object-picker').hidden, true);
+  $('toggle-object').onclick();
+  equal($('object-picker').hidden, false);
+  $('focus').onclick();
+  equal($('objects').hidden, true);
+});
+
+test('one import unlocks every comparison reached and corrections and deletions keep them', async () => {
+  const { element: $, storage } = await sandbox([]);
+  const csv = 'Title,Exclusive Shelf,Number of Pages\nA,read,10000\nB,read,8333\nC,read,2900';
+  $('import-file').files = [{ text: async () => csv }];
+  await $('import-file').onchange();
+  $('save-import').onclick();
+  $('full').onclick();
+  equal($('object-name').textContent, 'Flamingo');
+  equal($('next-unlock').textContent, '? · 42.6 cm to next unlock');
+  for (const name of ['Baseball bat', 'Penguin', 'Sitting cat', 'Garden gnome', 'Rubber duck', 'Coffee mug', 'Flamingo']) {
+    $('previous-object').onclick();
+    equal($('object-name').textContent, name);
+  }
+  $('chart').children[2].onclick();
+  $('delete-book').onclick();
+  $('confirm-delete').onclick();
+  $('undo-delete').onclick();
+  $('edit').onclick();
+  $('pages').value = '1';
+  $('add-form').onsubmit({ preventDefault() {} });
+  const reload = (await sandbox([], undefined, storage)).element;
+  reload('full').onclick();
+  equal(reload('object-name').textContent, 'Baseball bat');
+  reload('next-object').onclick();
+  equal(reload('object-name').textContent, 'Flamingo');
+  reload('delete-book').onclick();
+  reload('confirm-delete').onclick();
+  equal(reload('object-name').textContent, 'Penguin');
+  reload('next-object').onclick();
+  equal(reload('object-name').textContent, 'Baseball bat');
+  reload('next-object').onclick();
+  equal(reload('object-name').textContent, 'Flamingo');
+  reload('undo-delete').onclick();
+});
+
+test('the tallest comparisons show their full heights and wrap to the mug', async () => {
+  const { element: $ } = await sandbox(Array.from({ length: 17 }, (_, i) => ({ title: String(i), pages: 10000 })));
+  $('full').onclick();
+  equal($('object-name').textContent, 'Italian cypress');
+  equal($('next-unlock').hidden, true);
+  $('next-object').onclick();
+  equal($('object-name').textContent, 'Coffee mug');
+  for (const [name, height] of [
+    ['Italian cypress', '1,000 cm'], ['Giraffe', '550 cm'], ['Street lamp', '400 cm'],
+    ['Longboard surfboard', '305 cm'], ['Ostrich', '250 cm'], ['Library ladder', '200 cm'],
+    ['Standing reader', '170 cm'], ['Flamingo', '120 cm'], ['Baseball bat', '85 cm']
+  ]) {
+    $('previous-object').onclick();
+    equal($('object-name').textContent, name);
+    equal($('object-height').textContent, height);
+  }
+});
+
+test('the first milestone includes the exact threshold and celebrates only once', async () => {
+  const { element: $, storage } = await sandbox([{ title: 'First', pages: 2499 }]);
+  $('full').onclick();
+  equal($('object-name').textContent, 'Coffee mug');
+  equal($('next-unlock').textContent, '? · <0.1 cm to next unlock');
+  quickAdd($, '1');
+  equal($('reward').hidden, false);
+  equal($('reward').textContent, 'Rubber duck unlocked');
+  $('full').onclick();
+  equal($('object-name').textContent, 'Rubber duck');
+  const reload = (await sandbox([], undefined, storage)).element;
+  reload('full').onclick();
+  equal(reload('reward').hidden, true);
+  reload('open-reset').onclick();
+  reload('confirm-reset').onclick();
+  quickAdd(reload, '1');
+  reload('full').onclick();
+  equal(reload('next-object').disabled, true);
 });
