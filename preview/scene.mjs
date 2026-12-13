@@ -1,6 +1,6 @@
-import { drawBook } from './book.mjs?v=5f39d52da1b3cb3a';
-import { createObjectRenderer } from './objects.mjs?v=5f39d52da1b3cb3a';
-import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=5f39d52da1b3cb3a';
+import { drawBook } from './book.mjs?v=97c10efe8911854e';
+import { createObjectRenderer } from './objects.mjs?v=97c10efe8911854e';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=97c10efe8911854e';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -152,6 +152,19 @@ export function dropPosition(layers, from, distance) {
   return to;
 }
 
+// Let the camera catch up before sliding a book into the gap. A book with
+// nothing above it can fall straight down instead.
+function arrive(layer, to, above, p) {
+  const approach = clamp((p - .14) / .36, 0, 1);
+  const rebound = Math.sin(Math.PI * clamp((p - .5) / .18, 0, 1));
+  const dx = above ? -125 * (1 - approach) ** 2 + 6 * rebound : 0;
+  layer.x = to.x + dx;
+  layer.y = above
+    ? above.y + above.h + (layer.x - above.x) * .12
+    : to.y - 135 * (1 - approach ** 2) - 10 * rebound;
+  layer.active = clamp((p - .1) / .18, .001, 1);
+}
+
 export function createScene(canvas, anchor, select, grip, commitMove, status) {
   const ctx = canvas.getContext('2d');
   const drawObject = createObjectRenderer(paint);
@@ -185,11 +198,12 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     ctx.restore();
     for (const layer of layers) {
       if (layer.y - 85 > height / scale / 2 || layer.y + layer.h + 44 < -height / scale / 2) continue;
-      const exposed = layer.i === books.length - 1;
-      if (layer.active < 1) drawBook(ctx, layer, false, exposed, scale);
+      const arriving = landing && layer.i === index;
+      const exposed = layer.i === books.length - 1 || (landing && layer.i === index - 1 && landing.p < .5);
+      if (!arriving && layer.active < 1) drawBook(ctx, layer, false, exposed, scale);
       if (layer.active > 0) {
         ctx.globalAlpha = layer.active;
-        drawBook(ctx, layer, true, exposed, scale);
+        drawBook(ctx, layer, true, exposed, scale, arriving ? landing.p : 0);
         ctx.globalAlpha = 1;
       }
     }
@@ -237,7 +251,10 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     frame = null;
     const dt = clamp(time - lastTime, 1, 50);
     lastTime = time;
-    const t = 1 - Math.exp(-dt / (drag ? 36 : 76));
+    // Finish the pan before contact, even across a long stack.
+    const remaining = landing && 280 - (time - landing.start);
+    const t = landing ? (remaining <= 0 ? 1 : 1 - (remaining / (remaining + dt)) ** 3)
+      : 1 - Math.exp(-dt / (drag ? 36 : 76));
     let moving = Math.abs(current.scale - target.scale) > .0001;
     const center = mix(current.shift * current.scale, target.shift * target.scale, t);
     current.scale = mix(current.scale, target.scale, t);
@@ -252,11 +269,9 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
       }
     });
     if (landing) {
-      const p = clamp((time - landing) / 600, 0, 1);
-      const top = current.layers.at(-1);
-      const lift = p < .7 ? 135 * (1 - (p / .7) ** 3) : 6 * Math.sin((p - .7) * Math.PI / .3);
-      top.y = target.layers.at(-1).y - lift;
-      if (p === 1) landing = 0;
+      landing.p = clamp((time - landing.start) / 900, 0, 1);
+      arrive(current.layers[index], target.layers[index], current.layers[index + 1], landing.p);
+      if (landing.p === 1) landing = null;
     }
     paint();
     if (moving || landing) frame = requestAnimationFrame(tick);
@@ -266,7 +281,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     object = comparison;
     if (drag?.held) stopMove();
     const changed = next !== books;
-    if (changed || selected !== index) landing = 0;
+    if (changed || selected !== index || full !== overview || reduced.matches) landing = null;
     books = next;
     index = selected;
     full = overview;
@@ -291,11 +306,16 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
     targetY = label.top + label.height / 2 - canvas.getBoundingClientRect().top - height / 2;
     target = layout(books, index, full, width, height, index, object, mobile.matches);
     if (adding && current?.layers.length === books.length - 1 && !reduced.matches) {
-      current.layers.push({ ...target.layers.at(-1), active: 0 });
+      current.layers.splice(index, 0, { ...target.layers[index], active: 0 });
+      // Keep the books above the insertion paired with their own titles.
+      for (let i = index + 1; i < books.length; i++) {
+        const { w, d } = target.layers[i];
+        Object.assign(current.layers[i], { i, w, d });
+      }
     } else if (changed || !current || reduced.matches) {
       current = structuredClone(target);
     }
-    if (adding && !reduced.matches) landing = performance.now();
+    if (adding && !reduced.matches) landing = { start: performance.now(), p: 0 };
     if (reduced.matches || (changed && !landing)) return paint();
     schedule();
   }
@@ -371,7 +391,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
   function startMove() {
     suppressClick = true;
     const original = structuredClone(current);
-    landing = 0;
+    landing = null;
     Object.assign(drag, { held: true, from: index, to: index, original, dy: 0, offset: 0 });
     status.hidden = false;
     navigator.vibrate?.(12);

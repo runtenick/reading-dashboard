@@ -13,20 +13,20 @@ export function stackHeightMm(books) {
 
 // Artwork width as a percentage of the object's height.
 export const milestones = [
-  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=5f39d52da1b3cb3a' },
-  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=5f39d52da1b3cb3a' }
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=97c10efe8911854e' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=97c10efe8911854e' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=97c10efe8911854e' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=97c10efe8911854e' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=97c10efe8911854e' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=97c10efe8911854e' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=97c10efe8911854e' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=97c10efe8911854e' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=97c10efe8911854e' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=97c10efe8911854e' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=97c10efe8911854e' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=97c10efe8911854e' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=97c10efe8911854e' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=97c10efe8911854e' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
@@ -220,7 +220,10 @@ function manualBook(books, input) {
 }
 
 export function appendBook(books, input) {
-  return orderStack([...books, manualBook(books, input)], books);
+  const book = manualBook(books, input);
+  // Treat the top as the initial placement so a reload keeps it above dated books.
+  if (canMove(book) && books.some(orderDate)) book.manual = true;
+  return orderStack([...books, book], books);
 }
 
 export function readStack(storage, fallback = []) {

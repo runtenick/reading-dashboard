@@ -1,10 +1,10 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=5f39d52da1b3cb3a';
-import { previewGoodreads } from './goodreads.mjs?v=5f39d52da1b3cb3a';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=5f39d52da1b3cb3a';
-import { createScene } from './scene.mjs?v=5f39d52da1b3cb3a';
+} from './stack.mjs?v=97c10efe8911854e';
+import { previewGoodreads } from './goodreads.mjs?v=97c10efe8911854e';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=97c10efe8911854e';
+import { createScene } from './scene.mjs?v=97c10efe8911854e';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -135,6 +135,7 @@ function render(action, selected = -1) {
   const cm = stackHeightMm(books) / 10;
   $('height').textContent = format(cm);
   updateObjects(cm, action);
+  $('reward').classList.toggle('above', adding && selected < (books.length - 1) / 2);
   $('height').parentElement.classList.toggle('compact', $('height').textContent.length > 6);
   $('estimate').hidden = !stats.estimates;
   $('estimate').textContent = 'Includes ' + stats.estimates + (stats.estimates === 1 ? ' estimate' : ' estimates') + ' at 300 pages';
@@ -155,7 +156,7 @@ function render(action, selected = -1) {
   }));
   // Leave several recent spines above the focus on first load.
   const initial = Math.max(Math.floor(books.length / 2), books.length - 5);
-  select(selected >= 0 ? selected : initial, keepView && full, adding && selected === books.length - 1);
+  select(selected >= 0 ? selected : initial, keepView && full, adding);
 }
 
 function select(next, overview = false, adding = false) {
