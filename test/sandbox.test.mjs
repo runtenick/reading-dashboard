@@ -11,7 +11,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
-      value: id === 'mock-pages' ? '300' : 'reveal', hidden: true,
+      value: 'reveal', hidden: true,
       children: [], append(...items) { this.children.push(...items); },
       replaceChildren(...items) { this.children = items; },
       parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
@@ -38,11 +38,10 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
 
 test('one stack combines quick additions, scenarios and reset with saved storage', async () => {
   const { element: $, books } = await sandbox();
-  $('quick-add').onclick();
+  quickAdd($, '300');
   equal(books().length, 2);
   equal(books().at(-1).pages, 300);
-  $('mock-pages').value = '1000';
-  $('quick-add').onclick();
+  quickAdd($, '1000');
   equal(books().at(-1).pages, 1000);
   const before = books();
   $('sample-preset').value = 'hundred';
@@ -54,13 +53,12 @@ test('one stack combines quick additions, scenarios and reset with saved storage
   $('confirm-reset').onclick();
   equal(books().length, 100);
   equal(books()[0].pages, 300);
-  $('quick-add').onclick();
+  quickAdd($, '1000');
   equal(books().length, 101);
   equal(books().at(-1).pages, 1000);
-  $('mock-pages').value = '0';
-  $('quick-add').onclick();
+  quickAdd($, '0');
   equal(books().length, 101);
-  equal($('settings').open, true);
+  equal($('quick-dialog').open, true);
   equal($('mock-error').hidden, false);
   $('open-reset').onclick();
   $('confirm-reset').onclick();
@@ -115,6 +113,7 @@ test('adding or clearing either date updates history without moving the book', a
   equal($('open-history').hidden, true);
   $('open-add').onclick();
   $('title').value = 'New';
+  $('pages').value = '91';
   $('end-date').value = '2024-02-29';
   save();
   equal(books()[1].endDate, '2024-02-29');
@@ -137,7 +136,7 @@ test('adding or clearing either date updates history without moving the book', a
   $('start-date').value = $('end-date').value = '';
   save();
   equal($('open-history').hidden, true);
-  deepEqual(books()[1], { title: 'New', pages: null });
+  deepEqual(books()[1], { title: 'New', pages: 91 });
 });
 
 test('the dated scenario shows monthly totals, cross-year books and one-sided dates', async () => {
@@ -175,6 +174,7 @@ test('old stacks, additions and edits follow finish dates and keep the changed b
   deepEqual(titles(), ['Unknown', 'Early', 'Newest']);
   $('open-add').onclick();
   $('title').value = 'Middle';
+  $('pages').value = '36';
   $('end-date').value = '2024-01-01';
   save();
   deepEqual(titles(), ['Unknown', 'Early', 'Middle', 'Newest']);
@@ -254,8 +254,13 @@ test('choosing an edition fills an editable draft and leaves the saved stack alo
   $('editions').children[1].onclick();
   equal($('pages').value, '');
   $('add-form').onsubmit({ preventDefault() {} });
-  equal(books()[1].pages, null);
-  equal($('length').textContent, '≈ 300');
+  equal(books().length, 2);
+  equal($('page-error').textContent, 'Enter a page count to save this book.');
+  $('pages').value = '178';
+  $('pages').oninput();
+  equal($('page-error').hidden, true);
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('length').textContent, '178');
 });
 
 test('no match, a failed search and a late response leave manual entry available', async () => {
@@ -267,6 +272,7 @@ test('no match, a failed search and a late response leave manual entry available
   });
   $('open-add').onclick();
   $('title').value = 'My draft';
+  $('pages').value = '13';
   $('open-lookup').onclick();
   const search = query => {
     $('lookup-query').value = query;
@@ -283,7 +289,7 @@ test('no match, a failed search and a late response leave manual entry available
   $('manual').onclick();
   equal($('lookup').open, false);
   $('add-form').onsubmit({ preventDefault() {} });
-  deepEqual(books(), [{ title: 'My draft', pages: null }]);
+  deepEqual(books(), [{ title: 'My draft', pages: 13 }]);
 });
 
 test('confirming deletion updates the dashboard and Undo restores the selected copy', async () => {
@@ -315,7 +321,7 @@ test('deleting the last book shows an empty stack and Quick Add retires Undo', a
   $('confirm-delete').onclick();
   deepEqual(books(), []);
   equal($('empty').hidden, false);
-  $('quick-add').onclick();
+  quickAdd($, '300');
   equal($('deleted').hidden, true);
   equal(books().length, 1);
 });
@@ -330,4 +336,50 @@ test('a change in another tab blocks deletion without hiding the selected book',
   equal($('book-title').textContent, 'Existing book');
   equal($('storage-warning').hidden, false);
   equal($('deleted').hidden, true);
+});
+
+function quickAdd($, pages) {
+  $('quick-add').onclick();
+  equal($('mock-pages').value, '');
+  equal($('mock-error').hidden, true);
+  $('mock-pages').value = pages;
+  $('mock-pages').oninput();
+  $('quick-form').onsubmit({ preventDefault() {} });
+}
+
+test('invalid page counts block saving until a legacy estimate is corrected', async () => {
+  const { element: $, books } = await sandbox([{ title: 'Legacy', pages: null }]);
+  $('edit').onclick();
+  for (const value of ['', '0', '-1', '1.2', 'abc', '10001']) {
+    $('pages').value = value;
+    $('pages').oninput();
+    $('add-form').onsubmit({ preventDefault() {} });
+    equal($('page-error').hidden, false);
+    equal(books()[0].pages, null);
+  }
+  $('pages').value = '120';
+  $('pages').oninput();
+  equal($('page-error').hidden, true);
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal(books()[0].pages, 120);
+  equal($('total-pages').textContent, '120');
+  equal($('estimate').hidden, true);
+});
+
+test('Goodreads lets the reader correct one count and skip another before saving', async () => {
+  const { element: $, books } = await sandbox([]);
+  const csv = 'Title,Exclusive Shelf,Number of Pages\nA,read,100\nB,read,\nC,read,0';
+  $('import-file').files = [{ text: async () => csv }];
+  await $('import-file').onchange();
+  const input = $('import-preview').children[0].children[1].children[2];
+  input.value = '1.2';
+  input.oninput();
+  equal($('save-import').disabled, true);
+  input.value = '52';
+  input.oninput();
+  equal($('save-import').disabled, false);
+  $('save-import').onclick();
+  deepEqual(books(), [{ title: 'A', pages: 100 }, { title: 'B', pages: 52 }]);
+  await $('import-file').onchange();
+  equal($('save-import').disabled, true);
 });

@@ -1,4 +1,4 @@
-import { appendBook, byFinish } from './stack.mjs';
+import { bookDraft, byFinish, pageCount } from './stack.mjs';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {
@@ -74,7 +74,7 @@ function parseRows(text) {
     } else {
       try {
         const isbn = isbnField(get('ISBN13')) || isbnField(get('ISBN'));
-        const [book] = appendBook([], {
+        const book = bookDraft({
           ...splitSeries(title), ...metadata(get),
           pages: get('Number of Pages'), isbn: isbn || undefined,
           endDate: get('Date Read').replaceAll('/', '-')
@@ -145,7 +145,7 @@ function matchBook(book, books, { titles, editions, ids }) {
   return { status: 'update', index, fields };
 }
 
-export function previewGoodreads(stack, text, selected) {
+export function previewGoodreads(stack, text, selected, corrections = new Map()) {
   const rows = parseRows(text);
   const lookup = {
     titles: indexBooks(stack, book => titleKey(splitSeries(book.goodreadsTitle ?? book.title))),
@@ -175,7 +175,17 @@ export function previewGoodreads(stack, text, selected) {
     }
   }
   const books = stack.slice();
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
+    if (row.status === 'new' && !row.book.pages) {
+      const pages = pageCount(corrections.get(i));
+      if (!pages) {
+        row.status = 'pages';
+        row.rowIndex = i;
+        row.reason = 'Missing or invalid pages';
+        continue;
+      }
+      row.book.pages = pages;
+    }
     if (row.status === 'new') books.push(row.book);
     if (row.status === 'update') books[row.index] = { ...stack[row.index], ...row.fields };
   }

@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import { deepEqual, equal, rejects } from 'node:assert/strict';
 import { findEditions } from '../web/catalog.mjs';
 
-test('title and author return edition-specific pages in search order without sending other data', async t => {
+test('title and author return edition-specific pages with counted editions first without sending other data', async t => {
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push([url.origin, url.pathname, Object.fromEntries(url.searchParams), options.credentials, options.referrerPolicy]);
     if (url.pathname === '/search/editions.json') return Response.json({ docs: [
-      { key: '/books/OL1M', number_of_pages_median: 320 }, { key: '/books/OL2M' }, { key: '/works/OL3W' }
+      { key: '/books/OL2M', number_of_pages_median: 320 }, { key: '/books/OL1M' }, { key: '/works/OL3W' }
     ] });
     return Response.json({
       OL2M: { title: 'Moon', publishers: [{ name: 'South' }], publish_date: '2021', number_of_pages: 0 },
@@ -22,7 +22,7 @@ test('title and author return edition-specific pages in search order without sen
     ['https://openlibrary.org', '/search/editions.json',
       { q: 'title:"Moon & Sun" AND author_name:"A. Vale"', fields: 'key', limit: '10' }, 'omit', 'no-referrer'],
     ['https://openlibrary.org', '/api/books',
-      { bibkeys: 'OL1M,OL2M', format: 'json', jscmd: 'data' }, 'omit', 'no-referrer']
+      { bibkeys: 'OL2M,OL1M', format: 'json', jscmd: 'data' }, 'omit', 'no-referrer']
   ]);
   deepEqual(result, [
     { title: 'Moon', author: 'A. Vale, B. Hill', isbn: '9781234567897', pages: 228, edition: 'North, 2019' },

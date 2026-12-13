@@ -8,8 +8,8 @@ test('five 300-page books stack to the height of the 90 mm mug', () => {
   equal(stackHeightMm(books), 90);
 });
 
-test('a blank page count is marked as an estimate and a long book adds more height', () => {
-  const first = appendBook([], { title: '  Paper Moons  ', pages: '' });
+test('a legacy blank page count keeps its estimate and a long book adds more height', () => {
+  const first = readStack({ getItem: () => '[{"title":"Paper Moons","pages":null}]' });
   deepEqual(first, [{ title: 'Paper Moons', pages: null }]);
   equal(stackHeightMm(first), 18);
   const stack = appendBook(first, { title: 'Quiet Orbit', pages: '700' });
@@ -19,7 +19,7 @@ test('a blank page count is marked as an estimate and a long book adds more heig
 
 test('empty titles and invalid page counts cannot add a book', () => {
   throws(() => appendBook([], { title: '  ', pages: '' }), RangeError);
-  for (const pages of ['0', '1.2', '-20', '10001', 'many']) {
+  for (const pages of [undefined, null, '', ' ', '0', '1.2', '-20', '10001', 'many']) {
     throws(() => appendBook([], { title: 'Test', pages }), RangeError);
   }
 });
@@ -28,7 +28,7 @@ test('a fresh browser stack is empty and reads saved books in order', () => {
   const map = new Map();
   const storage = { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value) };
   deepEqual(readStack(storage), []);
-  const stack = appendBook(appendBook([], { title: 'First', pages: '' }), { title: 'Second', pages: '80' });
+  const stack = appendBook(appendBook([], { title: 'First', pages: '24' }), { title: 'Second', pages: '80' });
   saveStack(storage, stack);
   deepEqual(readStack(storage), stack);
 });
@@ -41,7 +41,7 @@ test('unreadable saved data is reported rather than silently replaced', () => {
 test('adding a book leaves unreadable data untouched even if it changed after load', () => {
   let saved = '[]';
   const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
-  const next = appendBook(readStack(storage), { title: 'River Glass' });
+  const next = appendBook(readStack(storage), { title: 'River Glass', pages: 12 });
   for (const invalid of ['broken', '[{"title":"Test","pages":{}}]', '[{"title":"Test"}]']) {
     saved = invalid;
     throws(() => saveStack(storage, next));
@@ -69,8 +69,8 @@ test('reset clears only the saved stack and the next book starts a fresh pile', 
   resetStack(storage, books);
   deepEqual(readStack(storage), []);
   equal(data.get('theme'), 'dark');
-  saveStack(storage, appendBook(readStack(storage), { title: 'Sun' }));
-  deepEqual(readStack(storage), [{ title: 'Sun', pages: null }]);
+  saveStack(storage, appendBook(readStack(storage), { title: 'Sun', pages: 14 }));
+  deepEqual(readStack(storage), [{ title: 'Sun', pages: 14 }]);
 });
 
 test('reset protects unreadable books and changes made in another tab', () => {
