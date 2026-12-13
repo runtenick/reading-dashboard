@@ -1,10 +1,11 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=97c10efe8911854e';
-import { previewGoodreads } from './goodreads.mjs?v=97c10efe8911854e';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=97c10efe8911854e';
-import { createScene } from './scene.mjs?v=97c10efe8911854e';
+} from './stack.mjs?v=0d1870a9a758e316';
+import { previewGoodreads } from './goodreads.mjs?v=0d1870a9a758e316';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=0d1870a9a758e316';
+import { setupReading } from './reading.mjs?v=0d1870a9a758e316';
+import { createScene } from './scene.mjs?v=0d1870a9a758e316';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -297,7 +298,7 @@ $('open-reset').onclick = () => {
   $('reset-heading').textContent = 'Reset stack?';
   $('confirm-reset').textContent = 'Reset stack';
   $('reset-note').textContent = canSave
-    ? 'This removes all books and unlocked comparisons from this browser. You cannot undo it.'
+    ? 'This removes finished books and unlocked comparisons. Books in Currently reading stay saved. You cannot undo this.'
     : 'This clears the books added on this page. Your unreadable saved stack will stay untouched.';
   $('reset-dialog').showModal();
 };
@@ -326,9 +327,9 @@ $('confirm-reset').onclick = () => {
   $('open-add').focus();
 };
 
-$('first').onclick = $('open-add').onclick = () => editor(false);
+$('first').onclick = $('open-add').onclick = () => editor();
 $('samples').onclick = $('menu').onclick;
-$('edit').onclick = () => editor(true);
+$('edit').onclick = () => editor({ book: books[index] });
 
 function commitMove(from, to) {
   return update(moveBook(books, from, to), 'move', to);
@@ -366,6 +367,7 @@ $('move-form').onsubmit = event => {
 
 $('delete-book').onclick = () => {
   const book = books[index];
+  $('confirm-delete').onclick = deleteSelected;
   $('delete-note').textContent = 'Remove "' + book.title + '" from your stack?'
     + (sample ? ' This saves the remaining sample books in this browser.' : '');
   $('delete-dialog').showModal();
@@ -378,7 +380,7 @@ function dismissUndo() {
   $('undo-delete').onclick = null;
 }
 
-$('confirm-delete').onclick = () => {
+function deleteSelected() {
   $('delete-dialog').close();
   const original = books;
   const position = index;
@@ -390,10 +392,10 @@ $('confirm-delete').onclick = () => {
   };
   undoTimer = setTimeout(dismissUndo, 6000);
   (books.length ? art : $('first')).focus();
-};
+}
 $('series-tag').onclick = () => {
   if (books[index].series) find(books[index].series);
-  else editor(true, 'series');
+  else editor({ book: books[index], section: 'series' });
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -412,7 +414,7 @@ function durationLabel(book) {
   return days ? format(days) + (days === 1 ? ' day' : ' days') : '';
 }
 
-$('reading-dates').onclick = () => editor(true, books[index].startDate ? 'end-date' : 'start-date');
+$('reading-dates').onclick = () => editor({ book: books[index], section: books[index].startDate ? 'end-date' : 'start-date' });
 for (const field of ['start', 'end']) {
   const input = $(field + '-date');
   const clear = $(field + '-clear');
@@ -432,8 +434,8 @@ for (const field of ['start', 'end']) {
   };
 }
 
-function setupSeries(book) {
-  const tags = seriesIndex(books);
+function setupSeries(book, library) {
+  const tags = seriesIndex(library);
   const field = $('series'), list = $('suggestions'), number = $('volume');
   field.value = book?.series ?? '';
   number.value = book?.volume ?? '';
@@ -492,22 +494,34 @@ function setupSeries(book) {
   };
 }
 
-function editor(edit, section) {
-  const book = edit ? books[index] : null;
+setupReading(editor);
+
+function editor({ book, section, reading } = {}) {
+  const edit = Boolean(book);
   $('add-form').reset();
   $('form-error').hidden = true;
-  $('add-heading').textContent = edit ? 'Edit book' : 'Add a book';
-  $('save').textContent = edit ? 'Save changes' : 'Add to stack';
-  $('add-import').hidden = edit;
+  $('add-heading').textContent = edit ? 'Edit book' : reading ? 'Start a book' : 'Add a book';
+  $('save').textContent = edit ? 'Save changes' : reading ? 'Start reading' : 'Add to stack';
+  const extras = $('reading-extras');
+  extras.hidden = $('initial-field').hidden = !reading;
+  function showExtras(show) {
+    extras.setAttribute('aria-expanded', String(show));
+    for (const id of ['isbn-field', 'series-picker', 'volume-label', 'volume', 'dates']) $(id).hidden = !show;
+  }
+  showExtras(!reading || edit);
+  extras.onclick = () => showExtras($('isbn-field').hidden);
+  $('initial-page').value = book?.currentPage ?? 0;
+  $('finish-field').hidden = Boolean(reading);
+  $('add-import').hidden = edit || Boolean(reading);
   $('open-lookup').hidden = edit;
   $('lookup-form').reset();
   $('author').value = book?.author ?? '';
   $('isbn').value = book?.isbn ?? '';
-  $('include').hidden = !sample || edit;
+  $('include').hidden = !sample || edit || Boolean(reading);
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
   bookPages.reset();
-  setupSeries(book);
+  setupSeries(book, reading ? [...books, ...reading.books] : books);
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
   $('start-date').oninput();
@@ -526,6 +540,11 @@ function editor(edit, section) {
     const base = sample && !$('keep').checked ? [] : books;
     let next;
     try {
+      if (reading) {
+        reading.save({ ...input, currentPage: $('initial-page').value });
+        dialog.close();
+        return;
+      }
       next = edit ? editBook(books, index, input) : appendBook(base, input);
     } catch (error) {
       $('form-error').textContent = error.message;

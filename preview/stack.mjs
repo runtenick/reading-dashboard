@@ -13,20 +13,20 @@ export function stackHeightMm(books) {
 
 // Artwork width as a percentage of the object's height.
 export const milestones = [
-  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=97c10efe8911854e' },
-  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=97c10efe8911854e' },
-  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=97c10efe8911854e' },
-  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=97c10efe8911854e' },
-  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=97c10efe8911854e' },
-  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=97c10efe8911854e' },
-  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=97c10efe8911854e' },
-  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=97c10efe8911854e' },
-  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=97c10efe8911854e' },
-  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=97c10efe8911854e' },
-  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=97c10efe8911854e' },
-  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=97c10efe8911854e' },
-  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=97c10efe8911854e' },
-  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=97c10efe8911854e' }
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=0d1870a9a758e316' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=0d1870a9a758e316' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=0d1870a9a758e316' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=0d1870a9a758e316' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=0d1870a9a758e316' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=0d1870a9a758e316' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=0d1870a9a758e316' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=0d1870a9a758e316' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=0d1870a9a758e316' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=0d1870a9a758e316' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=0d1870a9a758e316' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=0d1870a9a758e316' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=0d1870a9a758e316' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=0d1870a9a758e316' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
@@ -226,9 +226,9 @@ export function appendBook(books, input) {
   return orderStack([...books, book], books);
 }
 
-export function readStack(storage, fallback = []) {
-  const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return fallback;
+function readBooks(storage, key) {
+  const saved = storage.getItem(key);
+  if (saved === null) return null;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
@@ -246,7 +246,47 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return orderStack(books);
+  return books;
+}
+
+export function readStack(storage, fallback = []) {
+  const books = readBooks(storage, STORAGE_KEY);
+  return books ? orderStack(books) : fallback;
+}
+
+// A bookmark, even on the last page, never adds a spine or earns a milestone.
+const READING_KEY = STORAGE_KEY + '.reading';
+
+export function currentPage(value, pages) {
+  const raw = String(value ?? '').trim();
+  return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
+}
+
+export function bookInProgress(books, input) {
+  const book = manualBook(books, input);
+  const page = currentPage(input.currentPage, book.pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + book.pages + '.');
+  return { ...book, currentPage: page };
+}
+
+function checkBookmarks(books) {
+  for (const { pages, currentPage: page, endDate } of books) {
+    if (endDate || !pages || pageCount(pages) !== pages || !Number.isInteger(page) || page < 0 || page > pages) {
+      throw new TypeError('Invalid saved bookmark.');
+    }
+  }
+}
+
+export function readBookmarks(storage) {
+  const books = readBooks(storage, READING_KEY) ?? [];
+  checkBookmarks(books);
+  return books;
+}
+
+export function saveBookmarks(storage, books, expected) {
+  checkBookmarks(books);
+  checkUnchanged(readBookmarks(storage), expected);
+  storage.setItem(READING_KEY, JSON.stringify(books));
 }
 
 export function saveStack(storage, books, expected) {
