@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f6f9ff">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./inter.woff2?v=79b065fbd5bc617b" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=79b065fbd5bc617b">
-  <script type="module" src="./main.mjs?v=79b065fbd5bc617b"></script>
+  <link rel="preload" href="./inter.woff2?v=50f2dc56bd7c7ba8" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=50f2dc56bd7c7ba8">
+  <script type="module" src="./main.mjs?v=50f2dc56bd7c7ba8"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -65,6 +65,7 @@
     </section>
     <div id="stage">
       <canvas id="art" role="slider" aria-label="Selected book in reading order" tabindex="0" aria-orientation="vertical"></canvas>
+      <div id="moving" role="status" hidden></div>
       <div id="deleted" hidden>
         <span role="status">Book deleted</span>
         <button id="undo-delete">Undo</button>
@@ -93,6 +94,7 @@
           <svg><use href="#calendar"/></svg><span id="date-label"></span><span id="duration"></span>
         </button>
       </div>
+      <button class="plain" id="move-book">Move in stack</button>
       <dl>
         <div><dt>Pages</dt><dd id="length"></dd></div>
         <div><dt>Thickness</dt><dd><span id="thickness"></span> mm</dd></div>
@@ -161,6 +163,19 @@
       <button autofocus>Cancel</button>
       <button id="action-edit" type="button">Edit book</button>
       <button id="action-delete" type="button" class="danger">Delete book</button>
+    </form>
+  </dialog>
+  <dialog id="move-dialog" aria-labelledby="move-heading">
+    <h2 id="move-heading">Move in stack</h2>
+    <p id="move-title"></p>
+    <form id="move-form">
+      <label for="destination" id="destination-label"></label>
+      <input id="destination" type="number" min="1" required inputmode="numeric" autofocus aria-describedby="neighbors">
+      <p id="neighbors" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" id="cancel-move">Cancel</button>
+        <button class="primary" id="save-move">Move book</button>
+      </div>
     </form>
   </dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-note">

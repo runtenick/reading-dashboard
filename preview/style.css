@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=79b065fbd5bc617b') format('woff2');
+  src: url('./inter.woff2?v=50f2dc56bd7c7ba8') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=79b065fbd5bc617b') format('woff2');
+  src: url('./plex.woff2?v=50f2dc56bd7c7ba8') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -515,3 +515,15 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
   white-space: normal; overflow-wrap: anywhere; text-align: left; color: var(--blue);
 }
 #suggested { color: var(--blue) }
+
+#move-book { font-size: 13px; padding: 0; color: var(--blue); height: 32px }
+#move-dialog p { overflow-wrap: anywhere }
+#neighbors { font-size: 14px; min-height: 44px }
+#moving {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  background: #122240; color: white; font-size: 13px; padding: 9px 14px; border-radius: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  #move-book { position: absolute; left: 104px; top: 0; height: 36px; font-size: 12px }
+}
