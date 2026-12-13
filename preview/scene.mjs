@@ -1,6 +1,6 @@
-import { drawBook } from './book.mjs?v=10df9ff5f4700831';
-import { drawObject } from './objects.mjs?v=10df9ff5f4700831';
-import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=10df9ff5f4700831';
+import { drawBook } from './book.mjs?v=062c8406fe638b05';
+import { createObjectRenderer } from './objects.mjs?v=062c8406fe638b05';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=062c8406fe638b05';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -28,13 +28,17 @@ export function layout(books, index, full, width, height, cursor = index, object
     const h = object.cm * units;
     const w = h * object.width / 100;
     const extent = Math.max(cm * units + 125, h * (1 + (object.aboveRim ?? 0) / 100));
-    scale = Math.min(1.4, (width - 110) / (570 + w), height / (extent + 60));
-    // Keep the illustration on the side opposite the selection leader.
-    shift = (mobile ? -1 : 1) * (w / 2 + 20 / scale);
-    figure = {
-      x: (mobile ? 1 : -1) * (285 + 32 / scale),
-      h, floor: extent / 2
-    };
+    // The ruler starts at -285 and the grip starts at +235. Reserve its
+    // touch target in screen pixels, between the subjects on phones.
+    const stackWidth = 285 + 235;
+    const gap = mobile ? 60 : 38;
+    const left = mobile ? 28 : 18;
+    const right = mobile ? 20 : 62;
+    scale = Math.min(1.4, (width - left - gap - right) / (stackWidth + w), height * .9 / extent);
+    const start = (left - right - gap) / (2 * scale) - (stackWidth + w) / 2;
+    shift = start + 285 + (mobile ? 0 : w + gap / scale);
+    const x = start + w / 2 + (mobile ? stackWidth + gap / scale : 0);
+    figure = { x, h, floor: extent / 2 };
   }
   let bottom = 0;
   const layers = books.map(({ title }, i) => {
@@ -150,6 +154,7 @@ export function dropPosition(layers, from, distance) {
 
 export function createScene(canvas, anchor, select, grip, commitMove, status) {
   const ctx = canvas.getContext('2d');
+  const drawObject = createObjectRenderer(paint);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 820px)');
   let books = [], index = -1, full = false, current, target;
@@ -195,7 +200,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status) {
       const distance = Math.abs(shift * scale - target.shift * target.scale);
       ctx.globalAlpha = clamp(1 - distance / 48, 0, 1);
       ctx.scale(target.scale, target.scale);
-      drawObject(ctx, object, target.figure, target.scale);
+      drawObject(ctx, object, target.figure, mobile.matches);
       ctx.restore();
     }
     const topVisible = (layers.at(-1).y - layers.at(-1).d * .6) * scale > -height / 2;

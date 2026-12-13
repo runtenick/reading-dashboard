@@ -1,10 +1,10 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=10df9ff5f4700831';
-import { previewGoodreads } from './goodreads.mjs?v=10df9ff5f4700831';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=10df9ff5f4700831';
-import { createScene } from './scene.mjs?v=10df9ff5f4700831';
+} from './stack.mjs?v=062c8406fe638b05';
+import { previewGoodreads } from './goodreads.mjs?v=062c8406fe638b05';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=062c8406fe638b05';
+import { createScene } from './scene.mjs?v=062c8406fe638b05';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
