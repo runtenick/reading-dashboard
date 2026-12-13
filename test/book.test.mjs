@@ -59,3 +59,22 @@ test('Full stack fits earned objects on the same baseline and scale, even after 
     }
   }
 });
+
+test('comparisons leave space for the ruler and the move handle on either side of the books', () => {
+  const books = sampleStack('reading-list');
+  for (const [width, height, mobile] of [[320, 208, true], [390, 380, true], [760, 650, false]]) {
+    for (const object of milestones) {
+      const { figure, scale, shift } = layout(books, 17, true, width, height, 17, object, mobile);
+      const halfWidth = figure.h * object.width / 200;
+      const ruler = (shift - 285) * scale;
+      const handle = (shift + 235) * scale + 24 + 22;
+      if (mobile) {
+        ok((figure.x - halfWidth) * scale >= handle + 12, object.name);
+        ok(ruler >= -width / 2 + 24, object.name);
+      } else {
+        ok((figure.x + halfWidth) * scale <= ruler - 32, object.name);
+        ok(handle <= width / 2 - 12, object.name);
+      }
+    }
+  }
+});
