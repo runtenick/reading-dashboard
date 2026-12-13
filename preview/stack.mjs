@@ -11,6 +11,32 @@ export function stackHeightMm(books) {
   return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
 }
 
+export const milestones = [
+  { name: 'Coffee mug', cm: 10, width: 124 },
+  { name: 'Rubber duck', cm: 15, width: 130 },
+  { name: 'Garden gnome', cm: 25, width: 58 },
+  { name: 'Sitting cat', cm: 40, width: 80 },
+  { name: 'Penguin', cm: 60, width: 64 },
+  { name: 'Shopping cart', cm: 85, width: 136 },
+  { name: 'Flamingo', cm: 120, width: 55 },
+  { name: 'Standing reader', cm: 170, width: 40 },
+  { name: 'Bookshelf', cm: 200, width: 62 },
+  { name: 'Giant teddy bear', cm: 250, width: 85 },
+  { name: 'Basketball hoop', cm: 305, width: 70, aboveRim: 36 },
+  { name: 'Double-decker bus', cm: 400, width: 212 },
+  { name: 'Giraffe', cm: 550, width: 58 },
+  { name: 'Small tree', cm: 1000, width: 88 }
+];
+
+// Each reward includes all shorter objects. Keep just the tallest earned height.
+const REWARD_KEY = STORAGE_KEY + '.milestone';
+export function recordMilestone(storage, current) {
+  const best = Number(storage.getItem(REWARD_KEY));
+  const earned = milestones.findIndex(object => object.cm === best);
+  if (current > Math.max(0, earned)) storage.setItem(REWARD_KEY, String(milestones[current].cm));
+  return Math.max(current, earned);
+}
+
 export function stackStats(books) {
   let pages = 0, estimates = 0, min = Infinity, max = 0;
   for (const book of books) {
@@ -231,6 +257,7 @@ export function resetStack(storage, expected) {
   checkUnchanged(saved, expected);
   // An explicitly empty stack stays empty on the next visit.
   storage.setItem(STORAGE_KEY, '[]');
+  storage.removeItem(REWARD_KEY);
 }
 
 function checkUnchanged(saved, expected) {

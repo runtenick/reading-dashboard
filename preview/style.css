@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=59b9f319a6e62527') format('woff2');
+  src: url('./inter.woff2?v=10df9ff5f4700831') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=59b9f319a6e62527') format('woff2');
+  src: url('./plex.woff2?v=10df9ff5f4700831') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -532,4 +532,30 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
 }
 @media (max-width: 820px) {
   #move-book { position: absolute; left: 104px; top: 0; height: 36px; font-size: 12px }
+}
+
+#objects, #object-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#objects { height: 62px; font-size: 13px }
+#objects:not([hidden]) + #art { height: calc(100% - 62px) }
+#objects button { color: var(--blue); flex: none }
+#previous-object svg { transform: rotate(90deg) }
+#next-object svg { transform: rotate(-90deg) }
+#toggle-object { padding: 0 9px }
+#object-height, #next-unlock { font: 12px/1.45 var(--mono); color: var(--muted) }
+#next-unlock { margin-top: 2px }
+#reward {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  color: white; background: var(--blue); font-weight: 550; white-space: nowrap;
+  padding: 10px 16px; border-radius: 20px; pointer-events: none;
+}
+@media (max-width: 420px) {
+  #objects { font-size: 12px }
+  #object-height, #next-unlock { font-size: 11px }
+  #objects button { width: 36px }
+  #objects:has(#object-picker[hidden]) button { width: auto }
 }
