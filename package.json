@@ -4,6 +4,6 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "check": "node --check web/catalog.mjs && node --check web/goodreads.mjs && node --check web/main.mjs && node --check web/scene.mjs && node --check web/book.mjs && node --check web/stack.mjs && npm run build && node --test"
+    "check": "node --check web/catalog.mjs && node --check web/goodreads.mjs && node --check web/main.mjs && node --check web/scene.mjs && node --check web/objects.mjs && node --check web/book.mjs && node --check web/stack.mjs && npm run build && node --test"
   }
 }

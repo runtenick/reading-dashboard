@@ -8,6 +8,8 @@ The **selected book** is the one with the blue spine. The line connects it to it
 
 **Full stack** fits every book on screen and keeps the selected book highlighted.
 
+A **milestone** is the stack height that unlocks an object in Full stack. The books and the object share a baseline and a height scale. The basketball hoop measures 305 cm to the rim.
+
 **Share of pages** is the selected book's page count divided by the total for the whole stack, including estimates.
 
 **Average length** is the total page count divided by the number of books, including estimates. The dashboard rounds the difference between the selected book and the average to the nearest page.

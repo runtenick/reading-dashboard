@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
 import { deleteBook, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
 
-test('five 300-page books stack to the height of the 90 mm mug', () => {
+test('five 300-page books stack to 90 mm', () => {
   let books = [];
   for (let i = 1; i <= 5; i++) books = appendBook(books, { title: 'Book ' + i, pages: '300' });
   equal(stackHeightMm(books), 90);
