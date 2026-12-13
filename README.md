@@ -14,9 +14,11 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
 
-Drag across the spine or type your progress. Choose "Save" to fill the spine up to your new bookmark. To switch books, tap a spine under "Also reading". Each book keeps its own unit and progress in this browser.
+Tap or drag anywhere on the bar or ruler, or type your progress. Choose "Save" to keep your place in this browser. Tap another spine under "Also reading" to switch books. Each book remembers its own unit.
 
-The book you last updated floats above the finished stack. Tap it to update your place. Even at 100%, it stays out of the totals, charts and height comparisons.
+The book you last updated floats above the stack. Its thickness reflects its page count. The color rises as you read, and the dots show how much is left. Tap the book to update your place.
+
+At 100% or the last page, "Save" changes to "Finish". Tap it once to move the book into the stack and count it toward your totals. The app records today as the finish date. You can change the date in the book's details. If you skipped the page count, the stack uses an estimate of 300 pages until you enter one.
 
 ## Browse the stack
 

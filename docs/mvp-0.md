@@ -22,11 +22,12 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 
 ## Check Currently reading
 
-1. Open the bookmark in the header. Start a 315-page book on page 25. Check that the spine drops into place. Drag across the spine and choose "Save". Check that the ink fills to the new page and the number of pages left changes.
-2. Add a second book at 68.5% with no page count. Use "Also reading" to switch books. Check that each book keeps its own color, symbol, unit and progress.
-3. Reload. Tap the book floating above the stack. Add a page count of 315. Switch to "Page" and back to "%". Check that you see page 216 and then 68.5%.
-4. Save zero, then 100%. Try a percentage over 100, a negative page, a fractional page and a page past the end. Reload and check that 100% is still saved. The stack totals, charts and unlocked comparisons should match the original stack.
-5. Remove both bookmarks. Check that the floating book disappears. Repeat with reduced motion and check that each save shows the final position immediately.
+1. On a phone, open "Add a book" and "Currently reading". Check that neither dialog opens the keyboard or draws an outline around its heading. Use Tab to check that controls still show keyboard focus.
+2. Start an 800-page book at 38%. Tap near the top of the bar, then drag from the ruler below it. Choose "Save". Check that the floating book matches the thickness of an 800-page spine. Its color should rise from the bottom. Try the horizontal fill by adding `?fill=horizontal` to the preview URL.
+3. Add a second book at 68.5% with no page count. Switch books under "Also reading". Reload and check that the books keep their own colors, symbols, units and progress. Check that the stack totals, charts and unlocked comparisons still match the original stack.
+4. Save zero, then try a percentage over 100, a negative page, a fractional page and a page past the end. Reload and check that zero is still saved.
+5. Set the first book to page 800. Close without saving and check that the book still floats above the stack. Set it to page 800 again and tap "Finish" twice. Check that one copy lands in the stack with today's date and adds 48 mm. Reload and check the totals, history and the other bookmark.
+6. Finish the second book at 100% with reduced motion enabled. Check that the stack updates immediately, the estimate shows 300 pages and the floating book disappears. Edit the page count and check that it replaces the estimate.
 
 ## Check other stack sizes
 

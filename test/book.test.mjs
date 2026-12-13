@@ -83,14 +83,25 @@ test('the 22-book sample leaves room for a floating bookmark above the finished 
   const books = sampleStack('reading-list');
   for (const [width, height] of [[320, 196], [390, 434], [680, 690]]) {
     for (const [full, object] of [[false, null], [true, null], [true, milestones[0]]]) {
-      const { layers, scale, figure } = layout(books, 17, full, width, height, 17, object, width < 490, true);
+      const { layers, scale, figure } = layout(books, 17, full, width, height, 17, object, width < 490, 800);
       equal(layers.length, 22);
       equal(layers[17].title, 'Morning Star');
-      ok((layers.at(-1).y - 135) * scale > -height / 2);
+      ok((layers.at(-1).y - 170) * scale > -height / 2);
       if (figure) {
         const pile = layers.reduce((sum, layer) => sum + layer.h, 0);
         ok(Math.abs(figure.h / pile - object.cm * 10 / stackHeightMm(books)) < 1e-6);
       }
+    }
+  }
+});
+
+test('floating spines use the same height as finished peers at either zoom level', () => {
+  const books = [{ title: 'A', pages: 800 }, { title: 'B', pages: 400 }, { title: 'C', pages: 120 }];
+  for (const [full, object] of [[false, null], [true, null], [true, milestones[0]]]) {
+    for (const [i, book] of books.slice(0, 2).entries()) {
+      const view = layout(books, 2, full, 390, 350, 2, object, true, book.pages);
+      equal(view.layers.length, 3);
+      equal(view.floatingHeight, view.layers[i].h);
     }
   }
 });

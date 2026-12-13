@@ -307,6 +307,26 @@ export function saveBookmarks(storage, books, expected) {
   storage.setItem(READING_KEY, JSON.stringify(books));
 }
 
+// Write the finished copy first so a failed save can never lose the bookmark.
+export function finishBook(storage, { book, endDate, stack, expectedStack, remaining, expectedBookmarks }) {
+  const finished = bookDraft({ ...book, endDate });
+  const next = orderStack([...stack, finished], stack);
+  checkUnchanged(readBookmarks(storage), expectedBookmarks);
+  const previous = storage.getItem(STORAGE_KEY);
+  saveStack(storage, next, expectedStack);
+  try {
+    saveBookmarks(storage, remaining, expectedBookmarks);
+  } catch (error) {
+    // Restore the exact previous stack, including the unsaved first-visit sample.
+    if (storage.getItem(STORAGE_KEY) === JSON.stringify(next)) {
+      if (previous === null) storage.removeItem(STORAGE_KEY);
+      else storage.setItem(STORAGE_KEY, previous);
+    }
+    throw error;
+  }
+  return next;
+}
+
 export function saveStack(storage, books, expected) {
   // Site data can change in another tab while the form is open.
   const saved = readStack(storage);

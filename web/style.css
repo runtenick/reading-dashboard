@@ -79,6 +79,9 @@ button:active { transform: scale(.96) }
 button:disabled { opacity: .38; cursor: default }
 :focus-visible { outline: 3px solid #759bff; outline-offset: 3px }
 
+/* The initial dialog focus keeps mobile keyboards closed. */
+dialog h2[tabindex="-1"]:focus { outline: none }
+
 header, footer, h1, #actions, .row, .hint, #step, .toggle, main h2, .caption {
   display: flex;
   align-items: center;
@@ -281,7 +284,7 @@ dialog p { color: var(--muted); line-height: 1.55; margin: 10px 0 20px }
 label { display: block; font-weight: 550; margin: 22px 0 9px }
 label small { color: var(--muted); font-weight: 400; margin-left: 4px }
 input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
-#keep { width: 17px; height: 17px; accent-color: var(--blue); margin: 0 6px 0 0; vertical-align: middle }
+#keep, #keep-finished { width: 17px; height: 17px; accent-color: var(--blue); margin: 0 6px 0 0; vertical-align: middle }
 #load-scenario, #open-reset, #save { width: 100%; margin-top: 12px }
 #save { margin-top: 26px }
 #mock-note { font-size: 13px }
@@ -323,7 +326,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 .date-fields input { min-width: 0; padding: 0 6px; font-size: 16px }
 .date-fields button { height: 36px; padding: 0 4px; font-size: 13px; color: var(--blue) }
 .date-fields button + button { color: var(--muted) }
-#include { margin-top: 12px }
+#include, #finish-include { margin-top: 12px }
 #history { width: min(620px, 94vw) }
 #year { width: auto; font: 500 16px var(--mono) }
 #history p { font-size: 13px; margin: 6px 0 10px }
@@ -609,28 +612,15 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
 #reading-empty p { max-width: 290px; margin-inline: auto }
 #reading-empty button { padding: 0 28px }
 
-/* A hardback viewed edge on. The unfilled part and the ink share one spine. */
 #ruler {
   --edge: color-mix(in srgb, var(--ink-blue) 70%, #102862);
-  position: relative; margin: 52px 20px 0 0;
+  position: relative; margin-top: 38px; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-#ruler::before, #ruler::after {
-  content: ''; position: absolute; border: 1px solid var(--edge);
-}
-#ruler::before {
-  inset: -14px 0 auto 5px; height: 15px; border-radius: 3px 5px 0 0;
-  transform-origin: left bottom; transform: skewX(-50deg);
-  background: linear-gradient(white, #b5cafa);
-}
-#ruler::after {
-  top: 1px; left: calc(100% - 6px); width: 21px; height: 68px; z-index: 0;
-  border-radius: 0 4px 3px 0; border-block-width: 4px;
-  transform-origin: left bottom; transform: skewY(-32deg);
-  background: repeating-linear-gradient(#d7e6ff 0 2px, #97afdf 2px 3px);
-}
+#ruler:active { cursor: grabbing }
 #progress-book {
   position: relative; z-index: 1; height: 82px; overflow: hidden;
-  border-radius: 10px 6px 6px 10px; border: 1.5px solid var(--edge);
+  border-radius: 10px; border: 1.5px solid var(--edge);
   box-shadow: 0 12px 16px -10px #143b8566, 0 3px 6px -2px #143b8526;
 }
 #progress-book > div { position: absolute; inset: 0 }
@@ -671,28 +661,30 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
   fill: var(--ink-blue); stroke: white; pointer-events: none;
 }
 #ticks {
-  position: relative; height: 15px; margin-top: 13px;
+  position: relative; height: 15px; margin-top: 16px;
   background:
     repeating-linear-gradient(90deg, #90a8d1 0 1px, transparent 1px 10%),
     repeating-linear-gradient(90deg, #a5bada 0 1px, transparent 1px 2%) 0 0 / 100% 7px no-repeat;
   border-right: 1px solid #90a8d1;
 }
 #pin {
-  box-sizing: content-box; position: absolute; left: var(--progress); top: -18px; z-index: 2;
-  width: 12px; height: 12px; background: var(--ink-blue); border-radius: 50%;
-  border: 3px solid white; translate: -50% 0; box-shadow: 0 0 0 1px var(--ink-blue), 0 2px 5px #163c8555;
+  position: absolute; left: var(--progress); top: -28px; z-index: 2;
+  width: 24px; height: 24px; border-radius: 50%; translate: -50% 0;
+  background: var(--ink-blue); border: 3px solid white;
+  box-shadow: 0 0 0 1px var(--ink-blue), 0 2px 5px #163c8555;
 }
+#pin::before { content: ''; position: absolute; inset: 5px 6px; border-inline: 1.5px solid white }
+#ruler:active #pin { scale: 1.2 }
 #page-slider {
-  position: absolute; z-index: 3; inset: -14px -10px 0; width: calc(100% + 20px);
-  height: calc(100% + 26px); margin: 0; padding: 0; border: 0; opacity: 0;
-  cursor: grab; touch-action: pan-y; appearance: none;
+  position: absolute; z-index: 3; inset: -10px -12px; width: calc(100% + 24px);
+  height: calc(100% + 20px); margin: 0; padding: 0; border: 0; opacity: 0;
+  cursor: inherit; touch-action: none;
 }
-#page-slider::-webkit-slider-thumb { appearance: none; width: 20px; height: 32px }
-#page-slider::-moz-range-thumb { width: 20px; height: 32px; border: 0 }
-#page-slider:active { cursor: grabbing }
 #ruler:has(:focus-visible) { outline: 3px solid #759bff; outline-offset: 7px }
-#progress-form .caption { font-size: 12px; margin: 8px 20px 22px 0; min-height: 17px }
+#progress-form .caption { font-size: 12px; margin: 8px 0 22px; min-height: 17px }
 #saved-page { color: var(--ink-blue) }
+#saved-page:empty::before { content: 'Tap or drag'; color: var(--muted) }
+#finish-include { font-size: 13px; font-weight: 450; margin-bottom: 0 }
 #progress-controls { gap: 10px }
 #progress-controls .toggle { flex: none }
 #progress-controls .toggle button { padding: 0 14px }
@@ -735,7 +727,7 @@ button.binding, button.binding:hover {
   #spread { padding: 20px 18px; background-size: auto, 24px 24px, 24px 24px }
   #reading h3 { font-size: 22px }
   #reading-author { font-size: 13px }
-  #ruler { margin-top: 40px }
+  #ruler { margin-top: 28px }
   #bar-track::after, #bar-fill::after { width: 25px; height: 25px }
   #progress-controls { gap: 6px }
   #progress-controls .toggle button { padding: 0 10px }
@@ -751,19 +743,29 @@ button.binding, button.binding:hover {
   #add-reading { width: 40px }
 }
 @media (max-width: 370px) {
-  #spread, #shelf { padding-inline: 12px }
+  #spread, #shelf { padding-inline: 14px }
   #progress-controls .toggle button { padding: 0 8px }
   #save-page { flex-basis: 62px }
   #page-of { display: none }
 }
 
+/* Let the ink rise to the saved bookmark when the reader returns to the stack. */
+@property --progress {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
 /* Match the projection of the top cover in the stack. */
 #hover-space { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
 #floating-book {
-  position: absolute; height: 42px; padding: 0 15px; font-size: 17px;
+  --h: var(--thickness, 42px);
+  position: absolute; height: var(--h); padding: 0 15px; font-size: min(17px, var(--h) * .53);
   pointer-events: auto; transform-origin: top left; transition: none;
   box-shadow: inset 0 -3px var(--ink-blue), 0 16px 16px -8px #27498555;
 }
+#floating-book::before { height: min(21px, var(--h) * .85) }
+#floating-book small { font-size: min(14px, var(--h) * .48) }
 #floating-book::after {
   content: ''; position: absolute; left: 3px; right: 2px; bottom: 100%; height: 79px;
   transform-origin: left bottom; transform: skewX(-54.25deg);
@@ -772,10 +774,33 @@ button.binding, button.binding:hover {
     linear-gradient(90deg, color-mix(in srgb, var(--ink-blue) 18%, white) var(--progress), #eaf3ff9c var(--progress));
 }
 #floating-book small::after {
-  content: ''; position: absolute; top: -1px; left: 100%; width: 110px; height: 35px;
-  border: 1px solid var(--ink-blue); border-block-width: 3px; border-radius: 3px;
+  content: ''; position: absolute; top: -1px; left: 100%; width: 110px; height: var(--h); box-sizing: border-box;
+  border: 1px solid var(--ink-blue); border-block-width: min(3px, var(--h) * .1); border-radius: 3px;
   transform-origin: left top; transform: skewY(-35.75deg);
   background: repeating-linear-gradient(#d7e6ff 0 2px, #97afdf 2px 3px);
+}
+/* Read pages build up from the base. The dotted portion is still to come. */
+#floating-book:not(.horizontal) {
+  --read: color-mix(in srgb, var(--ink-blue) 32%, white);
+  --fill: linear-gradient(0deg, var(--read) calc(var(--progress) - 1px),
+    color-mix(in srgb, var(--ink-blue) 74%, white) var(--progress), transparent var(--progress));
+  --dots: radial-gradient(color-mix(in srgb, var(--ink-blue) 42%, transparent) 1px, transparent 1.3px) 0 0 / 7px 7px;
+  border: 1.4px dashed var(--ink-blue);
+  background:
+    linear-gradient(0deg, #102e651e, transparent 14%, transparent 88%, #ffffffa1),
+    linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px),
+    var(--fill), var(--dots), #f5f9ffd9;
+  box-shadow: inset 0 -2px var(--ink-blue), 0 16px 16px -8px #27498555;
+}
+#floating-book:not(.horizontal)::after {
+  background: linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px), var(--dots), #edf5ffad;
+  opacity: .8;
+}
+#floating-book:not(.horizontal) small::after {
+  border-style: dashed; border-width: 1.4px;
+  background:
+    repeating-linear-gradient(#31539326 0 1px, transparent 1px 3px),
+    var(--fill), var(--dots), #f5f9ffbc;
 }
 #stage:has(#empty:not([hidden])) {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
