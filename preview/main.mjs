@@ -1,11 +1,11 @@
 import {
-  milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=5275a75de838a1ad';
-import { previewGoodreads } from './goodreads.mjs?v=5275a75de838a1ad';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=5275a75de838a1ad';
-import { setupReading, progressInput } from './reading.mjs?v=5275a75de838a1ad';
-import { createScene } from './scene.mjs?v=5275a75de838a1ad';
+  milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+} from './stack.mjs?v=5cb0a6e53efcb0d3';
+import { previewGoodreads } from './goodreads.mjs?v=5cb0a6e53efcb0d3';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=5cb0a6e53efcb0d3';
+import { setupReading, progressInput } from './reading.mjs?v=5cb0a6e53efcb0d3';
+import { createScene } from './scene.mjs?v=5cb0a6e53efcb0d3';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -46,6 +46,10 @@ function update(next, action, selected = -1) {
       if (['delete', 'undo', 'move'].includes(action)) return false;
     }
   }
+  return applyStack(next, action, selected);
+}
+
+function applyStack(next, action, selected = -1) {
   if (action === 'add' || action === 'edit') {
     // All unchanged books keep their object identity when a finish date moves a spine.
     const previous = new Set(books);
@@ -414,6 +418,11 @@ function durationLabel(book) {
   return days ? format(days) + (days === 1 ? ' day' : ' days') : '';
 }
 
+function localToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 $('reading-dates').onclick = () => editor({ book: books[index], section: books[index].startDate ? 'end-date' : 'start-date' });
 for (const field of ['start', 'end']) {
   const input = $(field + '-date');
@@ -423,8 +432,7 @@ for (const field of ['start', 'end']) {
     $('form-error').hidden = true;
   };
   $(field + '-today').onclick = () => {
-    const now = new Date();
-    input.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    input.value = localToday();
     input.oninput();
   };
   clear.onclick = () => {
@@ -494,8 +502,20 @@ function setupSeries(book, library) {
   };
 }
 
-setupReading(editor, () => {
-  if (stats) showComparison();
+setupReading(editor, {
+  isSample: () => sample,
+  refresh() {
+    if (stats) showComparison();
+  },
+  finish(book, remaining, expectedBookmarks, keepSample) {
+    if (!canSave) throw new Error('Stack storage unavailable.');
+    const next = finishBook(window.localStorage, {
+      book, endDate: localToday(), stack: sample && !keepSample ? [] : books,
+      expectedStack: savedBooks, remaining, expectedBookmarks
+    });
+    savedBooks = next;
+    applyStack(next, 'add');
+  }
 });
 
 function editor({ book, section, reading } = {}) {
@@ -522,11 +542,26 @@ function editor({ book, section, reading } = {}) {
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
   $('pages-label').textContent = reading ? 'Total pages' : 'Pages';
+  function showFinish() {
+    const pages = pageCount($('pages').value);
+    const byPercent = !$('pages').required;
+    let done = false;
+    try {
+      const value = progressValue($('initial-page').value, pages, byPercent);
+      done = byPercent ? value.percent === 100 : value.currentPage === pages;
+    } catch {
+      // Leave validation feedback to the form submission.
+    }
+    $('save').textContent = done ? 'Finish book' : edit ? 'Save changes' : 'Start reading';
+    $('include').hidden = !done || !sample;
+  }
+  $('add-form').oninput = reading ? showFinish : null;
   function requirePages(byPercent) {
     $('pages').required = !byPercent;
     $('page-note').textContent = byPercent ? 'Optional for percentage tracking.' : '1 to 10,000 whole pages. Your estimate is fine.';
     bookPages.reset();
     $('form-error').hidden = true;
+    if (reading) showFinish();
   }
   if (!reading) requirePages(false);
   const initialProgress = reading && progressInput('initial-', $('initial-page'), book, requirePages);
@@ -537,6 +572,7 @@ function editor({ book, section, reading } = {}) {
   $('end-date').oninput();
   $('add-form').onsubmit = event => {
     event.preventDefault();
+    if (!dialog.open) return;
     const needsCount = $('pages').required || $('pages').value.trim();
     const pages = needsCount ? bookPages.submit() : null;
     if (needsCount && !pages) return;
@@ -551,7 +587,7 @@ function editor({ book, section, reading } = {}) {
     let next;
     try {
       if (reading) {
-        reading.save({ ...input, ...initialProgress() });
+        reading.save({ ...input, ...initialProgress() }, $('keep').checked);
         dialog.close();
         return;
       }
@@ -615,6 +651,7 @@ $('lookup-form').onsubmit = async event => {
         for (const field of ['title', 'author', 'isbn', 'pages']) $(field).value = book[field] ?? '';
         $('form-error').hidden = true;
         bookPages.reset();
+        $('add-form').oninput?.();
         lookup.close();
         $(book.pages ? 'title' : 'pages').scrollIntoView?.({ block: 'nearest' });
       };

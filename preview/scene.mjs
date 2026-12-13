@@ -1,20 +1,23 @@
-import { drawBook } from './book.mjs?v=5275a75de838a1ad';
-import { createObjectRenderer } from './objects.mjs?v=5275a75de838a1ad';
-import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=5275a75de838a1ad';
+import { drawBook } from './book.mjs?v=5cb0a6e53efcb0d3';
+import { createObjectRenderer } from './objects.mjs?v=5cb0a6e53efcb0d3';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=5cb0a6e53efcb0d3';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
 
+function spineHeight(pages, full, selected = false) {
+  const base = (pages ?? DEFAULT_PAGES) * .082;
+  return full ? Math.max(base, selected ? 14 : 1) : clamp(10 + base, selected ? 25 : 16, 88);
+}
+
 // Drawing units are relative to the center of the viewport. Keep a readable
 // minimum spine in Focus. Full stack compresses tall piles to fit the screen.
-export function layout(books, index, full, width, height, cursor = index, object = null, mobile = false, reading = false) {
-  const thickness = books.map(({ pages }, i) => {
-    const base = (pages ?? DEFAULT_PAGES) * .082;
-    return full ? Math.max(base, i === index ? 14 : 1) : clamp(10 + base, i === index ? 25 : 16, 88);
-  });
+export function layout(books, index, full, width, height, cursor = index, object = null, mobile = false, readingPages = 0) {
+  const thickness = books.map(({ pages }, i) => spineHeight(pages, full, i === index));
   const sum = thickness.reduce((a, b) => a + b, 0);
   // Reserve room above the top cover without including the bookmark in the ruler.
-  const clearance = reading ? 72 : 0;
+  const floating = readingPages ? spineHeight(readingPages, full) : 0;
+  const clearance = readingPages ? floating + 30 : 0;
   const focusHeight = width < 490 ? 465 : 615;
   const fit = full ? Math.max(focusHeight, Math.min(1570, sum + 200)) : focusHeight;
   let scale = Math.min(width / (width < 490 ? 610 : 670), height / (fit + clearance), 1.4);
@@ -29,7 +32,7 @@ export function layout(books, index, full, width, height, cursor = index, object
     ratio = cm * units / sum;
     const h = object.cm * units;
     const w = h * object.width / 100;
-    const extent = Math.max(cm * units + 125 + clearance, h);
+    const extent = Math.max(cm * units + 125 + (readingPages ? floating * ratio + 30 : 0), h);
     // The ruler starts at -285 and the grip starts at +235. Reserve its
     // touch target in screen pixels, between the subjects on phones.
     const stackWidth = 285 + 235;
@@ -56,12 +59,12 @@ export function layout(books, index, full, width, height, cursor = index, object
   const centerOf = b => -(b.y + b.h / 2 - b.x * .12);
   const center = mix(centerOf(layers[Math.floor(cursor)]), centerOf(layers[Math.ceil(cursor)]), cursor % 1);
   // On short screens frame the selected spine lower so the cover above it can fit.
-  const focus = reading ? center + Math.max(0, 375 - height / scale / 2) : center;
+  const focus = readingPages ? center + Math.max(0, 303 + clearance - height / scale / 2) : center;
   const foot = layers[0];
   const offset = figure ? figure.floor - (foot.x + foot.w) * .12 : bottom >= -available ? 42 + (clearance - bottom) / 2
     : clamp(focus, height / scale / 2 - 46, -bottom - height / scale / 2 + 134 + clearance);
   for (const layer of layers) layer.y += offset;
-  return { layers, scale, shift, figure };
+  return { layers, scale, shift, figure, floatingHeight: floating * ratio };
 }
 
 export function pick(layers, x, y) {
@@ -178,6 +181,10 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
   let width, height, density, targetY, lastTime, landing, frame = null;
   let drag, wheelCursor, snapTimer, object = null;
 
+  function readingPages() {
+    return floating.hidden ? 0 : Number(floating.value);
+  }
+
   function paint() {
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, width, height);
@@ -224,11 +231,12 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
     if (!floating.hidden) {
       const top = layers.at(-1);
       const left = width / 2 + (shift + top.x) * scale;
-      const row = height / 2 + (top.y - 66) * scale;
+      const row = height / 2 + (top.y - current.floatingHeight - 24) * scale;
+      floating.style.setProperty('--thickness', current.floatingHeight + 'px');
       floating.parentElement.style.top = canvas.offsetTop + 'px';
       floating.style.width = top.w + 'px';
       floating.style.transform = 'translate(' + left + 'px,' + row + 'px) scale(' + scale + ') skewY(6.84deg)';
-      floating.style.visibility = row + 60 * scale < 0 || drag?.held || landing ? 'hidden' : 'visible';
+      floating.style.visibility = row + (current.floatingHeight + 42) * scale < 0 || drag?.held || landing ? 'hidden' : 'visible';
     }
     const topVisible = (layers.at(-1).y - layers.at(-1).d * .6) * scale > -height / 2;
     const fade = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
@@ -271,6 +279,8 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
     let moving = Math.abs(current.scale - target.scale) > .0001;
     const center = mix(current.shift * current.scale, target.shift * target.scale, t);
     current.scale = mix(current.scale, target.scale, t);
+    current.floatingHeight = mix(current.floatingHeight, target.floatingHeight, t);
+    if (Math.abs(current.floatingHeight - target.floatingHeight) > .01) moving = true;
     current.shift = center / current.scale;
     if (Math.abs(current.shift - target.shift) > .01) moving = true;
     current.layers.forEach((layer, i) => {
@@ -310,6 +320,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
       canvas.height = Math.round(height * density);
     }
     if (!books.length || !width || !height) {
+      if (!floating.hidden) floating.style.setProperty('--thickness', spineHeight(readingPages(), false) + 'px');
       current = null;
       cancelAnimationFrame(frame);
       frame = null;
@@ -317,7 +328,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
     }
     const label = anchor.getBoundingClientRect();
     targetY = label.top + label.height / 2 - canvas.getBoundingClientRect().top - height / 2;
-    target = layout(books, index, full, width, height, index, object, mobile.matches, !floating.hidden);
+    target = layout(books, index, full, width, height, index, object, mobile.matches, readingPages());
     if (adding && current?.layers.length === books.length - 1 && !reduced.matches) {
       current.layers.splice(index, 0, { ...target.layers[index], active: 0 });
       // Keep the books above the insertion paired with their own titles.
@@ -344,7 +355,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
     const nearest = Math.round(cursor);
     if (index !== nearest) select(nearest, full);
     if (!full && !reduced.matches) {
-      target = layout(books, index, full, width, height, snap ? index : cursor, null, mobile.matches, !floating.hidden);
+      target = layout(books, index, full, width, height, snap ? index : cursor, null, mobile.matches, readingPages());
       schedule();
     }
     return cursor;
@@ -389,7 +400,7 @@ export function createScene(canvas, anchor, select, grip, commitMove, status, fl
     drag.to = to;
     drag.lastOffset = offset;
     const preview = books.toSpliced(from, 1).toSpliced(to, 0, books[from]);
-    target = layout(preview, to, full, width, height, to, object, mobile.matches, !floating.hidden);
+    target = layout(preview, to, full, width, height, to, object, mobile.matches, readingPages());
     const bottom = layer => layer.y + layer.h - layer.x * .12;
     const shift = bottom(original.layers[0]) - bottom(target.layers[0]) + offset;
     for (const layer of target.layers) layer.y += shift;

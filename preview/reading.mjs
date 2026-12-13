@@ -1,5 +1,10 @@
-import { deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=5275a75de838a1ad';
-import { glyphs } from './book.mjs?v=5275a75de838a1ad';
+import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=5cb0a6e53efcb0d3';
+import { glyphs } from './book.mjs?v=5cb0a6e53efcb0d3';
+
+// A conversion must never turn an unfinished bookmark into a finish.
+function pageAtPercent(percent, pages) {
+  return percent === 100 ? pages : Math.min(pages - 1, Math.round(percent * pages / 100));
+}
 
 // Both forms switch units without rounding the original value on a round trip.
 export function progressInput(prefix, field, book = {}, onMode) {
@@ -30,7 +35,7 @@ export function progressInput(prefix, field, book = {}, onMode) {
         const value = progressValue(raw, pages, byPercent);
         if (!pages) field.value = Number(raw) === 0 ? '0' : '';
         else if (next) field.value = String(progressPercent({ ...value, pages }));
-        else field.value = String(Math.round(value.percent * pages / 100));
+        else field.value = String(pageAtPercent(value.percent, pages));
       } catch {
         field.value = '';
       }
@@ -63,16 +68,19 @@ function label(book) {
   return Math.round(percent) + '%';
 }
 
-export function setupReading(editor, refreshStack) {
+export function setupReading(editor, dashboard) {
   const $ = id => document.getElementById(id);
   const format = new Intl.NumberFormat('en').format;
   const list = $('reading-list');
   const field = $('current-page');
   const slider = $('page-slider');
+  const ruler = $('ruler');
   const floating = $('floating-book');
+  // Keep the side-to-side treatment available for phone comparison.
+  floating.classList.toggle('horizontal', new URLSearchParams(location.search).get('fill') === 'horizontal');
   const error = $('progress-error');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let books = [], savedBooks, index = 0, byPercent, changed = false;
+  let books = [], savedBooks, index = 0, byPercent, changed = false, previous;
 
   function activeIndex() {
     const active = books.findIndex(book => book.active);
@@ -84,10 +92,11 @@ export function setupReading(editor, refreshStack) {
     floating.hidden = !book;
     $('open-reading').classList.toggle('has-book', Boolean(book));
     if (book) {
+      floating.value = String(book.pages ?? DEFAULT_PAGES);
       spine(floating, book);
       floating.setAttribute('aria-label', 'Update ' + book.title + ', ' + label(book) + ' read');
     }
-    refreshStack();
+    dashboard.refresh();
   }
 
   function load() {
@@ -111,18 +120,25 @@ export function setupReading(editor, refreshStack) {
   load();
   floating.onclick = $('open-reading').onclick = () => {
     $('reading').showModal();
-    if (load()) render(activeIndex());
+    if (load()) {
+      previous = books[activeIndex()];
+      render(activeIndex());
+    }
   };
 
   $('reading').onclose = () => {
     if (changed && !floating.hidden && !reduced.matches) {
+      const book = books[activeIndex()];
+      const from = previous?.mark === book.mark ? progressPercent(previous) : 0;
+      floating.animate([{ '--progress': from + '%' }, { '--progress': progressPercent(book) + '%' }],
+        { duration: 580, easing: 'ease-out' });
       floating.animate([{ translate: '0 -16px', opacity: .2 }, { translate: '0 3px', offset: .62 },
         { translate: '0 0', opacity: 1 }], 420);
     }
     changed = false;
   };
 
-  function save(next, active) {
+  function save(next, active, finished, keepSample) {
     const marked = next.map((book, i) => {
       const entry = { ...book };
       delete entry.active;
@@ -130,22 +146,32 @@ export function setupReading(editor, refreshStack) {
       return entry;
     });
     try {
-      saveBookmarks(window.localStorage, marked, savedBooks);
-    } catch {
-      throw new Error('Could not save. Check browser storage or reopen Currently reading to see changes from another tab.');
+      if (finished) dashboard.finish(finished, marked, savedBooks, keepSample);
+      else saveBookmarks(window.localStorage, marked, savedBooks);
+    } catch (error) {
+      if (error instanceof RangeError) throw error;
+      throw new Error('Could not save. Check browser storage or reload to see changes from another tab.');
     }
     savedBooks = books = marked;
-    changed = true;
+    changed = !finished;
+    if (finished) $('reading').close();
     updateStack();
   }
 
+  function finish(book, position, keepSample) {
+    const next = position === books.length ? books : deleteBook(books, position);
+    save(next, next.indexOf(books[activeIndex()]), book, keepSample);
+  }
+
   function edit(book, section) {
-    function saveBook(input) {
-      const updated = bookInProgress(books, input);
+    function saveBook(input, keepSample) {
+      const { percent, currentPage, ...details } = book ?? {};
+      const updated = bookInProgress(books, { ...details, ...input });
+      const selected = book ? index : books.length;
+      if (progressPercent(updated) === 100) return finish(updated, selected, keepSample);
       let mark = book?.mark ?? 0;
       while (!book && books.some(item => item.mark === mark)) mark++;
       updated.mark = mark;
-      const selected = book ? index : books.length;
       save(book ? books.with(index, updated) : [...books, updated], selected);
       render(selected);
       if (!book) celebrate(0, true);
@@ -211,6 +237,7 @@ export function setupReading(editor, refreshStack) {
     binding($('spread'), book);
     $('page-mode').disabled = !book.pages;
     $('add-count').hidden = Boolean(book.pages);
+    $('keep-finished').checked = true;
     setupInput(book);
     if (!reduced.matches) {
       $('ruler').animate([{ translate: '16px 0', opacity: .35 }, { translate: '0 0', opacity: 1 }], 230);
@@ -239,6 +266,7 @@ export function setupReading(editor, refreshStack) {
     }
     $('saved-page').textContent = '';
     $('save-page').textContent = 'Save';
+    $('finish-include').hidden = true;
     let value;
     try {
       value = progressValue(field.value, book.pages, byPercent);
@@ -252,14 +280,19 @@ export function setupReading(editor, refreshStack) {
     slider.value = value.percent ?? value.currentPage;
     const draft = { pages: book.pages, ...value };
     const percent = progressPercent(draft);
+    if (percent === 100) {
+      $('save-page').textContent = 'Finish';
+      $('saved-page').textContent = 'Finish today';
+      $('finish-include').hidden = !dashboard.isSample();
+    }
     slider.setAttribute('aria-valuetext', byPercent ? label(draft) : 'Page ' + value.currentPage + ' of ' + book.pages);
     const saved = progressPercent(book);
-    const ruler = $('ruler');
     ruler.style.setProperty('--progress', percent + '%');
-    ruler.style.setProperty('--saved', Math.min(percent, saved) + '%');
+    ruler.style.setProperty('--saved', (percent === 100 ? 100 : Math.min(percent, saved)) + '%');
     for (const id of ['bar-track', 'bar-fill']) $(id).textContent = label(draft);
     const left = byPercent ? Number((100 - percent).toFixed(2)) : book.pages - value.currentPage;
     $('remaining').textContent = byPercent ? left + '% left' : format(left) + (left === 1 ? ' page left' : ' pages left');
+    if (!book.pages && percent === 100) $('remaining').textContent = '≈ ' + DEFAULT_PAGES + ' pages';
     return value;
   }
 
@@ -286,6 +319,24 @@ export function setupReading(editor, refreshStack) {
       { duration: 680, delay: delay + 120 });
   }
 
+  // Use the entire bar and ruler as one touch target. Native range inputs
+  // on phones can otherwise require starting a drag on the thumb itself.
+  function scrub(event) {
+    const { left, width } = $('progress-book').getBoundingClientRect();
+    const x = Math.max(0, Math.min(width, event.clientX - left));
+    field.value = String(Math.round(slider.max * x / width));
+    preview();
+  }
+  ruler.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    ruler.setPointerCapture(event.pointerId);
+    slider.focus({ preventScroll: true });
+    scrub(event);
+  };
+  ruler.onpointermove = ruler.onpointerup = event => {
+    if (ruler.hasPointerCapture(event.pointerId)) scrub(event);
+  };
   slider.oninput = () => {
     field.value = byPercent ? String(Math.round(slider.value)) : slider.value;
     preview();
@@ -293,21 +344,22 @@ export function setupReading(editor, refreshStack) {
   field.oninput = preview;
   $('progress-form').onsubmit = event => {
     event.preventDefault();
+    if (!$('reading').open) return;
     const value = preview();
     if (!value) return field.focus();
     const book = books[index];
-    const updated = { ...book };
-    delete updated.currentPage;
-    delete updated.percent;
+    const { percent, currentPage, ...details } = book;
     try {
-      save(books.with(index, { ...updated, ...value }), index);
+      const next = { ...details, ...value };
+      if (progressPercent(next) === 100) return finish(next, index, $('keep-finished').checked);
+      save(books.with(index, next), index);
     } catch (e) {
       return showError(e.message);
     }
     spine(list.children[index], books[index]);
     setupInput(books[index]);
     $('save-page').textContent = 'Saved';
-    const before = byPercent ? progressPercent(book) : book.currentPage ?? Math.round(book.percent * book.pages / 100);
+    const before = byPercent ? progressPercent(book) : book.currentPage ?? pageAtPercent(book.percent, book.pages);
     const change = Number((Number(field.value) - before).toFixed(2));
     $('saved-page').textContent = change > 0 ? '+' + format(change) + (byPercent ? '%' : change === 1 ? ' page' : ' pages') : 'Progress saved';
     celebrate(progressPercent(book), false);
