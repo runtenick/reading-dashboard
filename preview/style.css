@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=0d1870a9a758e316') format('woff2');
+  src: url('./inter.woff2?v=5275a75de838a1ad') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=0d1870a9a758e316') format('woff2');
+  src: url('./plex.woff2?v=5275a75de838a1ad') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -582,120 +582,211 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
 #reading-extras { padding: 0; color: var(--blue); justify-content: flex-start }
 #reading-extras[aria-expanded=true] svg { transform: rotate(180deg) }
 #add-form:has(#reading-extras:not([hidden])) #save { margin-top: 12px }
+#add-form:has(#initial-field:not([hidden])) #pages-required { display: none }
+#initial-field .toggle { padding: 2px; margin: 2px 0 2px; border-radius: 8px; width: fit-content }
+#initial-field button { font-size: 13px; height: 28px; padding: 0 12px; border-radius: 6px }
+#open-reading.has-book svg { fill: var(--blue) }
 #reading {
-  width: min(840px, 94vw);
+  width: min(544px, 94vw);
   padding: 0;
   overscroll-behavior: contain;
 }
-#reading:has(#shelf[hidden]), #reading:has(#reading-desk[hidden]) { width: min(490px, 94vw) }
-#reading-heading {
-  display: flex; align-items: center; gap: 10px; padding: 22px 60px 22px 24px;
-  margin: 0; font-size: 22px; border-bottom: 1px solid var(--rule);
-}
-#reading-heading svg { color: var(--blue); width: 23px; height: 23px }
+#reading-header { padding: 12px 64px 12px 24px; gap: 2px; border-bottom: 1px solid var(--rule) }
+#reading .close { top: 12px; right: 12px }
+#reading-heading { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 20px }
+#reading-heading svg { color: var(--blue); width: 21px; height: 21px }
+#add-reading { color: var(--blue); padding: 0 8px; gap: 4px }
 #reading-warning { padding: 12px 24px; color: #b2223f }
-#reading-desk { display: flex }
-#shelf {
-  display: flex; flex-direction: column; padding: 18px 14px; gap: 14px; width: 33%;
-  border-right: 1px solid var(--rule);
-}
-#add-reading { color: var(--blue); flex: none }
-#reading-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; max-height: 385px; scrollbar-width: thin }
-#reading-list button {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; text-align: left;
-  height: auto; flex: none; padding: 12px; border-color: transparent; box-shadow: none; outline-offset: -3px;
-}
-#reading-list span { overflow: hidden; text-overflow: ellipsis }
-#reading-list small { font: 12px var(--mono); color: var(--muted) }
-#reading-list button::before {
-  content: ''; grid-row: span 2; width: 25px; height: 34px;
-  border: 1px solid #4774bf; border-radius: 3px 2px 2px 3px;
-  background: linear-gradient(90deg, transparent 3px, #6088ce 3px 4px, transparent 4px),
-    radial-gradient(circle at 57% 45%, transparent 5px, #6088ce 5px 6px, transparent 6px), #e3eeff;
-  box-shadow: inset 0 -3px white, inset 0 -4px #6088ce, 0 2px 3px #1c3e7524;
-}
-#reading-list button[aria-pressed=true] { background: #edf4ff; color: var(--blue); border-color: #bed4ff }
-#reading-list button[aria-pressed=true]::before {
-  background-color: var(--blue); background-blend-mode: screen;
-  box-shadow: inset 0 -3px white, inset 0 -4px #1546bb, 0 2px 3px #1c3e7524;
-}
-#spread { flex: 1; min-width: 0; background-color: var(--paper); padding: 26px 36px 32px }
+#spread { background-color: var(--paper); padding: 28px 32px }
 #reading-info { gap: 0 }
 #reading-info button { flex: none; color: var(--muted) }
 #remove-reading { margin-left: auto }
 #remove-reading:hover { color: #b2223f }
-#reading h3 { font-size: 26px; letter-spacing: -.045em; overflow-wrap: anywhere; font-weight: 610 }
+#reading h3 { font-size: 28px; letter-spacing: -.045em; overflow-wrap: anywhere; font-weight: 610 }
 #reading-author { margin: 3px 0 0; overflow-wrap: anywhere }
 #reading-author:empty { display: none }
-#landscape {
-  width: 100%; height: auto; max-height: 245px; margin: 20px auto 28px; display: block;
-  stroke: none; fill: initial; filter: drop-shadow(0 8px 8px #2b579625);
-}
-#reading-empty { text-align: center }
-#reading-empty p { max-width: 330px; margin-inline: auto }
+#reading-empty { text-align: center; padding: 15px 0 }
+#reading-empty p { max-width: 290px; margin-inline: auto }
 #reading-empty button { padding: 0 28px }
-#progress-form .row { gap: 10px }
-#progress-form label { margin: 0 }
-#current-page { font: 500 18px var(--mono); width: 84px; text-align: center; padding: 0 4px }
-#page-of { color: var(--muted); white-space: nowrap }
-#save-page { margin-left: auto; min-width: 112px }
-#ruler { position: relative; margin-top: 12px }
+
+/* A hardback viewed edge on. The unfilled part and the ink share one spine. */
+#ruler {
+  --edge: color-mix(in srgb, var(--ink-blue) 70%, #102862);
+  position: relative; margin: 52px 20px 0 0;
+}
+#ruler::before, #ruler::after {
+  content: ''; position: absolute; border: 1px solid var(--edge);
+}
 #ruler::before {
-  content: ''; position: absolute; inset: 20px 10px auto; height: 13px;
+  inset: -14px 0 auto 5px; height: 15px; border-radius: 3px 5px 0 0;
+  transform-origin: left bottom; transform: skewX(-50deg);
+  background: linear-gradient(white, #b5cafa);
+}
+#ruler::after {
+  top: 1px; left: calc(100% - 6px); width: 21px; height: 68px; z-index: 0;
+  border-radius: 0 4px 3px 0; border-block-width: 4px;
+  transform-origin: left bottom; transform: skewY(-32deg);
+  background: repeating-linear-gradient(#d7e6ff 0 2px, #97afdf 2px 3px);
+}
+#progress-book {
+  position: relative; z-index: 1; height: 82px; overflow: hidden;
+  border-radius: 10px 6px 6px 10px; border: 1.5px solid var(--edge);
+  box-shadow: 0 12px 16px -10px #143b8566, 0 3px 6px -2px #143b8526;
+}
+#progress-book > div { position: absolute; inset: 0 }
+#bar-track, #bar-fill {
+  display: flex; align-items: center; padding: 0 7%;
+  font-size: clamp(32px, 9.5vw, 46px); font-weight: 590; letter-spacing: -.065em;
+  font-variant-numeric: tabular-nums;
+}
+#bar-track {
+  background: linear-gradient(#cbddff, white 11%, #eef5ff 50%, #e1edff 87%, #afc8f4);
+  color: var(--edge);
+}
+#bar-fill {
+  background: linear-gradient(#ffffff4a, transparent 12%, #001a4f18 84%, #00134555), var(--ink-blue);
+  color: white; clip-path: inset(0 calc(100% - var(--saved)) 0 0);
+}
+#bar-preview {
+  background: var(--ink-blue); opacity: .21;
+  clip-path: inset(0 calc(100% - var(--progress)) 0 0);
+}
+#bar-gleam {
+  background: linear-gradient(112deg, transparent 36%, #ffffff73 50%, transparent 64%);
+  transform: translateX(-100%);
+}
+#bar-track::before, #bar-fill::before {
+  content: ''; position: absolute; inset: 0 3%;
+  border-inline: 4px double currentColor; opacity: .45;
+}
+#bar-track::after, #bar-fill::after, .binding::before {
+  content: ''; mask: var(--ornament) center / contain no-repeat; background: currentColor;
+}
+#bar-track::after, #bar-fill::after {
+  width: 34px; height: 34px; margin-left: auto; opacity: .86;
+}
+#glints {
+  position: absolute; bottom: calc(100% + 7px); left: clamp(14px, var(--progress), 100% - 14px);
+  translate: -50% 0; width: 46px; height: 28px; opacity: 0;
+  fill: var(--ink-blue); stroke: white; pointer-events: none;
+}
+#ticks {
+  position: relative; height: 15px; margin-top: 13px;
   background:
-    linear-gradient(90deg, var(--blue) var(--progress), #bfd0ec var(--progress)) 0 0 / 100% 4px no-repeat,
-    repeating-linear-gradient(90deg, #97afd5 0 1px, transparent 1px 10%),
-    repeating-linear-gradient(90deg, #b9c9e2 0 1px, transparent 1px 2%) 0 0 / 100% 9px no-repeat;
+    repeating-linear-gradient(90deg, #90a8d1 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(90deg, #a5bada 0 1px, transparent 1px 2%) 0 0 / 100% 7px no-repeat;
+  border-right: 1px solid #90a8d1;
+}
+#pin {
+  box-sizing: content-box; position: absolute; left: var(--progress); top: -18px; z-index: 2;
+  width: 12px; height: 12px; background: var(--ink-blue); border-radius: 50%;
+  border: 3px solid white; translate: -50% 0; box-shadow: 0 0 0 1px var(--ink-blue), 0 2px 5px #163c8555;
 }
 #page-slider {
-  position: relative; display: block; appearance: none; background: transparent; border: 0;
-  width: 100%; height: 44px; margin: 0; padding: 0; cursor: grab; touch-action: pan-y;
-  --bookmark: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  position: absolute; z-index: 3; inset: -14px -10px 0; width: calc(100% + 20px);
+  height: calc(100% + 26px); margin: 0; padding: 0; border: 0; opacity: 0;
+  cursor: grab; touch-action: pan-y; appearance: none;
 }
+#page-slider::-webkit-slider-thumb { appearance: none; width: 20px; height: 32px }
+#page-slider::-moz-range-thumb { width: 20px; height: 32px; border: 0 }
 #page-slider:active { cursor: grabbing }
-#page-slider::-webkit-slider-thumb {
-  appearance: none; width: 20px; height: 28px; background: var(--blue);
-  border-radius: 3px; clip-path: var(--bookmark);
+#ruler:has(:focus-visible) { outline: 3px solid #759bff; outline-offset: 7px }
+#progress-form .caption { font-size: 12px; margin: 8px 20px 22px 0; min-height: 17px }
+#saved-page { color: var(--ink-blue) }
+#progress-controls { gap: 10px }
+#progress-controls .toggle { flex: none }
+#progress-controls .toggle button { padding: 0 14px }
+#page-of { color: var(--muted); padding-right: 10px; white-space: nowrap }
+#progress-value {
+  display: flex; align-items: center; flex: 1; min-width: 0; max-width: 196px;
+  background: white; border: 1px solid #c9d5e7; border-radius: 9px;
 }
-#page-slider::-moz-range-thumb {
-  width: 20px; height: 28px; background: var(--blue); border: 0;
-  border-radius: 3px; clip-path: var(--bookmark);
-}
-#progress-form .caption { font-size: 12px }
-#percent { color: var(--blue) }
+#progress-value:focus-within { outline: 3px solid #759bff; outline-offset: 3px }
+#current-page { font: 500 18px var(--mono); padding: 0 10px; border: 0; outline: none; height: 44px; min-width: 0 }
+#save-page { flex: 1; height: 46px; max-width: 120px }
 #progress-error { color: #b2223f; margin-bottom: 0 }
-#saved-page { position: absolute; clip-path: inset(50%) }
+#add-count { color: var(--blue); margin-top: 6px; padding: 0; height: 32px; font-size: 13px }
 
-@media (max-width: 720px) {
-  #reading-heading { font-size: 19px; padding: 17px 48px 17px 16px; gap: 6px }
+#shelf { padding: 18px 32px 22px; border-top: 1px solid var(--rule) }
+#shelf .caption { margin-bottom: 10px; font-size: 11px }
+#reading-list { display: flex; flex-direction: column; gap: 6px; max-height: 156px; overflow: auto; scrollbar-width: thin }
+button.binding, button.binding:hover {
+  flex: none; gap: 12px; justify-content: flex-start; height: 46px;
+  font-size: 15px; font-weight: 580;
+  color: color-mix(in srgb, var(--ink-blue) 45%, var(--ink));
+  border-color: color-mix(in srgb, var(--ink-blue) 65%, white);
+  background:
+    linear-gradient(#fff9, transparent 18%, #d2e1ff12 82%, #193f8c1f),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink-blue) 25%, white) var(--progress), #f7fbff var(--progress));
+  box-shadow: inset 0 -3px var(--ink-blue);
+  border-radius: 7px; outline-offset: -3px;
+}
+.binding::before { width: 21px; height: 21px; flex: none; color: var(--ink-blue) }
+.binding span { overflow: hidden; text-overflow: ellipsis }
+.binding small { font: 500 14px var(--mono); margin-left: auto }
+@media (hover: hover) {
+  button.binding:hover { border-color: var(--ink-blue); filter: saturate(1.3) brightness(.98) }
+}
+
+@media (max-width: 540px) {
+  #reading-header { padding: 8px 52px 8px 16px }
+  #reading-heading { font-size: 18px; gap: 6px }
   #reading .close { top: 8px; right: 6px }
-  #reading-desk { display: block }
-  #shelf {
-    width: auto; border: 0; border-bottom: 1px solid var(--rule);
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 48%), 1fr));
-    max-height: 142px; overflow: auto; padding: 10px; gap: 6px; scrollbar-width: thin;
-  }
-  #add-reading { height: 54px; font-size: 13px }
-  #reading-list { display: contents }
-  #reading-list button { padding: 8px; gap: 3px 8px; font-size: 13px; min-width: 0 }
-  #reading-list small { font-size: 11px }
-  #spread { padding: 18px 16px 24px; background-size: auto, 24px 24px, 24px 24px }
-  #reading h3 { font-size: 21px }
+  #spread { padding: 20px 18px; background-size: auto, 24px 24px, 24px 24px }
+  #reading h3 { font-size: 22px }
   #reading-author { font-size: 13px }
-  #landscape { margin: 16px auto 22px; max-height: 30dvh }
-  #progress-form .row { gap: 6px; font-size: 13px }
-  #current-page { width: 65px; font-size: 16px }
-  #save-page { min-width: 84px; padding: 0 10px }
-  #progress-form .caption { font-size: 11px }
+  #ruler { margin-top: 40px }
+  #bar-track::after, #bar-fill::after { width: 25px; height: 25px }
+  #progress-controls { gap: 6px }
+  #progress-controls .toggle button { padding: 0 10px }
+  #progress-form .caption { font-size: 11px; margin-bottom: 16px }
+  #save-page { padding: 0 8px; flex: 0 0 74px }
+  #current-page { font-size: 16px; padding: 0 8px }
+  #page-of { font-size: 12px; padding-right: 8px }
+  #shelf { padding: 16px 18px 20px }
+  button.binding { padding: 0 12px; gap: 9px; font-size: 14px }
+}
+@media (max-width: 400px) {
+  #add-reading span { display: none }
+  #add-reading { width: 40px }
 }
 @media (max-width: 370px) {
-  #reading-list button { grid-template-columns: minmax(0, 1fr) }
-  #reading-list button::before { display: none }
-  #spread { padding-inline: 12px }
-  #progress-form .row { gap: 4px }
+  #spread, #shelf { padding-inline: 12px }
+  #progress-controls .toggle button { padding: 0 8px }
+  #save-page { flex-basis: 62px }
+  #page-of { display: none }
 }
-@media (max-width: 720px) and (max-height: 650px) {
-  #spread { padding-block: 10px 14px }
-  #landscape { margin: 8px auto 12px; max-height: 22dvh }
-  #ruler { margin-top: 6px }
+
+/* Match the projection of the top cover in the stack. */
+#hover-space { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+#floating-book {
+  position: absolute; height: 42px; padding: 0 15px; font-size: 17px;
+  pointer-events: auto; transform-origin: top left; transition: none;
+  box-shadow: inset 0 -3px var(--ink-blue), 0 16px 16px -8px #27498555;
 }
+#floating-book::after {
+  content: ''; position: absolute; left: 3px; right: 2px; bottom: 100%; height: 79px;
+  transform-origin: left bottom; transform: skewX(-54.25deg);
+  border: 1.4px dashed var(--ink-blue); border-radius: 4px; background:
+    linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink-blue) 18%, white) var(--progress), #eaf3ff9c var(--progress));
+}
+#floating-book small::after {
+  content: ''; position: absolute; top: -1px; left: 100%; width: 110px; height: 35px;
+  border: 1px solid var(--ink-blue); border-block-width: 3px; border-radius: 3px;
+  transform-origin: left top; transform: skewY(-35.75deg);
+  background: repeating-linear-gradient(#d7e6ff 0 2px, #97afdf 2px 3px);
+}
+#stage:has(#empty:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+}
+#stage:has(#empty:not([hidden])) #hover-space, #empty {
+  position: static; text-align: center; overflow: visible;
+}
+#stage:has(#empty:not([hidden])) #floating-book {
+  position: static; transform: none !important; visibility: visible !important;
+  width: min(85%, 320px) !important;
+}
+#stage:has(#empty:not([hidden])) #floating-book::after,
+#stage:has(#empty:not([hidden])) #floating-book small::after,
+#stage:has(#floating-book:not([hidden])) #empty > svg { display: none }

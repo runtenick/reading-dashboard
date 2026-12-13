@@ -13,20 +13,20 @@ export function stackHeightMm(books) {
 
 // Artwork width as a percentage of the object's height.
 export const milestones = [
-  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=0d1870a9a758e316' },
-  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=0d1870a9a758e316' },
-  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=0d1870a9a758e316' },
-  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=0d1870a9a758e316' },
-  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=0d1870a9a758e316' },
-  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=0d1870a9a758e316' },
-  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=0d1870a9a758e316' },
-  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=0d1870a9a758e316' },
-  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=0d1870a9a758e316' },
-  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=0d1870a9a758e316' },
-  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=0d1870a9a758e316' },
-  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=0d1870a9a758e316' },
-  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=0d1870a9a758e316' },
-  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=0d1870a9a758e316' }
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=5275a75de838a1ad' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=5275a75de838a1ad' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=5275a75de838a1ad' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=5275a75de838a1ad' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=5275a75de838a1ad' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=5275a75de838a1ad' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=5275a75de838a1ad' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=5275a75de838a1ad' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=5275a75de838a1ad' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=5275a75de838a1ad' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=5275a75de838a1ad' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=5275a75de838a1ad' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=5275a75de838a1ad' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=5275a75de838a1ad' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
@@ -212,9 +212,9 @@ export function bookDraft(input) {
   return book;
 }
 
-function manualBook(books, input) {
+function manualBook(books, input, needsPages = true) {
   const book = bookDraft(input);
-  if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  if (needsPages && !book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   if (book.series) book.series = seriesIndex(books).get(seriesKey(book.series))?.name ?? book.series;
   return book;
 }
@@ -262,18 +262,36 @@ export function currentPage(value, pages) {
   return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
 }
 
+// Keep the value the reader entered. The other unit is only a display conversion.
+export function progressPercent(book) {
+  return book.percent ?? Math.round(book.currentPage * 10000 / book.pages) / 100;
+}
+
+export function progressValue(value, pages, byPercent) {
+  if (byPercent) {
+    const raw = String(value).trim().replace(',', '.');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
+      throw new RangeError('Enter a percentage from 0 to 100 with up to two decimal places.');
+    }
+    return { percent: Number(raw) };
+  }
+  const page = currentPage(value, pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + pages + '.');
+  return { currentPage: page };
+}
+
 export function bookInProgress(books, input) {
-  const book = manualBook(books, input);
-  const page = currentPage(input.currentPage, book.pages);
-  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + book.pages + '.');
-  return { ...book, currentPage: page };
+  const byPercent = input.percent !== undefined;
+  const book = manualBook(books, input, !byPercent || Boolean(String(input.pages ?? '').trim()));
+  return { ...book, ...progressValue(input.percent ?? input.currentPage, book.pages, byPercent) };
 }
 
 function checkBookmarks(books) {
-  for (const { pages, currentPage: page, endDate } of books) {
-    if (endDate || !pages || pageCount(pages) !== pages || !Number.isInteger(page) || page < 0 || page > pages) {
-      throw new TypeError('Invalid saved bookmark.');
-    }
+  for (const { pages, currentPage: page, percent, endDate } of books) {
+    const valid = percent === undefined
+      ? pages && Number.isInteger(page) && page >= 0 && page <= pages
+      : page === undefined && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+    if (endDate || !valid || pageCount(pages) !== pages) throw new TypeError('Invalid saved bookmark.');
   }
 }
 
