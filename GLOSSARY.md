@@ -14,4 +14,6 @@ The **selected book** is the one with the blue spine. The line connects it to it
 
 A **series** groups books with the same name. Capitalization and extra spaces do not affect the match. The optional book number belongs to the book. Selecting the tag shows the matching books and their total pages. It keeps each book in its original place in the stack.
 
+An **undated book** has neither a start date nor a finish date. You can move it anywhere in the stack without changing the order of dated books.
+
 A **reading span** counts calendar days, including the start and finish dates. A book you start and finish on the same day spans one day. The count includes any breaks. If you enter only one date, the timeline marks it without estimating a span. The timeline shows only the portion in the selected year. The day count covers the whole book.

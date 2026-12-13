@@ -12,13 +12,21 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Browse the stack
 
-- Drag the books, scroll over them or use the up and down arrows. The book you finished most recently sits on top. Books without a finish date sit at the bottom. Books with the same finish date keep their relative order.
+- Drag the books, scroll over them or use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
 - Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
 - Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
+## Move an undated book
+
+New books without dates start below the dated books. Hold a spine until it moves forward, then drag it up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
+
+For a long move, choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
+
+Adding either reading date by hand or through an import puts the book back in chronological order. Clear both dates to move it again.
+
 ## Delete a book
 
-Choose the trash icon beside the selected book or hold a spine and choose "Delete book". Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
+Choose the trash icon beside the selected book or hold a spine, release it in place and choose "Delete book". Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
 
 ## Add and edit books
 

@@ -1,6 +1,6 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select, showBookActions);
+const showStack = createScene(art, $('number'), select, showBookActions, commitMove, $('moving'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let books = [], savedBooks = [], scenario, stats, index, full;
 let canSave = true, sample = false;
@@ -42,7 +42,7 @@ function update(next, action, selected = -1) {
         return false;
       }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
-      if (action === 'delete' || action === 'undo') return false;
+      if (['delete', 'undo', 'move'].includes(action)) return false;
     }
   }
   if (action === 'add' || action === 'edit') {
@@ -59,7 +59,7 @@ function update(next, action, selected = -1) {
 function render(action, selected = -1) {
   dismissUndo();
   const adding = action === 'add';
-  const keepView = ['edit', 'delete', 'undo'].includes(action) || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -112,6 +112,7 @@ function select(next, overview = false, adding = false) {
   $('older').disabled = index === 0;
   $('position').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(books.length).padStart(2, '0');
   $('number').textContent = 'Book ' + String(index + 1).padStart(2, '0');
+  $('move-book').hidden = books.length < 2 || !canMove(book);
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
   $('byline').textContent = [book.author, book.rating && 'My rating ' + book.rating + '/5'].filter(Boolean).join(' · ');
@@ -261,6 +262,41 @@ $('confirm-reset').onclick = () => {
 $('first').onclick = $('open-add').onclick = () => editor(false);
 $('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor(true);
+
+function commitMove(from, to) {
+  return update(moveBook(books, from, to), 'move', to);
+}
+
+$('move-book').onclick = () => {
+  const rest = books.toSpliced(index, 1);
+  const position = $('destination');
+  $('move-title').textContent = books[index].title;
+  $('destination-label').textContent = 'Position from 1 (bottom) to ' + books.length + ' (top)';
+  position.max = books.length;
+  position.value = index + 1;
+  position.oninput = () => {
+    const to = Number(position.value) - 1;
+    const valid = Number.isInteger(to) && to >= 0 && to < books.length;
+    $('save-move').disabled = !valid || to === index;
+    let hint = '';
+    if (valid) {
+      if (to === 0) hint = 'At the bottom, below ' + rest[0].title;
+      else if (to === rest.length) hint = 'At the top, above ' + rest.at(-1).title;
+      else hint = 'Above ' + rest[to - 1].title + ' and below ' + rest[to].title;
+    }
+    $('neighbors').textContent = hint;
+  };
+  position.oninput();
+  $('move-dialog').showModal();
+  position.select?.();
+};
+$('cancel-move').onclick = () => $('move-dialog').close();
+$('move-form').onsubmit = event => {
+  event.preventDefault();
+  if ($('save-move').disabled) return;
+  $('move-dialog').close();
+  commitMove(index, Number($('destination').value) - 1);
+};
 
 function showBookActions(hit) {
   select(hit, full);
@@ -543,7 +579,7 @@ fileInput.onchange = async () => {
     const changes = rows.some(row => row.status === 'new' || row.status === 'update');
     const missing = rows.some(row => row.status === 'pages');
     status.textContent = missing ? 'Enter whole page counts from 1 to 10,000. Leave a field blank to skip that book.'
-      : changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
+      : changes ? 'Review changes before saving. You can move new undated books after saving.'
       : 'No changes to save.';
     saveImport.disabled = !changes;
     const invalid = new Set();

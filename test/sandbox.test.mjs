@@ -418,3 +418,29 @@ test('choose an imported series on focus, then keep, replace or clear its sugges
   equal($('series-name').textContent, 'Red Rising Saga');
   equal(books().at(-1).volume, undefined);
 });
+
+test('Move in stack uses the displayed book number and keeps the moved book selected', async () => {
+  const { element: $, books } = await sandbox([
+    { title: 'Moon', pages: 70 }, { title: 'Sun', pages: 100, endDate: '2024-01-01' },
+    { title: 'Star', pages: 90, startDate: '2025-01-01' }
+  ]);
+  for (const i of [1, 2]) {
+    $('chart').children[i].onclick();
+    equal($('move-book').hidden, true);
+  }
+  $('chart').children[0].onclick();
+  equal($('move-book').hidden, false);
+  $('move-book').onclick();
+  $('destination').value = '3';
+  $('destination').oninput();
+  equal($('neighbors').textContent, 'At the top, above Star');
+  $('cancel-move').onclick();
+  equal(books()[0].title, 'Moon');
+  $('move-book').onclick();
+  $('destination').value = '2';
+  $('destination').oninput();
+  $('move-form').onsubmit({ preventDefault() {} });
+  deepEqual(books().map(book => book.title), ['Sun', 'Moon', 'Star']);
+  equal($('book-title').textContent, 'Moon');
+  equal($('number').textContent, 'Book 02');
+});

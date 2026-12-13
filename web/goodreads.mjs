@@ -1,4 +1,4 @@
-import { bookDraft, byFinish, pageCount, seriesIndex, seriesKey } from './stack.mjs';
+import { bookDraft, orderStack, pageCount, seriesIndex, seriesKey } from './stack.mjs';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {
@@ -193,9 +193,12 @@ export function previewGoodreads(stack, text, selected, corrections = new Map())
       row.book.pages = pages;
     }
     if (row.status === 'new') books.push(row.book);
-    if (row.status === 'update') books[row.index] = { ...stack[row.index], ...row.fields };
+    if (row.status === 'update') {
+      books[row.index] = { ...stack[row.index], ...row.fields };
+      if (row.fields.endDate) delete books[row.index].manual;
+    }
   }
   const current = books[selected];
-  books.sort(byFinish);
-  return { books, rows, selectedIndex: books.indexOf(current) };
+  const ordered = orderStack(books, stack);
+  return { books: ordered, rows, selectedIndex: ordered.indexOf(current) };
 }

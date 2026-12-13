@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, match, throws } from 'node:assert/strict';
 import { previewGoodreads } from '../web/goodreads.mjs';
-import { editBook, readStack, readingYear, saveStack } from '../web/stack.mjs';
+import { appendBook, canMove, moveBook, editBook, readStack, readingYear, saveStack } from '../web/stack.mjs';
 
 const header = 'Title,Exclusive Shelf,Number of Pages,ISBN,ISBN13,Date Read,Date Added,My Review';
 const csv = (...rows) => [header, ...rows].join('\r\n');
@@ -192,4 +192,29 @@ test('legacy numbered tags match new imports without repeating the suffix', () =
   ]) });
   const { books } = previewGoodreads(saved, csv('"Sun (night  SKY, #2)",read,50,,,,,'));
   deepEqual(books.map(b => [b.series, b.volume]), [['Night Sky', '1.5'], ['Night Sky', '2']]);
+});
+
+test('undated imports can trade places between dated books until a date locks them', () => {
+  const { books } = previewGoodreads([], csv('A,read,100,,,,,', 'B,read,200,,,,,',
+    'Early,read,120,,,2025/01/01,,', 'Late,read,140,,,2025/03/01,,'));
+  const titles = stack => stack.map(b => b.title);
+  const pair = moveBook(moveBook(books, 0, 2), 0, 2);
+  deepEqual(titles(pair), ['Early', 'A', 'B', 'Late']);
+  const reversed = moveBook(pair, 2, 1);
+  let saved = null;
+  const storage = { getItem: () => saved, setItem: (_, value) => saved = value };
+  saveStack(storage, reversed);
+  const more = appendBook(readStack(storage), { title: 'Extra', pages: 70 });
+  saveStack(storage, more, reversed);
+  deepEqual(titles(readStack(storage)), ['Extra', 'Early', 'B', 'A', 'Late']);
+  const start = editBook(more, 2, { startDate: '2025-04-01' });
+  deepEqual(titles(start), ['Extra', 'Early', 'A', 'Late', 'B']);
+  const imported = previewGoodreads(start, csv('A,read,100,,,2024/11/01,,'), 3);
+  deepEqual(titles(imported.books), ['Extra', 'A', 'Early', 'Late', 'B']);
+  equal(imported.selectedIndex, 3);
+  for (const i of [1, 4]) throws(() => moveBook(imported.books, i, 0), RangeError);
+  const cleared = editBook(imported.books, 4, { startDate: '' });
+  equal(canMove(cleared[1]), true);
+  equal(moveBook(cleared, 1, 4).at(-1).title, 'B');
+  equal(moveBook(reversed, 2, 0)[0].title, 'A');
 });
