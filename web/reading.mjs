@@ -76,6 +76,9 @@ export function setupReading(editor, dashboard) {
   const slider = $('page-slider');
   const ruler = $('ruler');
   const floating = $('floating-book');
+  const fill = document.createElement('span');
+  fill.className = 'read-pages';
+  fill.setAttribute('aria-hidden', 'true');
   // Keep the side-to-side treatment available for phone comparison.
   floating.classList.toggle('horizontal', new URLSearchParams(location.search).get('fill') === 'horizontal');
   const error = $('progress-error');
@@ -94,6 +97,7 @@ export function setupReading(editor, dashboard) {
     if (book) {
       floating.value = String(book.pages ?? DEFAULT_PAGES);
       spine(floating, book);
+      floating.append(fill);
       floating.setAttribute('aria-label', 'Update ' + book.title + ', ' + label(book) + ' read');
     }
     dashboard.refresh();
