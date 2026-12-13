@@ -6,15 +6,15 @@ const contacts = {
   'Garden gnome': [[.65, .99, .25], [.28, .97, .26]],
   'Sitting cat': [[.56, .96, .58]],
   Penguin: [[.35, .96, .28], [.61, .98, .28]],
-  'Shopping cart': [[.09, .94, .12], [.29, 1, .12], [.58, .82, .12], [.85, .9, .12]],
+  'Baseball bat': [[.5, .99, .66]],
   Flamingo: [[.38, .994, .2]],
   'Standing reader': [[.45, .96, .32], [.7, .99, .28]],
-  Bookshelf: [[.48, .96, .62]],
-  'Giant teddy bear': [[.49, .95, .57]],
-  'Basketball hoop': [[.59, .97, .54]],
-  'Double-decker bus': [[.44, .99, .16], [.87, .84, .14]],
-  Giraffe: [[.3, .98, .11], [.47, 1, .11], [.65, .97, .11], [.89, .98, .11]],
-  'Small tree': [[.48, .99, .23]]
+  'Library ladder': [[.37, .998, .17], [.93, .99, .14]],
+  Ostrich: [[.38, .99, .23], [.61, .99, .23]],
+  'Longboard surfboard': [[.5, .996, .33]],
+  'Street lamp': [[.5, .994, .58]],
+  Giraffe: [[.22, .99, .14], [.46, 1, .14], [.6, .96, .14], [.85, .97, .14]],
+  'Italian cypress': [[.5, .995, .26]]
 };
 
 function shadow(ctx, x, y, radius) {
@@ -44,15 +44,14 @@ export function createObjectRenderer(repaint) {
     if (!image.complete || !image.naturalWidth) return;
 
     const width = h * object.width / 100;
-    const height = h * (1 + (object.aboveRim ?? 0) / 100);
     ctx.translate(x, floor);
-    // Keep the bookshelf parallel to the spines. Turn figures toward the pile.
-    if (!mobile && object.name !== 'Bookshelf') ctx.scale(-1, 1);
-    ctx.translate(-width / 2, -height);
+    // Turn figures toward the pile.
+    if (!mobile) ctx.scale(-1, 1);
+    ctx.translate(-width / 2, -h);
     for (const [cx, cy, radius] of contacts[object.name]) {
-      shadow(ctx, width * cx, height * cy, width * radius);
+      shadow(ctx, width * cx, h * cy, width * radius);
     }
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, 0, 0, width, height);
+    ctx.drawImage(image, 0, 0, width, h);
   };
 }

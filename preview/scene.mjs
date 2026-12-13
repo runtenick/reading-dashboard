@@ -1,6 +1,6 @@
-import { drawBook } from './book.mjs?v=062c8406fe638b05';
-import { createObjectRenderer } from './objects.mjs?v=062c8406fe638b05';
-import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=062c8406fe638b05';
+import { drawBook } from './book.mjs?v=5f39d52da1b3cb3a';
+import { createObjectRenderer } from './objects.mjs?v=5f39d52da1b3cb3a';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=5f39d52da1b3cb3a';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -27,7 +27,7 @@ export function layout(books, index, full, width, height, cursor = index, object
     ratio = cm * units / sum;
     const h = object.cm * units;
     const w = h * object.width / 100;
-    const extent = Math.max(cm * units + 125, h * (1 + (object.aboveRim ?? 0) / 100));
+    const extent = Math.max(cm * units + 125, h);
     // The ruler starts at -285 and the grip starts at +235. Reserve its
     // touch target in screen pixels, between the subjects on phones.
     const stackWidth = 285 + 235;

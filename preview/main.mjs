@@ -1,10 +1,10 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=062c8406fe638b05';
-import { previewGoodreads } from './goodreads.mjs?v=062c8406fe638b05';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=062c8406fe638b05';
-import { createScene } from './scene.mjs?v=062c8406fe638b05';
+} from './stack.mjs?v=5f39d52da1b3cb3a';
+import { previewGoodreads } from './goodreads.mjs?v=5f39d52da1b3cb3a';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=5f39d52da1b3cb3a';
+import { createScene } from './scene.mjs?v=5f39d52da1b3cb3a';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -97,7 +97,7 @@ function showComparison(adding = false) {
   $('toggle-object').textContent = comparing ? 'Hide' : 'Compare heights';
   if ($('object-name').textContent !== object.name) {
     $('object-name').textContent = object.name;
-    $('object-height').textContent = format(object.cm) + ' cm' + (object.aboveRim ? ' to rim' : '');
+    $('object-height').textContent = format(object.cm) + ' cm';
   }
   showStack(books, index, full, adding, full && comparing ? object : null);
 }
