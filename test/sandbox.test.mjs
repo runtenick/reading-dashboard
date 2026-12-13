@@ -383,3 +383,38 @@ test('Goodreads lets the reader correct one count and skip another before saving
   await $('import-file').onchange();
   equal($('save-import').disabled, true);
 });
+
+test('choose an imported series on focus, then keep, replace or clear its suggested number', async () => {
+  const csv = ['Title,Exclusive Shelf,Number of Pages', ...[1, 2, 3, 4].map(n =>
+    `"Story ${n} (${n === 2 ? 'red   rising saga' : 'Red Rising Saga'}, #${n})",read,120`)].join('\n');
+  const { element: $, books } = await sandbox(previewGoodreads([], csv).books);
+  const save = () => $('add-form').onsubmit({ preventDefault() {} });
+  $('open-add').onclick();
+  $('title').value = 'Story 5';
+  $('pages').value = '400';
+  $('series').onfocus();
+  equal($('suggestions').children.length, 1);
+  $('suggestions').children[0].onclick();
+  equal($('volume').value, '5');
+  equal($('suggested').hidden, false);
+  save();
+  equal(books().every(book => book.series === 'Red Rising Saga'), true);
+  const reload = await sandbox(books());
+  reload.element('chart').children[4].onclick();
+  equal(reload.element('series-name').textContent, 'Red Rising Saga #5');
+  $('edit').onclick();
+  $('series').onfocus();
+  $('suggestions').children[0].onclick();
+  equal($('volume').value, '5');
+  equal($('suggested').hidden, true);
+  $('volume').value = '1.5';
+  $('volume').oninput();
+  save();
+  equal($('series-name').textContent, 'Red Rising Saga #1.5');
+  $('edit').onclick();
+  $('volume').value = '';
+  $('volume').oninput();
+  save();
+  equal($('series-name').textContent, 'Red Rising Saga');
+  equal(books().at(-1).volume, undefined);
+});

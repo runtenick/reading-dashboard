@@ -28,6 +28,8 @@ When you choose "Search", Reading Stack sends your query to [Open Library](https
 
 You can also type a title directly into "Add book". If the search fails or you cannot find your edition, choose "Enter manually" to return to the form. Enter a title and a whole number between 1 and 10,000 pages. If the edition has no page count, enter your own estimate. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
 
+In Add a book or Edit book, tap Series to see existing names. Type to filter the list or create a series. Choose a name to suggest the next whole book number. You can replace it with a number like 1.5 or leave it blank. A book with a saved number keeps it until you change it or remove the series.
+
 Use the pencil to correct a title, author, ISBN, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 
 ## Import from Goodreads

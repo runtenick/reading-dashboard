@@ -185,3 +185,11 @@ test('correct or skip missing and invalid counts without duplicating corrected b
   deepEqual(books, [...preview.books, { title: 'Second', pages: 75 }]);
   deepEqual(previewGoodreads(books, file).books, books);
 });
+
+test('legacy numbered tags match new imports without repeating the suffix', () => {
+  const saved = readStack({ getItem: () => JSON.stringify([
+    { title: 'Moon', pages: 70, series: 'Night Sky #1.5' }
+  ]) });
+  const { books } = previewGoodreads(saved, csv('"Sun (night  SKY, #2)",read,50,,,,,'));
+  deepEqual(books.map(b => [b.series, b.volume]), [['Night Sky', '1.5'], ['Night Sky', '2']]);
+});

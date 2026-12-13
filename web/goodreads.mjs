@@ -1,4 +1,4 @@
-import { bookDraft, byFinish, pageCount } from './stack.mjs';
+import { bookDraft, byFinish, pageCount, seriesIndex, seriesKey } from './stack.mjs';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {
@@ -121,7 +121,7 @@ function matchBook(book, books, { titles, editions, ids }) {
     return { status: 'ambiguous', reason: 'Same title by different authors.' };
   }
   const previous = saved.series ? saved : splitSeries(saved.title);
-  if (book.series && previous.series && (previous.series.toLowerCase() !== book.series.toLowerCase() ||
+  if (book.series && previous.series && (seriesKey(previous.series) !== seriesKey(book.series) ||
       (previous.volume && previous.volume !== book.volume))) {
     return { status: 'ambiguous', reason: 'Different series or volume.' };
   }
@@ -154,8 +154,14 @@ export function previewGoodreads(stack, text, selected, corrections = new Map())
   };
   // Check the whole file before applying changes so conflicting rows cannot win by order.
   const seen = new Map();
+  const tags = seriesIndex(stack);
   for (const row of rows) {
     if (!row.book) continue;
+    if (row.book.series) {
+      const key = seriesKey(row.book.series);
+      if (!tags.has(key)) tags.set(key, { name: row.book.series });
+      row.book.series = tags.get(key).name;
+    }
     Object.assign(row, matchBook(row.book, stack, lookup));
     const keys = ['title:' + titleKey(row.book)];
     if (row.status === 'update') keys.push('stack:' + row.index);

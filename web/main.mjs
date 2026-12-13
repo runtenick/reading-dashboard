@@ -1,6 +1,6 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+  seriesIndex, seriesKey, seriesParts, pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
@@ -341,6 +341,66 @@ for (const field of ['start', 'end']) {
   };
 }
 
+function setupSeries(book) {
+  const tags = seriesIndex(books);
+  const field = $('series'), list = $('suggestions'), number = $('volume');
+  field.value = book?.series ?? '';
+  number.value = book?.volume ?? '';
+  list.hidden = $('suggested').hidden = true;
+  number.disabled = !field.value;
+  let explicit = Boolean(number.value);
+
+  function suggest(tag) {
+    if (explicit) return;
+    number.value = tag ? String(tag.next) : '';
+    $('suggested').hidden = !tag;
+  }
+
+  function show(query) {
+    const matches = [...tags].filter(([key]) => key.includes(query)).map(([, tag]) => tag);
+    if (!matches.length && query) matches.push({ name: field.value.trim() });
+    list.replaceChildren(...matches.map(tag => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'plain';
+      button.textContent = tag.next ? tag.name : 'Create "' + tag.name + '"';
+      button.onmousedown = event => event.preventDefault();
+      button.onclick = () => {
+        field.value = tag.name;
+        number.disabled = false;
+        suggest(tag.next ? tag : null);
+        list.hidden = true;
+        number.focus();
+        number.select?.();
+      };
+      return button;
+    }));
+    list.hidden = !matches.length;
+  }
+
+  field.onfocus = () => show('');
+  field.oninput = () => {
+    const key = seriesKey(field.value);
+    number.disabled = !key;
+    suggest(tags.get(key));
+    show(key);
+  };
+  number.oninput = () => {
+    explicit = true;
+    $('suggested').hidden = true;
+  };
+  $('series-picker').onfocusout = event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) list.hidden = true;
+  };
+  $('series-picker').onkeydown = event => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      field.focus();
+      list.hidden = true;
+    }
+  };
+}
+
 function editor(edit, focus = 'title') {
   const book = edit ? books[index] : null;
   $('add-form').reset();
@@ -356,19 +416,19 @@ function editor(edit, focus = 'title') {
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
   bookPages.reset();
-  $('series').value = book?.series ?? '';
+  setupSeries(book);
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
   $('start-date').oninput();
   $('end-date').oninput();
-  const tags = new Set(books.map(b => b.series).filter(Boolean));
-  $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
     const pages = bookPages.submit();
     if (!pages) return;
+    const { series, volume } = seriesParts($('series').value);
     const input = {
-      title: $('title').value, pages, series: $('series').value,
+      title: $('title').value, pages, series,
+      volume: series ? $('volume').value.trim().replace(',', '.') || volume || '' : '',
       author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
@@ -559,12 +619,12 @@ function find(query = '') {
 }
 
 function results(seriesOnly = false) {
-  const term = $('query').value.trim().toLowerCase();
+  const term = seriesKey($('query').value);
   const matches = [];
   let pages = 0;
   for (let i = books.length - 1; i >= 0; i--) {
     const book = books[i];
-    const series = book.series?.toLowerCase() ?? '';
+    const series = seriesKey(book.series);
     if (seriesOnly ? series !== term : !series.includes(term) && !book.title.toLowerCase().includes(term)) continue;
     const button = document.createElement('button');
     button.className = 'row plain';
