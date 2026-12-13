@@ -47,7 +47,7 @@ test('Full stack fits earned objects on the same baseline and scale, even after 
         ok(Math.abs(figure.h / pile - object.cm * 10 / stackHeightMm(books)) < 1e-6);
         const base = layers[0];
         ok(Math.abs(figure.floor - (base.y + base.h + base.w * .12)) < 1e-6);
-        ok((figure.floor - figure.h * (1 + (object.aboveRim ?? 0) / 100)) * scale >= -height / 2);
+        ok((figure.floor - figure.h) * scale >= -height / 2);
         ok(figure.floor * scale <= height / 2);
         ok(Math.abs(figure.x) + figure.h * object.width / 200 <= width / scale / 2);
         for (const b of layers) {

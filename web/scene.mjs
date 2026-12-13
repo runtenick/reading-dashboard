@@ -27,7 +27,7 @@ export function layout(books, index, full, width, height, cursor = index, object
     ratio = cm * units / sum;
     const h = object.cm * units;
     const w = h * object.width / 100;
-    const extent = Math.max(cm * units + 125, h * (1 + (object.aboveRim ?? 0) / 100));
+    const extent = Math.max(cm * units + 125, h);
     // The ruler starts at -285 and the grip starts at +235. Reserve its
     // touch target in screen pixels, between the subjects on phones.
     const stackWidth = 285 + 235;

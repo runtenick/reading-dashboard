@@ -11,22 +11,22 @@ export function stackHeightMm(books) {
   return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
 }
 
-// Artwork width and backboard clearance are percentages of the measured height.
+// Artwork width as a percentage of the object's height.
 export const milestones = [
   { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp' },
   { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp' },
   { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp' },
   { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp' },
   { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp' },
-  { name: 'Shopping cart', cm: 85, width: 113.6, src: './model-cart.webp' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp' },
   { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp' },
   { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp' },
-  { name: 'Bookshelf', cm: 200, width: 56.1, src: './model-shelf.webp' },
-  { name: 'Giant teddy bear', cm: 250, width: 78.4, src: './model-bear.webp' },
-  { name: 'Basketball hoop', cm: 305, width: 53.5, aboveRim: 32.6, src: './model-hoop.webp' },
-  { name: 'Double-decker bus', cm: 400, width: 199.6, src: './model-bus.webp' },
-  { name: 'Giraffe', cm: 550, width: 51.9, src: './model-giraffe.webp' },
-  { name: 'Small tree', cm: 1000, width: 85.8, src: './model-tree.webp' }
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.

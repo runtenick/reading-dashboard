@@ -499,7 +499,7 @@ test('one import unlocks every comparison reached and corrections and deletions 
   $('full').onclick();
   equal($('object-name').textContent, 'Flamingo');
   equal($('next-unlock').textContent, '? · 42.6 cm to next unlock');
-  for (const name of ['Shopping cart', 'Penguin', 'Sitting cat', 'Garden gnome', 'Rubber duck', 'Coffee mug', 'Flamingo']) {
+  for (const name of ['Baseball bat', 'Penguin', 'Sitting cat', 'Garden gnome', 'Rubber duck', 'Coffee mug', 'Flamingo']) {
     $('previous-object').onclick();
     equal($('object-name').textContent, name);
   }
@@ -512,26 +512,35 @@ test('one import unlocks every comparison reached and corrections and deletions 
   $('add-form').onsubmit({ preventDefault() {} });
   const reload = (await sandbox([], undefined, storage)).element;
   reload('full').onclick();
-  equal(reload('object-name').textContent, 'Shopping cart');
+  equal(reload('object-name').textContent, 'Baseball bat');
   reload('next-object').onclick();
   equal(reload('object-name').textContent, 'Flamingo');
   reload('delete-book').onclick();
   reload('confirm-delete').onclick();
   equal(reload('object-name').textContent, 'Penguin');
   reload('next-object').onclick();
-  equal(reload('object-name').textContent, 'Shopping cart');
+  equal(reload('object-name').textContent, 'Baseball bat');
   reload('next-object').onclick();
   equal(reload('object-name').textContent, 'Flamingo');
   reload('undo-delete').onclick();
 });
 
-test('the tree ends the teaser and cycling wraps to the mug', async () => {
+test('the tallest comparisons show their full heights and wrap to the mug', async () => {
   const { element: $ } = await sandbox(Array.from({ length: 17 }, (_, i) => ({ title: String(i), pages: 10000 })));
   $('full').onclick();
-  equal($('object-name').textContent, 'Small tree');
+  equal($('object-name').textContent, 'Italian cypress');
   equal($('next-unlock').hidden, true);
   $('next-object').onclick();
   equal($('object-name').textContent, 'Coffee mug');
+  for (const [name, height] of [
+    ['Italian cypress', '1,000 cm'], ['Giraffe', '550 cm'], ['Street lamp', '400 cm'],
+    ['Longboard surfboard', '305 cm'], ['Ostrich', '250 cm'], ['Library ladder', '200 cm'],
+    ['Standing reader', '170 cm'], ['Flamingo', '120 cm'], ['Baseball bat', '85 cm']
+  ]) {
+    $('previous-object').onclick();
+    equal($('object-name').textContent, name);
+    equal($('object-height').textContent, height);
+  }
 });
 
 test('the first milestone includes the exact threshold and celebrates only once', async () => {

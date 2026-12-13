@@ -97,7 +97,7 @@ function showComparison(adding = false) {
   $('toggle-object').textContent = comparing ? 'Hide' : 'Compare heights';
   if ($('object-name').textContent !== object.name) {
     $('object-name').textContent = object.name;
-    $('object-height').textContent = format(object.cm) + ' cm' + (object.aboveRim ? ' to rim' : '');
+    $('object-height').textContent = format(object.cm) + ' cm';
   }
   showStack(books, index, full, adding, full && comparing ? object : null);
 }
