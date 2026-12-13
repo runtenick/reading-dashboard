@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, throws } from 'node:assert/strict';
-import { deleteBook, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
+import { readBookmarks, saveBookmarks, deleteBook, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm } from '../web/stack.mjs';
 
 test('five 300-page books stack to 90 mm', () => {
   let books = [];
@@ -99,4 +99,28 @@ test('delete targets one copy, updates History and height, and preserves the ori
   saveStack(storage, deleteBook(remaining, 0));
   deepEqual(readStack(storage, null), []);
   throws(() => deleteBook(original, -1), RangeError);
+});
+
+test('unreadable bookmarks block changes to Currently reading without blocking the stack', () => {
+  const data = new Map();
+  const storage = {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value)
+  };
+  const book = { title: 'Lake', pages: 100, currentPage: 25 };
+  saveBookmarks(storage, [book], []);
+  const [key] = data.keys();
+  for (const page of [101, -1, 0.1, null, '2']) {
+    const invalid = [{ ...book, currentPage: page }];
+    throws(() => saveBookmarks(storage, invalid, [book]));
+    deepEqual(readBookmarks(storage), [book]);
+    const raw = JSON.stringify(invalid);
+    data.set(key, raw);
+    throws(() => readBookmarks(storage));
+    throws(() => saveBookmarks(storage, [], [book]));
+    saveStack(storage, [{ title: 'Other', pages: 60 }]);
+    equal(data.get(key), raw);
+    equal(readStack(storage).length, 1);
+    data.set(key, JSON.stringify([book]));
+  }
 });

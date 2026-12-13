@@ -12,6 +12,8 @@
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17l-7-5Z"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -32,6 +34,9 @@
       <span id="stack-name">My stack</span><svg><use href="#down"/></svg>
     </button>
     <div id="actions">
+      <button id="open-reading" class="plain" aria-label="Currently reading" title="Currently reading">
+        <svg><use href="#bookmark"/></svg><span>Currently reading</span>
+      </button>
       <button id="open-history" class="plain" aria-label="Reading history" title="Reading history" hidden>
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5M13 16V4M18 16V8"/></svg><span>History</span>
       </button>
@@ -76,6 +81,7 @@
         <button id="toggle-object" class="plain"></button>
       </div>
       <canvas id="art" role="slider" aria-label="Selected book in reading order" tabindex="0" aria-orientation="vertical"></canvas>
+      <div id="hover-space"><button id="floating-book" class="binding" hidden></button></div>
       <button id="grip" hidden aria-label="Move selected book" title="Drag to move or tap to choose a position">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l5-4 5 4M7 18l5 4 5-4M7 10h10M7 14h10"/></svg>
       </button>
@@ -97,7 +103,7 @@
       <div class="row heading">
         <h2 id="number"></h2>
         <button class="plain square" id="delete-book" title="Delete book" aria-label="Delete book">
-          <svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+          <svg><use href="#trash"/></svg>
         </button>
         <button class="plain square" id="edit" title="Edit book" aria-label="Edit book"><svg><use href="#pencil"/></svg></button>
       </div>
@@ -212,12 +218,22 @@
       <input id="author" autocomplete="off">
       <div class="edition-fields">
         <div>
-          <label for="pages">Pages <small>Required</small></label>
+          <label for="pages"><span id="pages-label">Pages</span> <small id="pages-required">Required</small></label>
           <input id="pages" inputmode="numeric" required aria-describedby="page-note page-error">
           <small id="page-note">1 to 10,000 whole pages. Your estimate is fine.</small>
           <small id="page-error" role="alert" hidden></small>
         </div>
-        <div>
+        <div id="initial-field" hidden>
+          <div class="toggle" role="group" aria-label="Starting progress unit">
+            <button type="button" id="initial-page-mode">Page</button>
+            <button type="button" id="initial-percent-mode" aria-label="Percentage">%</button>
+          </div>
+          <input id="initial-page" inputmode="numeric" autocomplete="off" aria-describedby="form-error">
+        </div>
+        <button id="reading-extras" type="button" class="plain" aria-controls="isbn-field series-picker volume-label volume dates" hidden>
+          ISBN, series and start date<svg><use href="#down"/></svg>
+        </button>
+        <div id="isbn-field">
           <label for="isbn">ISBN <small>Optional</small></label>
           <input id="isbn" autocomplete="off" spellcheck="false">
         </div>
@@ -227,9 +243,9 @@
         <input id="series" maxlength="80" autocomplete="off" placeholder="Choose or enter a series" aria-controls="suggestions">
         <div id="suggestions" hidden></div>
       </div>
-      <label for="volume">Book number <small id="suggested" hidden>Suggested</small></label>
+      <label id="volume-label" for="volume">Book number <small id="suggested" hidden>Suggested</small></label>
       <input id="volume" inputmode="decimal" autocomplete="off" placeholder="Optional, e.g. 1.5">
-      <fieldset>
+      <fieldset id="dates">
         <legend>Reading dates <small>Optional</small></legend>
         <div class="date-fields">
           <div>
@@ -240,7 +256,7 @@
               <button type="button" class="plain" id="start-clear" aria-label="Clear start date">Clear</button>
             </div>
           </div>
-          <div>
+          <div id="finish-field">
             <label for="end-date">Finished</label>
             <input id="end-date" type="date">
             <div class="row">
@@ -284,6 +300,67 @@
     <div class="row">
       <button id="cancel-import">Cancel</button>
       <button id="save-import" class="primary" disabled>Save changes</button>
+    </div>
+  </dialog>
+  <dialog id="reading" aria-labelledby="reading-heading">
+    <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <div id="reading-header" class="row">
+      <h2 id="reading-heading" tabindex="-1" autofocus><svg><use href="#bookmark"/></svg>Currently reading</h2>
+      <button id="add-reading" class="plain" aria-label="Add a book to Currently reading" hidden><svg><use href="#plus"/></svg><span>Add book</span></button>
+    </div>
+    <p id="reading-warning" role="alert" hidden></p>
+    <div id="reading-desk">
+      <div id="spread">
+        <div class="row" id="reading-info" hidden>
+          <div>
+            <h3 id="reading-title"></h3>
+            <p id="reading-author"></p>
+          </div>
+          <button class="plain square" id="remove-reading" aria-label="Remove book" title="Remove book"><svg><use href="#trash"/></svg></button>
+          <button class="plain square" id="edit-reading" aria-label="Edit book" title="Edit book"><svg><use href="#pencil"/></svg></button>
+        </div>
+        <div id="reading-empty">
+          <h3>Where did you leave off?</h3>
+          <p>Save your page or percentage. Only finished books count toward your stack.</p>
+          <button id="first-reading" class="primary"><svg><use href="#plus"/></svg>Add book</button>
+        </div>
+        <form id="progress-form" hidden>
+          <div id="ruler">
+            <div id="progress-book" aria-hidden="true">
+              <div id="bar-track"></div>
+              <div id="bar-preview"></div>
+              <div id="bar-fill"></div>
+              <div id="bar-gleam"></div>
+            </div>
+            <svg id="glints" viewBox="0 0 52 32" aria-hidden="true">
+              <path d="M25 1Q26 14 36 15Q26 16 25 29Q24 16 14 15Q24 14 25 1Z"/>
+              <path d="M44 9Q45 17 51 18Q45 19 44 27Q43 19 37 18Q43 17 44 9Z"/>
+              <path d="M6 17Q7 23 11 24Q7 25 6 31Q5 25 1 24Q5 23 6 17Z"/>
+            </svg>
+            <div id="ticks"><span id="pin"></span></div>
+            <input id="page-slider" type="range" min="0" aria-label="Move bookmark">
+          </div>
+          <div class="row caption"><span id="saved-page" role="status"></span><span id="remaining"></span></div>
+          <div id="progress-controls" class="row">
+            <div class="toggle" role="group" aria-label="Progress unit">
+              <button type="button" id="page-mode">Page</button>
+              <button type="button" id="percent-mode" aria-label="Percentage">%</button>
+            </div>
+            <div id="progress-value">
+              <input id="current-page" inputmode="numeric" autocomplete="off" aria-describedby="page-of progress-error">
+              <span id="page-of"></span>
+            </div>
+            <button id="save-page" class="primary">Save</button>
+          </div>
+          <label id="finish-include" hidden><input type="checkbox" id="keep-finished" checked> Keep the sample books in my stack</label>
+          <p id="progress-error" role="alert" hidden></p>
+          <button id="add-count" type="button" class="plain" hidden>Add a page count</button>
+        </form>
+      </div>
+      <div id="shelf" hidden>
+        <div class="caption">Also reading</div>
+        <div id="reading-list" role="group" aria-label="Other books in progress"></div>
+      </div>
     </div>
   </dialog>
   <dialog id="history" aria-labelledby="history-heading">

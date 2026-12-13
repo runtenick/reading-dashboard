@@ -10,6 +10,16 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Quick Add and edits save the displayed stack in this browser.
 
+## Save your place
+
+Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
+
+Tap or drag anywhere on the bar or ruler, or type your progress. Choose "Save" to keep your place in this browser. Tap another spine under "Also reading" to switch books. Each book remembers its own unit.
+
+The book you last updated floats above the stack. Its thickness reflects its page count. The color rises as you read, and the dots show how much is left. Tap the book to update your place.
+
+At 100% or the last page, "Save" changes to "Finish". Tap it once to move the book into the stack and count it toward your totals. The app records today as the finish date. You can change the date in the book's details. If you skipped the page count, the stack uses an estimate of 300 pages until you enter one.
+
 ## Browse the stack
 
 - Drag the books, scroll over them or use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
@@ -70,7 +80,7 @@ The timeline shows when your books overlapped. A single date marks one day. With
 
 ## Try a scenario
 
-Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your books and unlocked comparisons after confirmation. Neither action can be undone.
+Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your finished books and unlocked comparisons after confirmation. Both actions leave Currently reading alone. You cannot undo either action.
 
 Quick Add adds a mock book. On a phone, tap the lightning bolt. Enter the page count for each mock book and choose "Add to stack".
 

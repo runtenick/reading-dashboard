@@ -20,6 +20,15 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 - On desktop, select the tallest bar. Focus should show "A Storm of Swords" with 1,177 pages. On a phone, find the same book with search.
 - Select "Morning Star". Tap the Red Rising tag. Check that the four books total 1,974 pages. Choose a result to inspect it in the stack.
 
+## Check Currently reading
+
+1. On a phone, open "Add a book" and "Currently reading". Check that neither dialog opens the keyboard or draws an outline around its heading. Use Tab to check that controls still show keyboard focus.
+2. Start an 800-page book at 38%. Tap near the top of the bar, then drag from the ruler below it. Set progress to 63% and choose "Save". Check that the floating book matches the thickness of an 800-page spine. On iPhone, check that the fill stays parallel to the bottom of the spine and meets the page edges at the same height. The dots should appear only above the fill. Reload and check again. Try the horizontal fill by adding `?fill=horizontal` to the preview URL.
+3. Add a second book at 68.5% with no page count. Switch books under "Also reading". Reload and check that the books keep their own colors, symbols, units and progress. Check that the stack totals, charts and unlocked comparisons still match the original stack.
+4. Save zero, then try a percentage over 100, a negative page, a fractional page and a page past the end. Reload and check that zero is still saved.
+5. Set the first book to page 800. Close without saving and check that the book still floats above the stack. Set it to page 800 again and tap "Finish" twice. Check that one copy lands in the stack with today's date and adds 48 mm. Reload and check the totals, history and the other bookmark.
+6. Finish the second book at 100% with reduced motion enabled. Check that the stack updates immediately, the estimate shows 300 pages and the floating book disappears. Edit the page count and check that it replaces the estimate.
+
 ## Check other stack sizes
 
 - Load four books and use Quick Add with 300 pages. Check that the fifth book brings the height to 9 cm.

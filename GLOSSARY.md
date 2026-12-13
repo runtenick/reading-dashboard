@@ -1,6 +1,8 @@
 # Glossary
 
-**Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. New books require a page count. Older books saved without one still contribute an estimated 300 pages, or 1.8 cm, until you enter a count. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
+A **bookmark** is the page or percentage you save for a book in Currently reading. Zero means you haven't started. Saving the last page or 100% moves the book into the finished stack. Only books in the finished stack count toward totals, charts and milestones.
+
+**Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. Books added directly to the stack require a page count. A book finished by percentage without a page count uses the same estimate as older books with missing counts. Each counts as 300 pages, or 1.8 cm, until you enter a count. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
 
 The **selected book** is the one with the blue spine. The line connects it to its details. Changing views keeps the same book selected.
 

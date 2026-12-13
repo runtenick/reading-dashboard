@@ -79,6 +79,9 @@ button:active { transform: scale(.96) }
 button:disabled { opacity: .38; cursor: default }
 :focus-visible { outline: 3px solid #759bff; outline-offset: 3px }
 
+/* The initial dialog focus keeps mobile keyboards closed. */
+dialog h2[tabindex="-1"]:focus { outline: none }
+
 header, footer, h1, #actions, .row, .hint, #step, .toggle, main h2, .caption {
   display: flex;
   align-items: center;
@@ -110,6 +113,8 @@ main {
   align-items: center;
   padding: 0 var(--inset);
   isolation: isolate;
+}
+main, #spread {
   background-image:
     radial-gradient(ellipse at center, transparent 10%, #f7faff88 80%),
     linear-gradient(#4672be12 1px, transparent 1px),
@@ -279,7 +284,7 @@ dialog p { color: var(--muted); line-height: 1.55; margin: 10px 0 20px }
 label { display: block; font-weight: 550; margin: 22px 0 9px }
 label small { color: var(--muted); font-weight: 400; margin-left: 4px }
 input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
-#keep { width: 17px; height: 17px; accent-color: var(--blue); margin: 0 6px 0 0; vertical-align: middle }
+#keep, #keep-finished { width: 17px; height: 17px; accent-color: var(--blue); margin: 0 6px 0 0; vertical-align: middle }
 #load-scenario, #open-reset, #save { width: 100%; margin-top: 12px }
 #save { margin-top: 26px }
 #mock-note { font-size: 13px }
@@ -293,7 +298,7 @@ input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
 #results button[aria-current=true] { color: var(--blue) }
 #results small { font: 500 12px var(--mono); color: var(--muted); white-space: nowrap }
 
-#open-history { color: var(--blue); padding: 0 9px }
+#open-reading, #open-history { color: var(--blue); padding: 0 9px }
 #reading-dates {
   display: flex;
   padding: 0;
@@ -321,7 +326,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 .date-fields input { min-width: 0; padding: 0 6px; font-size: 16px }
 .date-fields button { height: 36px; padding: 0 4px; font-size: 13px; color: var(--blue) }
 .date-fields button + button { color: var(--muted) }
-#include { margin-top: 12px }
+#include, #finish-include { margin-top: 12px }
 #history { width: min(620px, 94vw) }
 #year { width: auto; font: 500 16px var(--mono) }
 #history p { font-size: 13px; margin: 6px 0 10px }
@@ -362,6 +367,9 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #insight, #difference, dt { font-size: 13px }
   dd { font-size: 14px }
 }
+@media (max-width: 1020px) {
+  #open-reading span { display: none }
+}
 @media (max-width: 880px) {
   #open-history span { display: none }
 }
@@ -373,7 +381,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #menu { margin-left: 12px; padding: 0 5px; font-size: 12px }
   #actions { gap: 6px }
   #find { margin: 0 }
-  #open-history { padding: 0; width: 36px }
+  #open-reading, #open-history { padding: 0; width: 36px }
   #reading-dates { display: inline-flex; min-height: 28px }
   #identity button { vertical-align: middle }
   #quick-add { padding: 0; width: 38px }
@@ -428,7 +436,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   header { padding: 0 12px }
   h1 { font-size: 16px; gap: 6px }
   #menu { height: 44px; margin-left: 0; padding: 0 3px; transform: none }
-  #menu::before { content: ''; position: absolute; top: 0; left: 0; height: 62px; width: 163px }
+  #menu::before { content: ''; position: absolute; top: 0; left: 0; height: 62px; width: 156px }
   #open-add { padding: 0 8px }
   #actions { gap: 5px }
   #find { width: 35px }
@@ -447,9 +455,14 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   .date-fields input { padding: 0 3px }
   #add-form > label { margin-top: 16px }
 }
-@media (min-width: 375px) and (max-width: 440px) {
+@media (max-width: 456px) {
   #actions:has(#open-history:not([hidden])) #open-add span { display: none }
   #actions:has(#open-history:not([hidden])) #open-add { width: 40px }
+}
+@media (max-width: 401px) {
+  #open-add span { display: none }
+  #open-add { width: 40px }
+  #actions { gap: 2px }
 }
 @media (max-width: 410px) {
   #average { display: none }
@@ -473,6 +486,11 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #open-add { width: 40px }
   .metric strong { font-size: 19px }
   #menu.sample::after { left: 42px }
+}
+@media (max-width: 365px) {
+  header:has(#open-history:not([hidden])) h1 { font-size: 0; gap: 0 }
+  header:has(#open-history:not([hidden])) #menu::before { width: 64px }
+  header:has(#open-history:not([hidden])) #menu.sample::after { left: 10px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important }
@@ -560,3 +578,253 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
   #objects button { width: 36px }
   #objects:has(#object-picker[hidden]) button { width: auto }
 }
+
+/* Currently reading */
+.edition-fields:has(#initial-field:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.edition-fields:has(#initial-field:not([hidden])) #isbn-field, #reading-extras { grid-column: 1 / -1 }
+#reading-extras { padding: 0; color: var(--blue); justify-content: flex-start }
+#reading-extras[aria-expanded=true] svg { transform: rotate(180deg) }
+#add-form:has(#reading-extras:not([hidden])) #save { margin-top: 12px }
+#add-form:has(#initial-field:not([hidden])) #pages-required { display: none }
+#initial-field .toggle { padding: 2px; margin: 2px 0 2px; border-radius: 8px; width: fit-content }
+#initial-field button { font-size: 13px; height: 28px; padding: 0 12px; border-radius: 6px }
+#open-reading.has-book svg { fill: var(--blue) }
+#reading {
+  width: min(544px, 94vw);
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#reading-header { padding: 12px 64px 12px 24px; gap: 2px; border-bottom: 1px solid var(--rule) }
+#reading .close { top: 12px; right: 12px }
+#reading-heading { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 20px }
+#reading-heading svg { color: var(--blue); width: 21px; height: 21px }
+#add-reading { color: var(--blue); padding: 0 8px; gap: 4px }
+#reading-warning { padding: 12px 24px; color: #b2223f }
+#spread { background-color: var(--paper); padding: 28px 32px }
+#reading-info { gap: 0 }
+#reading-info button { flex: none; color: var(--muted) }
+#remove-reading { margin-left: auto }
+#remove-reading:hover { color: #b2223f }
+#reading h3 { font-size: 28px; letter-spacing: -.045em; overflow-wrap: anywhere; font-weight: 610 }
+#reading-author { margin: 3px 0 0; overflow-wrap: anywhere }
+#reading-author:empty { display: none }
+#reading-empty { text-align: center; padding: 15px 0 }
+#reading-empty p { max-width: 290px; margin-inline: auto }
+#reading-empty button { padding: 0 28px }
+
+#ruler {
+  --edge: color-mix(in srgb, var(--ink-blue) 70%, #102862);
+  position: relative; margin-top: 38px; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#ruler:active { cursor: grabbing }
+#progress-book {
+  position: relative; z-index: 1; height: 82px; overflow: hidden;
+  border-radius: 10px; border: 1.5px solid var(--edge);
+  box-shadow: 0 12px 16px -10px #143b8566, 0 3px 6px -2px #143b8526;
+}
+#progress-book > div { position: absolute; inset: 0 }
+#bar-track, #bar-fill {
+  display: flex; align-items: center; padding: 0 7%;
+  font-size: clamp(32px, 9.5vw, 46px); font-weight: 590; letter-spacing: -.065em;
+  font-variant-numeric: tabular-nums;
+}
+#bar-track {
+  background: linear-gradient(#cbddff, white 11%, #eef5ff 50%, #e1edff 87%, #afc8f4);
+  color: var(--edge);
+}
+#bar-fill {
+  background: linear-gradient(#ffffff4a, transparent 12%, #001a4f18 84%, #00134555), var(--ink-blue);
+  color: white; clip-path: inset(0 calc(100% - var(--saved)) 0 0);
+}
+#bar-preview {
+  background: var(--ink-blue); opacity: .21;
+  clip-path: inset(0 calc(100% - var(--progress)) 0 0);
+}
+#bar-gleam {
+  background: linear-gradient(112deg, transparent 36%, #ffffff73 50%, transparent 64%);
+  transform: translateX(-100%);
+}
+#bar-track::before, #bar-fill::before {
+  content: ''; position: absolute; inset: 0 3%;
+  border-inline: 4px double currentColor; opacity: .45;
+}
+#bar-track::after, #bar-fill::after, .binding::before {
+  content: ''; mask: var(--ornament) center / contain no-repeat; background: currentColor;
+}
+#bar-track::after, #bar-fill::after {
+  width: 34px; height: 34px; margin-left: auto; opacity: .86;
+}
+#glints {
+  position: absolute; bottom: calc(100% + 7px); left: clamp(14px, var(--progress), 100% - 14px);
+  translate: -50% 0; width: 46px; height: 28px; opacity: 0;
+  fill: var(--ink-blue); stroke: white; pointer-events: none;
+}
+#ticks {
+  position: relative; height: 15px; margin-top: 16px;
+  background:
+    repeating-linear-gradient(90deg, #90a8d1 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(90deg, #a5bada 0 1px, transparent 1px 2%) 0 0 / 100% 7px no-repeat;
+  border-right: 1px solid #90a8d1;
+}
+#pin {
+  position: absolute; left: var(--progress); top: -28px; z-index: 2;
+  width: 24px; height: 24px; border-radius: 50%; translate: -50% 0;
+  background: var(--ink-blue); border: 3px solid white;
+  box-shadow: 0 0 0 1px var(--ink-blue), 0 2px 5px #163c8555;
+}
+#pin::before { content: ''; position: absolute; inset: 5px 6px; border-inline: 1.5px solid white }
+#ruler:active #pin { scale: 1.2 }
+#page-slider {
+  position: absolute; z-index: 3; inset: -10px -12px; width: calc(100% + 24px);
+  height: calc(100% + 20px); margin: 0; padding: 0; border: 0; opacity: 0;
+  cursor: inherit; touch-action: none;
+}
+#ruler:has(:focus-visible) { outline: 3px solid #759bff; outline-offset: 7px }
+#progress-form .caption { font-size: 12px; margin: 8px 0 22px; min-height: 17px }
+#saved-page { color: var(--ink-blue) }
+#saved-page:empty::before { content: 'Tap or drag'; color: var(--muted) }
+#finish-include { font-size: 13px; font-weight: 450; margin-bottom: 0 }
+#progress-controls { gap: 10px }
+#progress-controls .toggle { flex: none }
+#progress-controls .toggle button { padding: 0 14px }
+#page-of { color: var(--muted); padding-right: 10px; white-space: nowrap }
+#progress-value {
+  display: flex; align-items: center; flex: 1; min-width: 0; max-width: 196px;
+  background: white; border: 1px solid #c9d5e7; border-radius: 9px;
+}
+#progress-value:focus-within { outline: 3px solid #759bff; outline-offset: 3px }
+#current-page { font: 500 18px var(--mono); padding: 0 10px; border: 0; outline: none; height: 44px; min-width: 0 }
+#save-page { flex: 1; height: 46px; max-width: 120px }
+#progress-error { color: #b2223f; margin-bottom: 0 }
+#add-count { color: var(--blue); margin-top: 6px; padding: 0; height: 32px; font-size: 13px }
+
+#shelf { padding: 18px 32px 22px; border-top: 1px solid var(--rule) }
+#shelf .caption { margin-bottom: 10px; font-size: 11px }
+#reading-list { display: flex; flex-direction: column; gap: 6px; max-height: 156px; overflow: auto; scrollbar-width: thin }
+button.binding, button.binding:hover {
+  flex: none; gap: 12px; justify-content: flex-start; height: 46px;
+  font-size: 15px; font-weight: 580;
+  color: color-mix(in srgb, var(--ink-blue) 45%, var(--ink));
+  border-color: color-mix(in srgb, var(--ink-blue) 65%, white);
+  background:
+    linear-gradient(#fff9, transparent 18%, #d2e1ff12 82%, #193f8c1f),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink-blue) 25%, white) var(--progress), #f7fbff var(--progress));
+  box-shadow: inset 0 -3px var(--ink-blue);
+  border-radius: 7px; outline-offset: -3px;
+}
+.binding::before { width: 21px; height: 21px; flex: none; color: var(--ink-blue) }
+.binding span { overflow: hidden; text-overflow: ellipsis }
+.binding small { font: 500 14px var(--mono); margin-left: auto }
+@media (hover: hover) {
+  button.binding:hover { border-color: var(--ink-blue); filter: saturate(1.3) brightness(.98) }
+}
+
+@media (max-width: 540px) {
+  #reading-header { padding: 8px 52px 8px 16px }
+  #reading-heading { font-size: 18px; gap: 6px }
+  #reading .close { top: 8px; right: 6px }
+  #spread { padding: 20px 18px; background-size: auto, 24px 24px, 24px 24px }
+  #reading h3 { font-size: 22px }
+  #reading-author { font-size: 13px }
+  #ruler { margin-top: 28px }
+  #bar-track::after, #bar-fill::after { width: 25px; height: 25px }
+  #progress-controls { gap: 6px }
+  #progress-controls .toggle button { padding: 0 10px }
+  #progress-form .caption { font-size: 11px; margin-bottom: 16px }
+  #save-page { padding: 0 8px; flex: 0 0 74px }
+  #current-page { font-size: 16px; padding: 0 8px }
+  #page-of { font-size: 12px; padding-right: 8px }
+  #shelf { padding: 16px 18px 20px }
+  button.binding { padding: 0 12px; gap: 9px; font-size: 14px }
+}
+@media (max-width: 400px) {
+  #add-reading span { display: none }
+  #add-reading { width: 40px }
+}
+@media (max-width: 370px) {
+  #spread, #shelf { padding-inline: 14px }
+  #progress-controls .toggle button { padding: 0 8px }
+  #save-page { flex-basis: 62px }
+  #page-of { display: none }
+}
+
+/* Let the ink rise to the saved bookmark when the reader returns to the stack. */
+@property --progress {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
+/* Match the projection of the top cover in the stack. */
+#hover-space { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+#floating-book {
+  --h: var(--thickness, 42px);
+  isolation: isolate; position: absolute; height: var(--h); padding: 0 15px; font-size: min(17px, var(--h) * .53);
+  pointer-events: auto; transform-origin: top left; transition: none;
+  box-shadow: inset 0 -3px var(--ink-blue), 0 16px 16px -8px #27498555;
+}
+#floating-book::before { height: min(21px, var(--h) * .85) }
+#floating-book small { font-size: min(14px, var(--h) * .48) }
+#floating-book::after {
+  content: ''; position: absolute; left: 3px; right: 2px; bottom: 100%; height: 79px;
+  transform-origin: left bottom; transform: skewX(-54.25deg);
+  border: 1.4px dashed var(--ink-blue); border-radius: 4px; background:
+    linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink-blue) 18%, white) var(--progress), #eaf3ff9c var(--progress));
+}
+#floating-book small::after, .read-pages::after {
+  content: ''; position: absolute; left: 100%; width: 110px; box-sizing: border-box;
+  transform-origin: left top; transform: skewY(-35.75deg);
+}
+#floating-book small::after {
+  top: -1px; height: var(--h);
+  border: 1px solid var(--ink-blue); border-block-width: min(3px, var(--h) * .1); border-radius: 3px;
+  background: repeating-linear-gradient(#d7e6ff 0 2px, #97afdf 2px 3px);
+}
+/* Read pages build up from the base. The dotted portion is still to come. */
+#floating-book:not(.horizontal) {
+  --read: color-mix(in srgb, var(--ink-blue) 32%, white);
+  --dots: radial-gradient(color-mix(in srgb, var(--ink-blue) 42%, transparent) 1px, transparent 1.3px) 0 0 / 7px 7px;
+  border: 1.4px dashed var(--ink-blue);
+  background:
+    linear-gradient(0deg, #102e651e, transparent 14%, transparent 88%, #ffffffa1),
+    linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px),
+    var(--dots), #f5f9ffd9;
+  box-shadow: inset 0 -2px var(--ink-blue), 0 16px 16px -8px #27498555;
+}
+#floating-book:not(.horizontal)::after {
+  background: linear-gradient(90deg, transparent 10px, #a4bdec 10px 11px, transparent 11px), var(--dots), #edf5ffad;
+  opacity: .8;
+}
+#floating-book:not(.horizontal) small::after {
+  z-index: -2; border-style: dashed; border-width: 1.4px;
+  background: var(--dots), #f5f9ffbc;
+}
+/* Project a single bottom-aligned fill onto both faces so their edges meet. */
+.horizontal .read-pages { display: none }
+#floating-book .read-pages {
+  position: absolute; inset: auto 0 0; height: var(--progress); overflow: visible;
+  z-index: -1; pointer-events: none; border-radius: 0 0 6px 6px;
+  background-color: var(--read);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--ink-blue) 55%, white),
+    inset 0 -2px var(--ink-blue), inset 0 -6px 6px -4px #102e651e;
+}
+.read-pages::after {
+  top: 0; height: 100%; border-radius: 0 0 3px 0;
+  background: repeating-linear-gradient(#31539326 0 1px, transparent 1px 3px), var(--read);
+}
+#stage:has(#empty:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+}
+#stage:has(#empty:not([hidden])) #hover-space, #empty {
+  position: static; text-align: center; overflow: visible;
+}
+#stage:has(#empty:not([hidden])) #floating-book {
+  position: relative; transform: none !important; visibility: visible !important;
+  width: min(85%, 320px) !important;
+}
+#stage:has(#empty:not([hidden])) #floating-book::after,
+#stage:has(#empty:not([hidden])) #floating-book small::after,
+#stage:has(#empty:not([hidden])) .read-pages::after,
+#stage:has(#floating-book:not([hidden])) #empty > svg { display: none }

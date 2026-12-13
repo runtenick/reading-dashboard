@@ -2,7 +2,7 @@
 const ink = '#24467f';
 const blue = '#1656f5';
 const fine = '#7394cd';
-const glyphs = [
+export const glyphs = [
   'M0 -9 9 7H-9ZM0 -2 5 7H-5Z',
   'M-8 0H8M0 -8V8M-6 -6 6 6M6 -6 -6 6',
   'M0 -9 8 0 0 9 -8 0ZM0 -4 4 0 0 4 -4 0Z',

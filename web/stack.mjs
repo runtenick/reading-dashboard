@@ -212,9 +212,9 @@ export function bookDraft(input) {
   return book;
 }
 
-function manualBook(books, input) {
+function manualBook(books, input, needsPages = true) {
   const book = bookDraft(input);
-  if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  if (needsPages && !book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
   if (book.series) book.series = seriesIndex(books).get(seriesKey(book.series))?.name ?? book.series;
   return book;
 }
@@ -226,9 +226,9 @@ export function appendBook(books, input) {
   return orderStack([...books, book], books);
 }
 
-export function readStack(storage, fallback = []) {
-  const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return fallback;
+function readBooks(storage, key) {
+  const saved = storage.getItem(key);
+  if (saved === null) return null;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
@@ -246,7 +246,85 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return orderStack(books);
+  return books;
+}
+
+export function readStack(storage, fallback = []) {
+  const books = readBooks(storage, STORAGE_KEY);
+  return books ? orderStack(books) : fallback;
+}
+
+// A bookmark, even on the last page, never adds a spine or earns a milestone.
+const READING_KEY = STORAGE_KEY + '.reading';
+
+export function currentPage(value, pages) {
+  const raw = String(value ?? '').trim();
+  return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
+}
+
+// Keep the value the reader entered. The other unit is only a display conversion.
+export function progressPercent(book) {
+  return book.percent ?? Math.round(book.currentPage * 10000 / book.pages) / 100;
+}
+
+export function progressValue(value, pages, byPercent) {
+  if (byPercent) {
+    const raw = String(value).trim().replace(',', '.');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
+      throw new RangeError('Enter a percentage from 0 to 100 with up to two decimal places.');
+    }
+    return { percent: Number(raw) };
+  }
+  const page = currentPage(value, pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + pages + '.');
+  return { currentPage: page };
+}
+
+export function bookInProgress(books, input) {
+  const byPercent = input.percent !== undefined;
+  const book = manualBook(books, input, !byPercent || Boolean(String(input.pages ?? '').trim()));
+  return { ...book, ...progressValue(input.percent ?? input.currentPage, book.pages, byPercent) };
+}
+
+function checkBookmarks(books) {
+  for (const { pages, currentPage: page, percent, endDate } of books) {
+    const valid = percent === undefined
+      ? pages && Number.isInteger(page) && page >= 0 && page <= pages
+      : page === undefined && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+    if (endDate || !valid || pageCount(pages) !== pages) throw new TypeError('Invalid saved bookmark.');
+  }
+}
+
+export function readBookmarks(storage) {
+  const books = readBooks(storage, READING_KEY) ?? [];
+  checkBookmarks(books);
+  return books;
+}
+
+export function saveBookmarks(storage, books, expected) {
+  checkBookmarks(books);
+  checkUnchanged(readBookmarks(storage), expected);
+  storage.setItem(READING_KEY, JSON.stringify(books));
+}
+
+// Write the finished copy first so a failed save can never lose the bookmark.
+export function finishBook(storage, { book, endDate, stack, expectedStack, remaining, expectedBookmarks }) {
+  const finished = bookDraft({ ...book, endDate });
+  const next = orderStack([...stack, finished], stack);
+  checkUnchanged(readBookmarks(storage), expectedBookmarks);
+  const previous = storage.getItem(STORAGE_KEY);
+  saveStack(storage, next, expectedStack);
+  try {
+    saveBookmarks(storage, remaining, expectedBookmarks);
+  } catch (error) {
+    // Restore the exact previous stack, including the unsaved first-visit sample.
+    if (storage.getItem(STORAGE_KEY) === JSON.stringify(next)) {
+      if (previous === null) storage.removeItem(STORAGE_KEY);
+      else storage.setItem(STORAGE_KEY, previous);
+    }
+    throw error;
+  }
+  return next;
 }
 
 export function saveStack(storage, books, expected) {
