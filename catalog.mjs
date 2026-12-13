@@ -56,5 +56,6 @@ export async function findEditions(query, author, signal) {
   const data = await request('/api/books', { bibkeys: keys.join(','), format: 'json', jscmd: 'data' }, signal);
   return keys.map(key => data[key])
     .filter(book => typeof book?.title === 'string' && book.title.trim())
-    .map(book => edition(book, isbn));
+    .map(book => edition(book, isbn))
+    .sort((a, b) => Number(!a.pages) - Number(!b.pages));
 }

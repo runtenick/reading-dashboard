@@ -1,10 +1,10 @@
 import {
   readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=21980fd8ff02323c';
-import { previewGoodreads } from './goodreads.mjs?v=21980fd8ff02323c';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=21980fd8ff02323c';
-import { createScene } from './scene.mjs?v=21980fd8ff02323c';
+  pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+} from './stack.mjs?v=1244dd87afc36912';
+import { previewGoodreads } from './goodreads.mjs?v=1244dd87afc36912';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=1244dd87afc36912';
+import { createScene } from './scene.mjs?v=1244dd87afc36912';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -166,17 +166,59 @@ $('load-scenario').onclick = () => {
   $('confirm-reset').textContent = 'Load scenario';
   $('reset-dialog').showModal();
 };
-$('quick-add').onclick = () => {
-  try {
-    const next = appendMockBook(books, $('mock-pages').value);
-    $('mock-error').hidden = true;
-    update(next, 'add');
-  } catch (error) {
-    $('mock-error').textContent = error.message;
-    $('mock-error').hidden = false;
-    $('settings').showModal();
-    $('mock-pages').focus();
+const quick = $('quick-dialog');
+function pageField(input, note, error) {
+  function reset() {
+    input.removeAttribute('aria-invalid');
+    error.hidden = true;
+    note.hidden = false;
   }
+
+  function validate() {
+    const pages = pageCount(input.value);
+    if (pages) {
+      reset();
+    } else {
+      input.setAttribute('aria-invalid', 'true');
+      note.hidden = true;
+      error.hidden = false;
+      error.textContent = input.value.trim()
+        ? 'Enter a whole number from 1 to 10,000.'
+        : 'Enter a page count to save this book.';
+    }
+    return pages;
+  }
+
+  function submit() {
+    const pages = validate();
+    if (!pages) input.focus();
+    return pages;
+  }
+
+  input.oninvalid = event => {
+    event.preventDefault();
+    submit();
+  };
+  input.oninput = () => {
+    if (!error.hidden) validate();
+  };
+  return { reset, submit };
+}
+
+const mockPages = pageField($('mock-pages'), $('mock-note'), $('mock-error'));
+const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
+$('quick-add').onclick = () => {
+  $('mock-pages').value = '';
+  mockPages.reset();
+  quick.showModal();
+};
+$('cancel-quick').onclick = () => quick.close();
+$('quick-form').onsubmit = event => {
+  event.preventDefault();
+  const pages = mockPages.submit();
+  if (!pages) return;
+  quick.close();
+  update(appendMockBook(books, pages), 'add');
 };
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
@@ -313,6 +355,7 @@ function editor(edit, focus = 'title') {
   $('include').hidden = !sample || edit;
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
+  bookPages.reset();
   $('series').value = book?.series ?? '';
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
@@ -322,8 +365,10 @@ function editor(edit, focus = 'title') {
   $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
+    const pages = bookPages.submit();
+    if (!pages) return;
     const input = {
-      title: $('title').value, pages: $('pages').value, series: $('series').value,
+      title: $('title').value, pages, series: $('series').value,
       author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
@@ -388,8 +433,9 @@ $('lookup-form').onsubmit = async event => {
       button.onclick = () => {
         for (const field of ['title', 'author', 'isbn', 'pages']) $(field).value = book[field] ?? '';
         $('form-error').hidden = true;
+        bookPages.reset();
         lookup.close();
-        $('title').focus();
+        $(book.pages ? 'title' : 'pages').focus();
       };
       $('editions').append(button);
     }
@@ -431,13 +477,29 @@ fileInput.onchange = async () => {
   try {
     const text = await file.text();
     if (file !== fileInput.files[0]) return;
-    const { books: next, rows, selectedIndex } = previewGoodreads(sample ? [] : books, text, index);
+    const base = sample ? [] : books;
+    const { rows } = previewGoodreads(base, text, index);
+    const corrections = new Map();
     const changes = rows.some(row => row.status === 'new' || row.status === 'update');
-    status.textContent = changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
+    const missing = rows.some(row => row.status === 'pages');
+    status.textContent = missing ? 'Enter whole page counts from 1 to 10,000. Leave a field blank to skip that book.'
+      : changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
       : 'No changes to save.';
-    showPreview(rows);
     saveImport.disabled = !changes;
+    const invalid = new Set();
+    showPreview(rows, (rowIndex, input) => {
+      const value = input.value.trim();
+      const pages = pageCount(value);
+      if (pages) corrections.set(rowIndex, pages);
+      else corrections.delete(rowIndex);
+      if (value && !pages) invalid.add(rowIndex);
+      else invalid.delete(rowIndex);
+      input.setAttribute('aria-invalid', String(invalid.has(rowIndex)));
+      saveImport.disabled = invalid.size > 0 || (!changes && !corrections.size);
+    });
     saveImport.onclick = () => {
+      if (saveImport.disabled) return;
+      const { books: next, selectedIndex } = previewGoodreads(base, text, index, corrections);
       if (update(next, 'import', selectedIndex)) importDialog.close();
     };
   } catch (error) {
@@ -445,15 +507,15 @@ fileInput.onchange = async () => {
   }
 };
 
-function showPreview(rows) {
-  const groups = { new: 'New books', update: 'Updates', ambiguous: 'Ambiguous · skipped', skip: 'Skipped' };
+function showPreview(rows, correct) {
+  const groups = { pages: 'Needs a page count', new: 'New books', update: 'Updates', ambiguous: 'Ambiguous · skipped', skip: 'Skipped' };
   for (const [status, label] of Object.entries(groups)) {
     const matches = rows.filter(row => row.status === status);
     if (!matches.length) continue;
     const section = document.createElement('details');
     const summary = document.createElement('summary');
     summary.textContent = label + ' · ' + format(matches.length);
-    section.open = status !== 'skip' && matches.length <= 8;
+    section.open = status === 'pages' || (status !== 'skip' && matches.length <= 8);
     section.append(summary);
     for (const row of matches) {
       const item = document.createElement('div');
@@ -464,11 +526,23 @@ function showPreview(rows) {
         row.reason, status === 'update' && fields.title && 'New title “' + fields.title + '”',
         author, rating && 'My rating ' + rating + '/5',
         volume && 'Inferred series ' + (series || row.book.series) + ' #' + volume,
-        pages ? format(pages) + ' pages' : status === 'new' && 'Estimated 300 pages',
+        pages && format(pages) + ' pages',
         endDate && 'Finished ' + endDate, isbn && 'ISBN ' + isbn, goodreadsId && 'Goodreads ID ' + goodreadsId
       ].filter(Boolean).join(' · ');
       const title = status === 'update' ? 'Book ' + (row.index + 1) + ' · ' + books[row.index].title : row.title;
       item.append(status === 'new' ? fields.title : title || 'Untitled', note);
+      if (status === 'pages') {
+        const input = document.createElement('input');
+        input.inputMode = 'numeric';
+        input.placeholder = 'Pages or leave blank to skip';
+        input.setAttribute('aria-label', 'Pages for ' + row.title);
+        input.oninput = () => {
+          correct(row.rowIndex, input);
+          note.textContent = !input.value.trim() ? 'Skipped unless you enter a count'
+            : pageCount(input.value) ? 'Ready to import' : 'Enter a whole number from 1 to 10,000';
+        };
+        item.append(input);
+      }
       section.append(item);
     }
     $('import-preview').append(section);
