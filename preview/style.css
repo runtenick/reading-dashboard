@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=877af82ad89dda77') format('woff2');
+  src: url('./inter.woff2?v=79b065fbd5bc617b') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=877af82ad89dda77') format('woff2');
+  src: url('./plex.woff2?v=79b065fbd5bc617b') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -508,3 +508,10 @@ input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
 #page-note, #page-error, #mock-error { display: block; margin-top: 6px; line-height: 1.4 }
 #import-preview input { margin-top: 8px }
 #mock-error { margin-bottom: 20px }
+
+#suggestions { max-height: 150px; overflow: auto; border-bottom: 1px solid var(--rule) }
+#suggestions button {
+  width: 100%; justify-content: flex-start; height: auto; min-height: 42px; padding: 8px 12px;
+  white-space: normal; overflow-wrap: anywhere; text-align: left; color: var(--blue);
+}
+#suggested { color: var(--blue) }

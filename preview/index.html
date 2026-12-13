@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f6f9ff">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./inter.woff2?v=877af82ad89dda77" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=877af82ad89dda77">
-  <script type="module" src="./main.mjs?v=877af82ad89dda77"></script>
+  <link rel="preload" href="./inter.woff2?v=79b065fbd5bc617b" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=79b065fbd5bc617b">
+  <script type="module" src="./main.mjs?v=79b065fbd5bc617b"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -200,9 +200,13 @@
           <input id="isbn" autocomplete="off" spellcheck="false">
         </div>
       </div>
-      <label for="series">Series <small>Optional</small></label>
-      <input id="series" list="suggestions" maxlength="80" autocomplete="off" placeholder="Choose or enter a series">
-      <datalist id="suggestions"></datalist>
+      <div id="series-picker">
+        <label for="series">Series <small>Optional</small></label>
+        <input id="series" maxlength="80" autocomplete="off" placeholder="Choose or enter a series" aria-controls="suggestions">
+        <div id="suggestions" hidden></div>
+      </div>
+      <label for="volume">Book number <small id="suggested" hidden>Suggested</small></label>
+      <input id="volume" inputmode="decimal" autocomplete="off" placeholder="Optional, e.g. 1.5">
       <fieldset>
         <legend>Reading dates <small>Optional</small></legend>
         <div class="date-fields">
