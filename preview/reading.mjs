@@ -1,5 +1,5 @@
-import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=5cb0a6e53efcb0d3';
-import { glyphs } from './book.mjs?v=5cb0a6e53efcb0d3';
+import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=62a6f8681fbbec26';
+import { glyphs } from './book.mjs?v=62a6f8681fbbec26';
 
 // A conversion must never turn an unfinished bookmark into a finish.
 function pageAtPercent(percent, pages) {
@@ -76,6 +76,9 @@ export function setupReading(editor, dashboard) {
   const slider = $('page-slider');
   const ruler = $('ruler');
   const floating = $('floating-book');
+  const fill = document.createElement('span');
+  fill.className = 'read-pages';
+  fill.setAttribute('aria-hidden', 'true');
   // Keep the side-to-side treatment available for phone comparison.
   floating.classList.toggle('horizontal', new URLSearchParams(location.search).get('fill') === 'horizontal');
   const error = $('progress-error');
@@ -94,6 +97,7 @@ export function setupReading(editor, dashboard) {
     if (book) {
       floating.value = String(book.pages ?? DEFAULT_PAGES);
       spine(floating, book);
+      floating.append(fill);
       floating.setAttribute('aria-label', 'Update ' + book.title + ', ' + label(book) + ' read');
     }
     dashboard.refresh();
