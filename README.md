@@ -18,15 +18,15 @@ On your first visit, you can explore a sample of 22 books without saving it. Cho
 
 ## Move an undated book
 
-New books without dates start below the dated books. Hold a spine until it moves forward, then drag it up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
+New books without dates start below the dated books. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
 
-For a long move, choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
+For a long move, tap the handle or choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
 
 Adding either reading date by hand or through an import puts the book back in chronological order. Clear both dates to move it again.
 
 ## Delete a book
 
-Choose the trash icon beside the selected book or hold a spine, release it in place and choose "Delete book". Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
+Choose the trash icon beside the selected book. Check the title before you confirm. You have six seconds to choose "Undo" and restore the book to its original position. Changing the stack again or reloading the page ends that option.
 
 ## Add and edit books
 

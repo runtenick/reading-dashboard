@@ -128,7 +128,7 @@ export function dropPosition(layers, from, distance) {
   return to;
 }
 
-export function createScene(canvas, anchor, select, showBookActions, commitMove, status) {
+export function createScene(canvas, anchor, select, grip, commitMove, status) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 820px)');
@@ -186,6 +186,11 @@ export function createScene(canvas, anchor, select, showBookActions, commitMove,
       x += b.active * (b.x + (mobile.matches ? 0 : b.w + b.d * .64));
       y += b.active * (b.y + b.h / 2 + (mobile.matches ? 0 : b.w * .12 - b.d * .64 * .6));
       weight += b.active;
+    }
+    if (!grip.hidden) {
+      const row = height / 2 + y * scale / weight;
+      grip.style.top = clamp(row, 22, height - 22) + 'px';
+      grip.style.left = Math.min(width - 28, width / 2 + 235 * scale + 24) + 'px';
     }
     const rail = Math.max(22, (width - 660) / 2 + 22) - width / 2;
     pointer(ctx, x * scale / weight, y * scale / weight,
@@ -302,7 +307,7 @@ export function createScene(canvas, anchor, select, showBookActions, commitMove,
     const distance = -dy / original.scale + offset;
     const to = dropPosition(original.layers, from, distance);
     status.textContent = cancel ? 'Release to cancel' : 'Position ' + (to + 1) + ' of ' + books.length
-      + (drag.moved ? ' · Slide sideways to cancel' : ' · Drag to move');
+      + ' · Slide sideways to cancel';
     if (drag.to === to && drag.lastOffset === offset) return;
 
     // Follow each book through the animation, including when reversing.
@@ -324,17 +329,16 @@ export function createScene(canvas, anchor, select, showBookActions, commitMove,
     } else schedule();
   }
 
-  function startMove(hit) {
+  function startMove() {
+    suppressClick = true;
     const original = structuredClone(current);
-    select(hit, full);
     landing = 0;
-    Object.assign(drag, { held: true, from: hit, to: hit, original, dy: 0, offset: 0 });
+    Object.assign(drag, { held: true, from: index, to: index, original, dy: 0, offset: 0 });
     status.hidden = false;
     navigator.vibrate?.(12);
-    previewMove();
     // Pan at the edges in Focus so distant positions are reachable.
     if (!full) drag.scroll = setInterval(() => {
-      if (!drag.moved || drag.cancel) return;
+      if (drag.cancel) return;
       const y = drag.y + drag.dy - canvas.getBoundingClientRect().top;
       const step = y < 36 ? 1 : y > height - 36 ? -1 : 0;
       if (!step || !books[drag.to + step]) return;
@@ -343,32 +347,30 @@ export function createScene(canvas, anchor, select, showBookActions, commitMove,
     }, 40);
   }
 
-  canvas.oncontextmenu = event => event.preventDefault();
-  canvas.onpointerdown = event => {
-    if (!event.isPrimary || event.button || !current) return;
+  // A pointer release after a drag also fires click. Keep taps and keyboard activation.
+  let suppressClick = false;
+  grip.addEventListener('click', event => {
+    if (suppressClick && event.detail) event.stopImmediatePropagation();
+  }, true);
+  canvas.oncontextmenu = grip.oncontextmenu = event => event.preventDefault();
+  canvas.onpointerdown = grip.onpointerdown = event => {
+    if (!event.isPrimary || event.button || !current || drag) return;
+    suppressClick = false;
+    const moving = event.currentTarget === grip;
+    if (moving && !canMove(books[index])) return;
     wheelCursor = undefined;
-    canvas.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, y: event.clientY, start: index, moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
-    const hit = bookAt(event);
-    if (hit === -1) return;
-    const gesture = drag;
-    drag.hold = setTimeout(() => {
-      if (drag !== gesture) return;
-      if (canMove(books[hit]) && books.length > 1) startMove(hit);
-      else {
-        drag = null;
-        showBookActions(hit);
-      }
-    }, 550);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, start: index, moving,
+      moved: false, velocity: 0, last: event.clientY, time: event.timeStamp };
   };
-  canvas.onpointermove = event => {
+  canvas.onpointermove = grip.onpointermove = event => {
     if (!drag || !event.isPrimary) return;
     const dy = event.clientY - drag.y;
-    if (Math.abs(dy) > 5 || Math.abs(event.clientX - drag.x) > 5) clearTimeout(drag.hold);
     if (Math.abs(dy) > 5) drag.moved = true;
+    if (drag.moving && drag.moved && !drag.held) startMove();
     if (drag.held) {
       drag.cancel = Math.abs(event.clientX - drag.x) > Math.min(110, width * .23);
-      drag.dy = drag.moved ? dy : 0;
+      drag.dy = dy;
       previewMove();
       return;
     }
@@ -388,26 +390,27 @@ export function createScene(canvas, anchor, select, showBookActions, commitMove,
     drag = null;
     if (current) browse(index, true);
   }
+  grip.onlostpointercapture = grip.onpointercancel = cancelDrag;
   canvas.onlostpointercapture = canvas.onpointercancel = cancelDrag;
   window.addEventListener('blur', cancelDrag);
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') cancelDrag();
   });
-  canvas.onpointerup = event => {
+  canvas.onpointerup = grip.onpointerup = event => {
     if (!drag || !event.isPrimary) return;
     const gesture = drag;
     if (gesture.held) {
-      const { from, to, moved, cancel } = gesture;
+      const { from, to, cancel } = gesture;
       stopMove();
       if (!cancel && from !== to && commitMove(from, to)) {
         navigator.vibrate?.(8);
         return;
       }
       update(books, index, full);
-      if (!cancel && !moved) showBookActions(from);
       return;
     }
     drag = null;
+    if (gesture.moving) return;
     if (gesture.moved) {
       const flick = !reduced.matches && event.timeStamp - gesture.time < 60;
       browse(index + (flick ? clamp(gesture.velocity * 2, -5, 5) : 0), true);

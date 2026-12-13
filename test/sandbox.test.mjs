@@ -427,10 +427,13 @@ test('Move in stack uses the displayed book number and keeps the moved book sele
   for (const i of [1, 2]) {
     $('chart').children[i].onclick();
     equal($('move-book').hidden, true);
+    equal($('grip').hidden, true);
   }
   $('chart').children[0].onclick();
   equal($('move-book').hidden, false);
-  $('move-book').onclick();
+  equal($('grip').hidden, false);
+  $('grip').onclick();
+  equal($('move-dialog').open, true);
   $('destination').value = '3';
   $('destination').oninput();
   equal($('neighbors').textContent, 'At the top, above Star');
@@ -443,4 +446,20 @@ test('Move in stack uses the displayed book number and keeps the moved book sele
   deepEqual(books().map(book => book.title), ['Sun', 'Moon', 'Star']);
   equal($('book-title').textContent, 'Moon');
   equal($('number').textContent, 'Book 02');
+});
+
+test('opening book forms leaves text entry to the reader', async () => {
+  const { element: $ } = await sandbox(stack.sampleStack());
+  const focused = [];
+  for (const id of ['title', 'series', 'start-date', 'end-date', 'destination']) {
+    $(id).focus = () => focused.push(id);
+    $(id).select = () => focused.push(id);
+  }
+  for (const id of ['open-add', 'edit', 'series-tag', 'reading-dates']) {
+    $(id).onclick();
+    equal($('add-dialog').open, true);
+    $('add-dialog').close();
+  }
+  $('move-book').onclick();
+  deepEqual(focused, []);
 });

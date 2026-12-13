@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select, showBookActions, commitMove, $('moving'));
+const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let books = [], savedBooks = [], scenario, stats, index, full;
 let canSave = true, sample = false;
@@ -103,7 +103,10 @@ function select(next, overview = false, adding = false) {
   index = next;
   full = Boolean(overview);
   const book = books[index];
-  if (!book) return showStack(books, -1, false);
+  if (!book) {
+    $('grip').hidden = true;
+    return showStack(books, -1, false);
+  }
   const { pages, share, difference, label } = bookStats(book, stats);
   $('chart').children[index].setAttribute('aria-current', 'true');
   $('focus').setAttribute('aria-pressed', String(!full));
@@ -112,7 +115,7 @@ function select(next, overview = false, adding = false) {
   $('older').disabled = index === 0;
   $('position').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(books.length).padStart(2, '0');
   $('number').textContent = 'Book ' + String(index + 1).padStart(2, '0');
-  $('move-book').hidden = books.length < 2 || !canMove(book);
+  $('grip').hidden = $('move-book').hidden = books.length < 2 || !canMove(book);
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
   $('byline').textContent = [book.author, book.rating && 'My rating ' + book.rating + '/5'].filter(Boolean).join(' · ');
@@ -150,6 +153,7 @@ document.onkeydown = event => {
   if (event.key === '/') {
     event.preventDefault();
     find();
+    $('query').focus();
     return;
   }
   const keys = { ArrowUp: index + 1, ArrowDown: index - 1, Home: 0, End: books.length - 1 };
@@ -267,7 +271,7 @@ function commitMove(from, to) {
   return update(moveBook(books, from, to), 'move', to);
 }
 
-$('move-book').onclick = () => {
+$('move-book').onclick = $('grip').onclick = () => {
   const rest = books.toSpliced(index, 1);
   const position = $('destination');
   $('move-title').textContent = books[index].title;
@@ -288,7 +292,6 @@ $('move-book').onclick = () => {
   };
   position.oninput();
   $('move-dialog').showModal();
-  position.select?.();
 };
 $('cancel-move').onclick = () => $('move-dialog').close();
 $('move-form').onsubmit = event => {
@@ -298,18 +301,7 @@ $('move-form').onsubmit = event => {
   commitMove(index, Number($('destination').value) - 1);
 };
 
-function showBookActions(hit) {
-  select(hit, full);
-  $('action-title').textContent = books[hit].title;
-  $('book-actions').showModal();
-}
-
-$('action-edit').onclick = () => {
-  $('book-actions').close();
-  editor(true);
-};
-$('action-delete').onclick = $('delete-book').onclick = () => {
-  $('book-actions').close();
+$('delete-book').onclick = () => {
   const book = books[index];
   $('delete-note').textContent = 'Remove "' + book.title + '" from your stack?'
     + (sample ? ' This saves the remaining sample books in this browser.' : '');
@@ -437,7 +429,7 @@ function setupSeries(book) {
   };
 }
 
-function editor(edit, focus = 'title') {
+function editor(edit, section) {
   const book = edit ? books[index] : null;
   $('add-form').reset();
   $('form-error').hidden = true;
@@ -481,7 +473,8 @@ function editor(edit, focus = 'title') {
     update(next, edit ? 'edit' : 'add');
   };
   dialog.showModal();
-  $(focus).focus();
+  dialog.scrollTop = 0;
+  if (section) $(section).scrollIntoView?.({ block: 'center' });
 }
 
 const lookup = $('lookup');
@@ -531,7 +524,7 @@ $('lookup-form').onsubmit = async event => {
         $('form-error').hidden = true;
         bookPages.reset();
         lookup.close();
-        $(book.pages ? 'title' : 'pages').focus();
+        $(book.pages ? 'title' : 'pages').scrollIntoView?.({ block: 'nearest' });
       };
       $('editions').append(button);
     }
@@ -651,7 +644,6 @@ function find(query = '') {
   $('query').value = query;
   results(Boolean(query));
   $('library').showModal();
-  $('query').focus();
 }
 
 function results(seriesOnly = false) {

@@ -7,7 +7,7 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 1. Open a saved stack of books in Focus near the newest books. If the browser has no stack, show the 22-book sample without writing it to storage. A confirmed reset leaves an empty stack on reload.
 2. Select a spine by tapping it, dragging, scrolling or using the arrows. Keep the totals visible. Connect the selected book to its measurements and compare it with the average book length.
 3. Switch to Full stack without changing the selection. Tap a spine to return to Focus. Search by title or series to reach even a one-page book.
-4. Enter a title and choose "Add to stack" with Pages blank. Check that Pages receives focus and shows a red error. Enter a whole number between 1 and 10,000 and save. Add a series if you wish. Check that the stack selects the new book. A new book without either date starts below the dated books. With reduced motion, show the final state immediately.
+4. On a phone, open Add book and Edit book. Check that the keyboard stays closed until you tap a field. In Add book, enter a title and choose "Add to stack" with Pages blank. Check that Pages receives focus and shows a red error. Enter a whole number between 1 and 10,000 and save. Add a series if you wish. Check that the stack selects the new book. A new book without either date starts below the dated books. With reduced motion, show the final state immediately.
 5. Change the selected book's finish date. Check that the book moves into chronological order and stays selected. Recalculate totals when the page count changes. Keep any existing design data.
 
 ## Check the 22-book sample
@@ -28,9 +28,9 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 
 ## Check manual placement
 
-1. Import two undated books and two with different finish dates. Hold one undated spine and drag it between the dated books. Use "Move in stack" to put the other beside it.
+1. Import two undated books and two with different finish dates. Select an undated spine and drag its handle between the dated books. Use "Move in stack" to put the other beside it.
 2. Reverse the pair. Reload and add another book. Check that the pair stays in order between the dated books.
-3. Drag a book to each end. Slide sideways to cancel another move. Hold and release without dragging to check that Delete is still available.
+3. Drag a book to each end. Slide sideways to cancel another move. Tap the handle to open the position picker. Close it and check that the trash icon opens the delete confirmation.
 4. Save only a start date on one book and only a finish date on the other. Check that both follow date order and neither offers a move.
 
 ## Check reading dates
