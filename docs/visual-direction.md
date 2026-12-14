@@ -33,3 +33,30 @@ Focus opens near the newest books. Leave thin books enough room to select. Full 
 - With reduced motion enabled, show the final selection, measurements and totals immediately.
 
 Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. The [pixel studies](references/archive/) document the earlier design.
+
+## Phone navigation
+
+Keep the header and footer. The header gives Add book a text label and identifies the sample. The footer keeps Focus, Full stack and both book arrows within reach. The footer-only trial gained 67 pixels at both sizes, but it dropped the arrows and sample label. Only a plus sign identified Add book.
+
+The compact layout trims both bars and the space above the totals. At 530 pixels tall or less, it also tightens the selected book's details so a second title line still fits.
+
+### Visible stack height
+
+These measurements use the 22-book sample with "Morning Star" selected in Focus. Each value is the height of the canvas in CSS pixels. The baseline uses commit `30f8a42` after the removal of Quick Add. The captures use Chromium at a device scale factor of one with no safe area insets.
+
+| Viewport | Before | Footer only | Compact bars | Gain over baseline |
+| --- | ---: | ---: | ---: | ---: |
+| 320 × 568 | 198 | 265 | 226 | 28 |
+| 390 × 844 | 434 | 501 | 466 | 32 |
+| 1440 × 900 | 738 | | 738 | 0 |
+
+| Before | Footer only | Compact bars |
+| --- | --- | --- |
+| ![Short phone before](references/navigation/before-320-568.png) | ![Short phone with one bar](references/navigation/footer-320-568.png) | ![Short phone with compact bars](references/navigation/after-320-568.png) |
+| ![Tall phone before](references/navigation/before-390-844.png) | ![Tall phone with one bar](references/navigation/footer-390-844.png) | ![Tall phone with compact bars](references/navigation/after-390-844.png) |
+
+### Check the available space
+
+Open a fresh sample and measure `document.querySelector('#art').clientHeight` after the fonts load. Simulate browser controls by reducing the viewport to 320 × 480. The canvas should have 169 pixels and the footer should stay in view. At 390 × 844, set the top safe area to 47 pixels and the bottom to 34. The canvas should have 385 pixels. Reduce the height to 700 with those insets and check for 271 pixels.
+
+Drag through the stack and switch to Full stack. The line should still meet the left edge of the book number. Check both arrows, then open and close Add book. The selection should stay put and the page should stay at the top.
