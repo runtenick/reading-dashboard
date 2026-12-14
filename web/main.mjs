@@ -1,6 +1,6 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
@@ -13,7 +13,7 @@ const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
 const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'), $('floating-book'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let books = [], savedBooks = [], scenario, stats, index, full;
+let books = [], savedBooks = [], stats, index, full;
 let canSave = true, sample = false;
 
 try {
@@ -132,7 +132,7 @@ function render(action, selected = -1) {
   $('menu').classList.toggle('sample', sample);
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = sample
-    ? 'You are viewing a sample. Quick Add and edits save this stack in your browser. Reset to start empty.'
+    ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
     : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
   stats = stackStats(books);
   $('count').textContent = format(books.length);
@@ -230,15 +230,6 @@ document.onkeydown = event => {
   }
 };
 
-$('load-scenario').onclick = () => {
-  scenario = $('sample-preset').value;
-  $('settings').close();
-  $('reset-heading').textContent = 'Load scenario?';
-  $('reset-note').textContent = 'This replaces the current stack with the selected scenario. You cannot undo it.';
-  $('confirm-reset').textContent = 'Load scenario';
-  $('reset-dialog').showModal();
-};
-const quick = $('quick-dialog');
 function pageField(input, note, error) {
   function reset() {
     input.removeAttribute('aria-invalid');
@@ -277,28 +268,13 @@ function pageField(input, note, error) {
   return { reset, submit };
 }
 
-const mockPages = pageField($('mock-pages'), $('mock-note'), $('mock-error'));
 const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
-$('quick-add').onclick = () => {
-  $('mock-pages').value = '';
-  mockPages.reset();
-  quick.showModal();
-};
-$('cancel-quick').onclick = () => quick.close();
-$('quick-form').onsubmit = event => {
-  event.preventDefault();
-  const pages = mockPages.submit();
-  if (!pages) return;
-  quick.close();
-  update(appendMockBook(books, pages), 'add');
-};
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
 }
 $('menu').onclick = () => $('settings').showModal();
 $('open-reset').onclick = () => {
   $('settings').close();
-  scenario = null;
   $('reset-heading').textContent = 'Reset stack?';
   $('confirm-reset').textContent = 'Reset stack';
   $('reset-note').textContent = canSave
@@ -309,11 +285,6 @@ $('open-reset').onclick = () => {
 $('cancel-reset').onclick = () => $('reset-dialog').close();
 $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
-  if (scenario) {
-    update(sampleStack(scenario));
-    $('quick-add').focus();
-    return;
-  }
   if (canSave) {
     try {
       resetStack(window.localStorage, savedBooks);
@@ -332,7 +303,6 @@ $('confirm-reset').onclick = () => {
 };
 
 $('first').onclick = $('open-add').onclick = () => editor();
-$('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor({ book: books[index] });
 
 function commitMove(from, to) {

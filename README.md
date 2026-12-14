@@ -8,7 +8,7 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 ## Start a stack
 
-On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Quick Add and edits save the displayed stack in this browser.
+On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
 
 ## Save your place
 
@@ -34,7 +34,7 @@ Use the arrows beside the object name to revisit earlier comparisons. Choose "Hi
 
 ## Move an undated book
 
-When you use Add book or Quick Add without dates, the book starts on top. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
+When you use Add book without dates, the book starts on top. Tap an undated book. Drag the handle to the right of its blue spine up or down. Release to save. To cancel, slide sideways until you see "Release to cancel" or press Escape.
 
 For a long move, tap the handle or choose "Move in stack" in the book details. Enter a position, check the neighboring titles and choose "Move book". Position 1 is the bottom.
 
@@ -78,11 +78,9 @@ After you save a date, choose "History" in the header. On a phone, tap the chart
 
 The timeline shows when your books overlapped. A single date marks one day. With both dates, the book shows its [reading span](GLOSSARY.md). Choose a title to focus on its spine.
 
-## Try a scenario
+## Reset your stack
 
-Open the arrow beside the stack name. Choose a scenario with 1, 4, 10, 22 or 100 books. To try the history charts, choose "10 books with reading dates". Confirming "Load scenario" replaces the current stack. "Reset stack" clears your finished books and unlocked comparisons after confirmation. Both actions leave Currently reading alone. You cannot undo either action.
-
-Quick Add adds a mock book. On a phone, tap the lightning bolt. Enter the page count for each mock book and choose "Add to stack".
+Open the arrow beside the stack name and choose "Reset stack". Once you confirm, the app clears your finished books and unlocked comparisons. Books in Currently reading stay saved. You cannot undo a reset.
 
 If the app cannot read your saved stack, it leaves the data alone and shows a warning.
 

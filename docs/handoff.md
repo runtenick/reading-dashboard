@@ -15,7 +15,7 @@ Use the row that matches your change. For layout work, compare the [approved das
 | Goodreads CSV parsing, matching and import preview | [Importer](../web/goodreads.mjs) and [import tests](../test/goodreads.test.mjs) |
 | Book search, ISBNs and edition lookup | [Catalog](../web/catalog.mjs) and [catalog tests](../test/catalog.test.mjs) |
 
-Run `npm start` and use a fresh browser profile for the [interaction checks](mvp-0.md). The first visit shows the 22-book sample. Loading a scenario into an existing stack replaces it after confirmation. Run `npm run check` and follow the [GitHub workflow](../AGENTS.md#github-workflow) for the phone preview.
+Run `npm start` and use a fresh browser profile for the [interaction checks](mvp-0.md). The first visit shows the 22-book sample. For other sizes, use the [local sample instructions](mvp-0.md#check-the-22-book-sample). Run `npm run check` and follow the [GitHub workflow](../AGENTS.md#github-workflow) for the phone preview.
 
 ## Prompt for a new session
 

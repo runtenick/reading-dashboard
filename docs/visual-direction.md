@@ -29,7 +29,7 @@ Focus opens near the newest books. Leave thin books enough room to select. Full 
 - During a drag, the stack follows the finger between spines. Let the reader reverse direction mid-transition. On release the view settles on one book.
 - As the selected spine moves forward, the previous spine recedes. The line travels with the highlight. The title, comparison bar and measurements update together.
 - Switching views keeps the selection. Picking a spine in Full stack brings it into Focus. A chart selection brings the corresponding book into Focus too.
-- Quick Add and Add book place an undated book on top. A dated book follows its finish date, or its start date if it has no finish date. The new book drops onto the top with a small bounce or slides into a gap lower down. Light sweeps across the selected spine as it settles.
+- Add book places an undated book on top. A dated book follows its finish date, or its start date if it has no finish date. The new book drops onto the top with a small bounce or slides into a gap lower down. Light sweeps across the selected spine as it settles.
 - With reduced motion enabled, show the final selection, measurements and totals immediately.
 
 Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. The [pixel studies](references/archive/) document the earlier design.

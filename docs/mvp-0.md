@@ -12,7 +12,15 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 
 ## Check the 22-book sample
 
-Use a disposable stack. Loading a scenario replaces it after confirmation.
+Open localhost in a fresh browser profile for each check. The first visit shows the 22-book sample. To test another size, run this in the browser console on localhost. The empty array protects an existing collection of finished books.
+
+```js
+const { saveStack, sampleStack } = await import('./stack.mjs');
+saveStack(localStorage, sampleStack('reveal'), []);
+location.reload();
+```
+
+Choose `reveal` for four books, `thick` for one, `ten` for ten, `dated` for ten with dates, `reading-list` for 22 or `hundred` for 100.
 
 - Load the 22-book scenario. Check for 11,346 pages and 68.076 cm. Focus opens on book 18, "Morning Star".
 - Scroll to book 11, "Les Forceurs de blocus". Its 90 pages put it 426 pages below average. Check for 5.4 mm and 0.8% of the pages.
@@ -31,13 +39,13 @@ Use a disposable stack. Loading a scenario replaces it after confirmation.
 
 ## Check other stack sizes
 
-- Load four books and use Quick Add with 300 pages. Check that the fifth book brings the height to 9 cm.
+- Load four books and add a 300-page book. Check that the fifth book brings the height to 9 cm.
 - Load 100 books. Add a one-page book, find it and edit its series. Reload and search for the series. Switch between views and confirm the selection stays on the same book.
-- Repeat a view switch and Quick Add with reduced motion enabled. The selection and totals should update without a zoom or landing animation.
+- Repeat a view switch and Add book with reduced motion enabled. The selection and totals should update without a zoom or landing animation.
 
 ## Check a new book's arrival
 
-- Load the sample with reading dates. Try Quick Add and then Add book without dates. Each book should drop onto the top, bounce once and catch the light. Reload and check that both stay there.
+- Load the sample with reading dates. Add two books without dates. Each book should drop onto the top, bounce once and catch the light. Reload and check that both stay there.
 - Add a book with a finish date between two existing dates. Repeat with a start date before the earliest book. Watch the blue spine slide into the gap each time. Check that the line and details point to the new book.
 
 ## Check manual placement

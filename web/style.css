@@ -100,7 +100,6 @@ h1::after { content: ''; margin: 0 12px; height: 25px; border-right: 1px solid v
 #actions { gap: 12px; margin-left: auto }
 #find { margin-right: 5px }
 #find svg { width: 21px; height: 21px }
-#quick-add svg { width: 17px }
 #open-add svg { stroke-width: 2 }
 
 main {
@@ -285,9 +284,8 @@ label { display: block; font-weight: 550; margin: 22px 0 9px }
 label small { color: var(--muted); font-weight: 400; margin-left: 4px }
 input, select { font-size: 16px; padding: 0 12px; width: 100%; height: 44px }
 #keep, #keep-finished { width: 17px; height: 17px; accent-color: var(--blue); margin: 0 6px 0 0; vertical-align: middle }
-#load-scenario, #open-reset, #save { width: 100%; margin-top: 12px }
+#open-reset, #save { width: 100%; margin-top: 12px }
 #save { margin-top: 26px }
-#mock-note { font-size: 13px }
 #library { width: min(490px, 94vw) }
 #matches { font-size: 13px; margin-bottom: 10px }
 #results { overflow: auto; height: min(45vh, 400px) }
@@ -384,8 +382,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #open-reading, #open-history { padding: 0; width: 36px }
   #reading-dates { display: inline-flex; min-height: 28px }
   #identity button { vertical-align: middle }
-  #quick-add { padding: 0; width: 38px }
-  #quick-add span, .hint, #position, #distribution { display: none }
+  .hint, #position, #distribution { display: none }
   #open-add { padding: 0 10px; gap: 4px; font-size: 13px }
   main {
     display: grid;
@@ -529,9 +526,8 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 #editions small { display: block; white-space: pre-line; margin-top: 5px; font: 12px/1.6 var(--mono); color: var(--muted) }
 input[aria-invalid=true] { border-color: #b2223f; outline-color: #b2223f }
 #page-note { color: var(--muted) }
-#page-note, #page-error, #mock-error { display: block; margin-top: 6px; line-height: 1.4 }
+#page-note, #page-error { display: block; margin-top: 6px; line-height: 1.4 }
 #import-preview input { margin-top: 8px }
-#mock-error { margin-bottom: 20px }
 
 #suggestions { max-height: 150px; overflow: auto; border-bottom: 1px solid var(--rule) }
 #suggestions button {

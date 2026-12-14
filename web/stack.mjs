@@ -433,7 +433,3 @@ export function sampleStack(preset = 'reveal') {
     title: ['Orbit', 'Vale', 'Ember', 'Tides'][i] ?? 'Sample book ' + (i + 1), pages
   }));
 }
-
-export function appendMockBook(books, pages) {
-  return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
-}
