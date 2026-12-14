@@ -254,7 +254,10 @@ function pageField(input, note, error) {
 
   function submit() {
     const pages = validate();
-    if (!pages) input.focus();
+    if (!pages) {
+      input.focus();
+      input.scrollIntoView?.({ block: 'center' });
+    }
     return pages;
   }
 
@@ -565,6 +568,7 @@ function editor({ book, section, reading } = {}) {
     } catch (error) {
       $('form-error').textContent = error.message;
       $('form-error').hidden = false;
+      $('form-error').scrollIntoView?.({ block: 'nearest' });
       return;
     }
     dialog.close();
@@ -579,6 +583,25 @@ const lookup = $('lookup');
 const lookupStatus = $('lookup-status');
 let searchRequest;
 
+// A phone keyboard can shrink and pan the visual viewport without resizing the page.
+const phone = matchMedia('(max-width: 820px)');
+const viewport = window.visualViewport;
+if (viewport) {
+  function fitEditor() {
+    const active = lookup.open ? lookup : dialog;
+    if (!phone.matches || !active.open) return;
+    active.style.setProperty('--viewport-top', viewport.offsetTop + 'px');
+    active.style.setProperty('--viewport-height', viewport.height + 'px');
+    const field = document.activeElement;
+    if (field.matches('input')) field.scrollIntoView({ block: 'nearest' });
+  }
+  viewport.addEventListener('resize', fitEditor);
+  viewport.addEventListener('scroll', fitEditor);
+  for (const form of [dialog, lookup]) {
+    form.addEventListener('focusin', fitEditor);
+  }
+}
+
 function clearLookup() {
   searchRequest?.abort();
   $('editions').replaceChildren();
@@ -588,6 +611,7 @@ function clearLookup() {
 $('open-lookup').onclick = () => {
   clearLookup();
   lookup.showModal();
+  lookup.scrollTop = 0;
 };
 $('manual').onclick = () => lookup.close();
 lookup.onclose = clearLookup;
@@ -628,8 +652,10 @@ $('lookup-form').onsubmit = async event => {
       $('editions').append(button);
     }
   } catch {
-    if (!signal.aborted) lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
+    if (signal.aborted) return;
+    lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
   }
+  if (phone.matches) lookupStatus.scrollIntoView?.({ block: 'start' });
 };
 
 const importDialog = $('import-dialog');

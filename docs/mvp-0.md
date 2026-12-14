@@ -10,6 +10,13 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 4. On a phone, open Add book and Edit book. Check that the keyboard stays closed until you tap a field. In Add book, enter a title and choose "Add to stack" with Pages blank. Check that Pages receives focus and shows a red error. Enter a whole number between 1 and 10,000 and save. Add a series if you wish. Check that the stack selects the new book. A new book without either date starts on top. With reduced motion, show the final state immediately.
 5. Change the selected book's finish date. Check that the book moves into chronological order and stays selected. Recalculate totals when the page count changes. Keep any existing design data.
 
+## Add a book on a short phone
+
+1. At 320 by 568, tap "+ Add". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.
+2. Search by title, then by ISBN. With the keyboard open, scroll to the results and select one. Check the title and page count. Close the form and check that the stack still has 22 books.
+3. Reopen Add book. Clear the sample checkbox and enter your own title. With the keyboard open, try saving with Pages blank and then with zero. Check that you can see the field, its error and the save button together. Scroll through the dates and back. Only the dialog should scroll.
+4. Enter 399 pages and save. Check for one book with 399 pages.
+
 ## Check the 22-book sample
 
 Open localhost in a fresh browser profile for each check. The first visit shows the 22-book sample. To test another size, run this in the browser console on localhost. The empty array protects an existing collection of finished books.

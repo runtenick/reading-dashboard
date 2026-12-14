@@ -41,7 +41,7 @@
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5M13 16V4M18 16V8"/></svg><span>History</span>
       </button>
       <button id="find" class="plain square" title="Find a book (/)" aria-label="Find a book"><svg><use href="#search"/></svg></button>
-      <button id="open-add" class="primary" aria-label="Add a book"><svg><use href="#plus"/></svg><span>Add book</span></button>
+      <button id="open-add" class="primary" aria-label="Add a book"><svg><use href="#plus"/></svg><span>Add<span> book</span></span></button>
     </div>
   </header>
   <main>
@@ -241,7 +241,7 @@
       </fieldset>
       <label id="include"><input type="checkbox" id="keep" checked> Keep the sample books in my stack</label>
       <p id="form-error" role="alert" hidden></p>
-      <button class="primary" id="save">Add to stack</button>
+      <div class="save-row"><button class="primary" id="save">Add to stack</button></div>
     </form>
     <button class="plain" id="add-import">Import Goodreads CSV</button>
   </dialog>

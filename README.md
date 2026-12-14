@@ -8,7 +8,7 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 ## Start a stack
 
-On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" and clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
+On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" or "+ Add" on a small phone. Clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
 
 ## Save your place
 
