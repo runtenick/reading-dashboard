@@ -10,6 +10,10 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 4. On a phone, open Add book and Edit book. Check that the keyboard stays closed until you tap a field. In Add book, enter a title and choose "Add to stack" with Pages blank. Check that Pages receives focus and shows a red error. Enter a whole number between 1 and 10,000 and save. Add a series if you wish. Check that the stack selects the new book. A new book without either date starts on top. With reduced motion, show the final state immediately.
 5. Change the selected book's finish date. Check that the book moves into chronological order and stays selected. Recalculate totals when the page count changes. Keep any existing design data.
 
+## Check Home Screen mode
+
+Add the preview to the iPhone Home Screen and launch it there. Compare it with the same page in Safari. The status area should have a solid background. Check the top of the bookmark and Add book buttons for blur. With a 34 pixel bottom inset, expect 20 pixels below the view switch in the app and 38 in Safari. Tap both views and swipe up from the Home indicator to check that the gestures stay separate.
+
 ## Add a book on a short phone
 
 1. At 320 by 568, tap "+ Add". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.
