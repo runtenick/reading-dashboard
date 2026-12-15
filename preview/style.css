@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=e74028b0cbf92ea8') format('woff2');
+  src: url('./inter.woff2?v=bda1971d58bb15b0') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=e74028b0cbf92ea8') format('woff2');
+  src: url('./plex.woff2?v=bda1971d58bb15b0') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -430,6 +430,18 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   .toggle button { font-size: 13px; padding: 0 11px; gap: 6px }
   #step { margin-left: auto }
   main:has(#empty:not([hidden])) #stage { min-height: 320px }
+}
+/* Keep the iOS status area opaque and outside the scrolling dashboard. */
+@media (display-mode: standalone) and (max-width: 820px) {
+  html { overflow: hidden; background: #fcfdff }
+  body {
+    position: fixed;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    min-height: 0;
+    overflow: auto;
+  }
+  header { height: 50px; padding-top: 0 }
+  footer { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 14px)) }
 }
 @media (max-width: 550px) {
   #stack-name { display: none }
