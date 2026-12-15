@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-import { files } from './assets.mjs';
+import { files as appFiles, prototypeFiles, withPrototype } from './assets.mjs';
+const prototype = process.argv.includes('--prototype');
+const files = prototype ? [...appFiles, ...prototypeFiles] : appFiles;
 const assets = await Promise.all(files.map(file => readFile(new URL('../web/' + file, import.meta.url), /\.(webp|woff2)$/.test(file) ? null : 'utf8')));
+if (prototype) assets[0] = withPrototype(assets[0]);
 for (const [index, content] of assets.entries()) {
   if (typeof content !== 'string' || files[index].endsWith('.txt')) continue;
   if (!content.trim() || /[ \t]+$/m.test(content) || /^(<{7}|>{7})/m.test(content)) {

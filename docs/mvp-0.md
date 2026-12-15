@@ -14,6 +14,20 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 
 Add the preview to the iPhone Home Screen and launch it there. Compare it with the same page in Safari. The status area should have a solid background. Check the top of the bookmark and Add book buttons for blur. With a 34 pixel bottom inset, expect 20 pixels below the view switch in the app and 38 in Safari. Tap both views and swipe up from the Home indicator to check that the gestures stay separate.
 
+## Compare navigation prototypes
+
+Run `npm start` and open [the footer layout](http://localhost:3000/?variant=A). In the phone preview, open Stack settings and choose "Try navigation layouts". The prototype starts with the sample. Reloading discards edits.
+
+Use the dark bar to switch layouts. Tap its close button to see the full stack area. Open the menu and choose "Show layouts" to restore the bar.
+
+| Layout | What to try |
+| --- | --- |
+| A · Footer | Switch views and add a book with the controls along the bottom. |
+| B · Menu sheet | Tap the menu beside the totals to reach all actions. |
+| C · Hideable bar | Tap the upward chevron. Open the menu beside the totals and choose "Show toolbar" to bring it back. |
+
+The default build excludes the prototypes. For phone review, use `npm run build -- --prototype` in the temporary preview checkout after changing the storage key.
+
 ## Add a book on a short phone
 
 1. At 320 by 568, tap "+ Add". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.

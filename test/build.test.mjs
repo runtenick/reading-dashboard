@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { match, equal } from 'node:assert/strict';
+import { match, equal, doesNotMatch } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 test('the published page and its imports request the same version of every asset', async () => {
@@ -14,4 +14,10 @@ test('the published page and its imports request the same version of every asset
       await readFile(new URL(path, page));
     }
   }
+});
+
+test('the public dashboard omits preview controls and uses the default iOS status bar', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+  doesNotMatch(html, /navigation-prototype/);
+  match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
 });

@@ -1,0 +1,77 @@
+/* Throwaway phone navigation experiments. No changes to the normal dashboard. */
+#try-layouts { width: 100%; margin-top: 12px; color: var(--blue) }
+body[data-layout] {
+  --edge: env(safe-area-inset-bottom);
+  grid-template-rows: 1fr auto;
+  padding-block: env(safe-area-inset-top) var(--edge);
+}
+@media (display-mode: standalone) and (max-width: 820px) {
+  body[data-layout] { --edge: max(0px, calc(env(safe-area-inset-bottom) - 14px)); padding-top: 0 }
+}
+body[data-layout] header, body[data-layout] footer,
+#prototype-toolbar:empty, body:has(#empty:not([hidden])) #prototype-toolbar .toggle,
+body:has(#empty:not([hidden])) #prototype-actions .toggle { display: none }
+#prototype-toolbar {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--rule);
+  background: #fcfdff;
+}
+body[data-layout=C]:has(#prototype-toolbar:not(:empty)) { grid-template-rows: auto 1fr }
+[data-layout=C] #prototype-toolbar {
+  grid-row: 1; border-top: 0; border-bottom: 1px solid var(--rule);
+}
+#prototype-toolbar .toggle button { padding: 0 11px; font-size: 13px }
+#prototype-toolbar .toggle svg, #prototype-toolbar #open-add span span,
+#prototype-toolbar #open-reading span { display: none }
+#prototype-toolbar #open-reading, #prototype-toolbar .square {
+  width: 42px; height: 44px; padding: 0; flex: none;
+}
+#prototype-toolbar #open-add { gap: 4px; padding: 0 12px; font-size: 14px }
+#prototype-collapse svg { transform: rotate(180deg) }
+main > #prototype-more {
+  position: absolute; z-index: 4; top: 10px; right: 7px;
+  background: white; border: 1px solid var(--rule); border-radius: 50%;
+}
+main:has(> #prototype-more) #totals { padding-right: 50px }
+@media (max-width: 374px) {
+  #prototype-toolbar { padding-inline: 3px }
+  #prototype-toolbar .toggle button { padding-inline: 8px }
+  #prototype-toolbar #open-add { padding: 0; width: 41px }
+  #prototype-toolbar #open-add span { display: none }
+  main:has(> #prototype-more) .metric strong { font-size: 17px }
+  main > #prototype-more { top: 5px }
+}
+#prototype-sheet {
+  width: min(460px, 100%); max-width: 100%; max-height: 92dvh;
+  margin: auto auto 0; padding: 14px 20px max(16px, env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+}
+#prototype-title { margin: 0 }
+#prototype-actions { display: grid; gap: 6px; margin-top: 10px }
+#prototype-actions .toggle { margin-bottom: 6px }
+#prototype-actions .toggle button { flex: 1 }
+#prototype-actions > button {
+  justify-content: flex-start; padding: 0 12px; width: 100%; height: 44px;
+  gap: 12px; font-size: 15px; margin: 0;
+}
+#prototype-actions button span { display: inline }
+#prototype-actions #menu::after,
+#prototype-actions #stack-name, #prototype-actions #menu svg { display: none }
+#prototype-actions #menu::before, #prototype-actions #find::after {
+  content: attr(aria-label); display: inline; position: static; width: auto; height: auto;
+}
+#prototype-sheet p { font-size: 13px; margin: 14px 0; border-top: 1px solid var(--rule); padding-top: 12px }
+#prototype-sheet .row button { padding: 0 10px }
+body[data-layout]:has(#prototype-switcher:not([hidden])) { padding-bottom: calc(var(--edge) + 52px) }
+#prototype-switcher {
+  position: fixed; bottom: calc(var(--edge) + 4px); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; z-index: 8; border-radius: 28px;
+  background: #14213d; color: white; box-shadow: 0 4px 14px #10245230;
+}
+#prototype-switcher strong { font-size: 13px; text-align: center; min-width: 120px }
+#prototype-switcher button { background: none; border: 0; color: white; padding: 0; width: 44px; height: 44px; font-size: 19px }
+#prototype-switcher button:last-child { border-left: 1px solid #ffffff44; border-radius: 0 }
