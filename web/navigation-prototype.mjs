@@ -55,9 +55,10 @@ function setupPrototype(current) {
 
   const more = document.createElement('button');
   more.id = 'prototype-more';
-  more.className = 'plain square';
+  more.setAttribute('aria-haspopup', 'dialog');
+  more.setAttribute('aria-controls', sheet.id);
   more.setAttribute('aria-label', 'Menu');
-  more.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+  more.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span>';
   more.onclick = () => sheet.showModal();
   const collapse = document.createElement('button');
   collapse.id = 'prototype-collapse';
@@ -108,6 +109,7 @@ function setupPrototype(current) {
 
   function render(collapsed) {
     document.body.dataset.layout = current;
+    more.className = current === 'B' ? 'primary' : 'plain square';
     switcher.querySelector('strong').textContent = current + ' · ' + variants[current];
     toolbar.replaceChildren();
     actions.replaceChildren();
