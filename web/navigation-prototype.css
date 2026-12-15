@@ -34,7 +34,21 @@ body[data-layout=C]:has(#prototype-toolbar:not(:empty)) { grid-template-rows: au
 #prototype-collapse svg { transform: rotate(180deg) }
 main > #prototype-more {
   position: absolute; z-index: 4; top: 10px; right: 7px;
-  background: white; border: 1px solid var(--rule); border-radius: 50%;
+}
+#prototype-more.plain span { display: none }
+main > #prototype-more.plain { background: white; border: 1px solid var(--rule); border-radius: 50% }
+main > #prototype-more.primary {
+  width: 52px; height: 46px; padding: 0; border-radius: 12px;
+  flex-direction: column; gap: 1px; font-size: 12px; font-weight: 600;
+}
+main > #prototype-more.primary svg { width: 22px; height: 20px; stroke-width: 2 }
+@media (max-width: 820px) {
+  main:has(> #prototype-more.primary) #totals { padding-right: 66px }
+  [data-layout=B] .metric:first-child { flex: .85 }
+  [data-layout=B] .metric:nth-child(3) { flex: 1.15 }
+}
+@media (max-height: 700px) {
+  main > #prototype-more.primary { top: 5px }
 }
 main:has(> #prototype-more) #totals { padding-right: 50px }
 @media (max-width: 374px) {
