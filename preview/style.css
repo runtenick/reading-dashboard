@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=683903308e2e5edf') format('woff2');
+  src: url('./inter.woff2?v=cca446eb8c1db12a') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=683903308e2e5edf') format('woff2');
+  src: url('./plex.woff2?v=cca446eb8c1db12a') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -92,7 +92,7 @@ header, footer {
   z-index: 1;
 }
 #stack-top { display: contents }
-#open-menu, .phone-label { display: none }
+#status-strip, #open-menu, .phone-label { display: none }
 header { height: 80px; border-bottom: 1px solid var(--rule) }
 h1 { white-space: nowrap; font-size: 21px; letter-spacing: -.05em; font-weight: 680; gap: 11px }
 .logo { width: 32px; height: 32px; color: var(--blue) }
@@ -445,11 +445,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #marker { height: 10px; top: -3px }
   .toggle button { font-size: 13px; padding: 0 11px; gap: 6px }
   main:has(#empty:not([hidden])) { display: grid; grid-template-rows: auto minmax(320px, 1fr) }
-  #stack-top:has(#totals[hidden]) { padding-block: calc(env(safe-area-inset-top) + 8px) 8px }
-}
-/* WebKit samples the opaque sticky row at the top edge of Home Screen apps. */
-@media (display-mode: standalone) and (max-width: 820px) {
-  #stack-top { position: sticky; top: 0; z-index: 4; background: var(--paper) }
+  #stack-top:where(:has(#totals[hidden])) { padding-block: calc(env(safe-area-inset-top) + 8px) 8px }
 }
 @media (max-width: 550px) {
   dialog { padding: 24px }
@@ -490,6 +486,25 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
 @media (max-width: 820px) {
   /* The comparison text sits above the home indicator. Count its gap once. */
   #details { padding-bottom: max(var(--details-gap, 18px), calc(env(safe-area-inset-bottom) - 14px)) }
+}
+@media (display-mode: standalone) and (max-width: 820px) {
+  /* Fill the page even if the dynamic viewport reports a shorter height. */
+  html { height: 100% }
+  body {
+    min-height: max(100%, 100dvh);
+    --status-height: calc(env(safe-area-inset-top) + 12px);
+  }
+  /* Give WebKit a solid fixed edge to sample before the first label or button. */
+  #status-strip {
+    display: block; position: fixed; inset: 0 0 auto; z-index: 1;
+    height: var(--status-height); background: var(--paper);
+  }
+  #stack-top {
+    position: sticky; top: 0; z-index: 4; background: var(--paper);
+    padding-block: var(--status-height) 4px;
+  }
+  #totals { padding-block: 0 }
+  #details { padding-bottom: clamp(8px, env(safe-area-inset-bottom), 14px) }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important }
