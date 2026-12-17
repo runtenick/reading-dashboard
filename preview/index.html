@@ -9,11 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Reading Stack</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./inter.woff2?v=07c60bda3872a6d5" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=07c60bda3872a6d5">
-  <link rel="stylesheet" href="./navigation-prototype.css?v=07c60bda3872a6d5">
-  <script type="module" src="./navigation-prototype.mjs?v=07c60bda3872a6d5"></script>
-  <script type="module" src="./main.mjs?v=07c60bda3872a6d5"></script>
+  <link rel="preload" href="./inter.woff2?v=683903308e2e5edf" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=683903308e2e5edf">
+  <script type="module" src="./main.mjs?v=683903308e2e5edf"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -28,7 +26,7 @@
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h2M14 15h2"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
   </svg>
-  <header>
+  <header id="desktop-header">
     <h1>
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
         <path d="M1 8 16 1l15 7-15 7zM1 13l15 7 15-7v4l-15 7-15-7zM1 21l15 7 15-7v4l-15 7-15-7z"/>
@@ -36,7 +34,7 @@
       Reading Stack
     </h1>
     <button id="menu" class="plain" aria-label="Stack settings" title="Stack settings">
-      <span id="stack-name">My stack</span><svg><use href="#down"/></svg>
+      <span id="stack-name">My stack</span><span class="phone-label">Stack settings</span><svg><use href="#down"/></svg>
     </button>
     <div id="actions">
       <button id="open-reading" class="plain" aria-label="Currently reading" title="Currently reading">
@@ -45,31 +43,37 @@
       <button id="open-history" class="plain" aria-label="Reading history" title="Reading history" hidden>
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5M13 16V4M18 16V8"/></svg><span>History</span>
       </button>
-      <button id="find" class="plain square" title="Find a book (/)" aria-label="Find a book"><svg><use href="#search"/></svg></button>
-      <button id="open-add" class="primary" aria-label="Add a book"><svg><use href="#plus"/></svg><span>Add<span> book</span></span></button>
+      <button id="find" class="plain square" title="Find a book (/)" aria-label="Find a book"><svg><use href="#search"/></svg><span class="phone-label">Find a book</span></button>
+      <button id="open-add" class="primary" aria-label="Add a book"><svg><use href="#plus"/></svg><span>Add book</span></button>
     </div>
   </header>
   <main>
-    <section id="totals" aria-label="Stack statistics">
-      <div class="metric">
-        <h2><svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1Z"/></svg>Books read</h2>
-        <strong id="count"></strong>
-      </div>
-      <div class="metric">
-        <h2><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Pages read</h2>
-        <strong id="total-pages"></strong>
-      </div>
-      <div class="metric" title="Estimated at 0.06 mm per page">
-        <h2><svg viewBox="0 0 24 24"><path d="M6 3H3v18h3M3 8h2M3 12h3M3 16h2M15 3v18M11 7l4-4 4 4M11 17l4 4 4-4"/></svg>Stack height</h2>
-        <strong><span id="height"></span> <small>cm</small></strong>
-      </div>
-      <div id="distribution">
-        <h2>Pages per book</h2>
-        <div id="chart"></div>
-        <div class="caption"><span>First</span><span>Latest</span></div>
-      </div>
-      <p id="estimate" hidden></p>
-    </section>
+    <div id="stack-top">
+      <section id="totals" aria-label="Stack statistics">
+        <div class="metric">
+          <h2><svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1Z"/></svg>Books read</h2>
+          <strong id="count"></strong>
+        </div>
+        <div class="metric">
+          <h2><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Pages read</h2>
+          <strong id="total-pages"></strong>
+        </div>
+        <div class="metric" title="Estimated at 0.06 mm per page">
+          <h2><svg viewBox="0 0 24 24"><path d="M6 3H3v18h3M3 8h2M3 12h3M3 16h2M15 3v18M11 7l4-4 4 4M11 17l4 4 4-4"/></svg>Stack height</h2>
+          <strong><span id="height"></span> <small>cm</small></strong>
+        </div>
+        <div id="distribution">
+          <h2>Pages per book</h2>
+          <div id="chart"></div>
+          <div class="caption"><span>First</span><span>Latest</span></div>
+        </div>
+        <p id="estimate" hidden></p>
+      </section>
+      <button id="open-menu" class="primary" aria-haspopup="dialog" aria-controls="phone-menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        Menu
+      </button>
+    </div>
     <div id="stage">
       <div id="objects" hidden role="group" aria-label="Height comparison">
         <div id="object-picker">
@@ -136,7 +140,7 @@
       <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>
       Scroll to browse
     </div>
-    <div class="toggle" role="group" aria-label="Stack view">
+    <div id="stack-view" class="toggle" role="group" aria-label="Stack view">
       <button id="focus" aria-pressed="true">
         <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M6 12h12"/></svg>Focus
       </button>
@@ -149,6 +153,13 @@
     </div>
   </footer>
 
+  <dialog id="phone-menu" aria-labelledby="menu-heading" closedby="any">
+    <div class="row">
+      <h2 id="menu-heading">Menu</h2>
+      <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="menu-items"></div>
+  </dialog>
   <dialog id="settings" aria-labelledby="settings-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="settings-heading">Stack settings</h2>

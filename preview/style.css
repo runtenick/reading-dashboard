@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=07c60bda3872a6d5') format('woff2');
+  src: url('./inter.woff2?v=683903308e2e5edf') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=07c60bda3872a6d5') format('woff2');
+  src: url('./plex.woff2?v=683903308e2e5edf') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -91,6 +91,8 @@ header, footer {
   padding: 0 clamp(26px, 4vw, 88px);
   z-index: 1;
 }
+#stack-top { display: contents }
+#open-menu, .phone-label { display: none }
 header { height: 80px; border-bottom: 1px solid var(--rule) }
 h1 { white-space: nowrap; font-size: 21px; letter-spacing: -.05em; font-weight: 680; gap: 11px }
 .logo { width: 32px; height: 32px; color: var(--blue) }
@@ -372,22 +374,36 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #open-history span { display: none }
 }
 @media (max-width: 820px) {
-  header {
-    position: relative;
-    height: calc(50px + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 16px 0;
+  body { grid-template-rows: 1fr }
+  header, footer, #distribution { display: none }
+  #stack-top {
+    display: flex; align-items: center; align-self: stretch;
+    padding: env(safe-area-inset-top) 7px 0 0;
   }
-  h1 { font-size: 17px; gap: 7px }
-  h1::after { display: none }
-  .logo { width: 25px; height: 25px }
-  #menu { margin-left: 12px; padding: 0 5px; font-size: 12px }
-  #actions { gap: 6px }
-  #find { margin: 0 }
-  #open-reading, #open-history { padding: 0; width: 36px }
+  #open-menu {
+    display: inline-flex; flex: none; flex-direction: column; gap: 1px;
+    width: 52px; height: 46px; padding: 0; margin-left: auto;
+    border-radius: 8px; font-size: 12px; font-weight: 600;
+  }
+  #open-menu svg { width: 22px; height: 20px; stroke-width: 2 }
+  #phone-menu {
+    width: min(460px, 100%); max-width: 100%; max-height: 92dvh;
+    margin: auto auto 0; padding: 14px 20px max(16px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+  #menu-heading { margin: 0 }
+  #phone-menu .close { position: static }
+  #menu-items { display: grid; gap: 6px; margin-top: 10px }
+  #menu-items > button {
+    justify-content: flex-start; padding: 0 12px; width: 100%; height: 44px;
+    gap: 12px; font-size: 15px; margin: 0;
+  }
+  #menu-items button span { display: inline }
+  #menu-items #stack-name, #menu svg { display: none }
+  #stack-view { margin-bottom: 6px }
+  #stack-view button { flex: 1 }
   #reading-dates { display: inline-flex; min-height: 28px }
   #identity button { vertical-align: middle }
-  .hint, #position, #distribution { display: none }
-  #open-add { padding: 0 10px; gap: 4px; font-size: 13px }
   main {
     display: grid;
     grid-template-columns: 100%;
@@ -397,10 +413,12 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   }
   #stage { min-height: 0; width: 100% }
   #totals {
-    display: flex; width: 100%; justify-content: space-around;
+    display: flex; flex: 1; min-width: 0; justify-content: space-around;
     align-items: flex-start; text-align: center; padding: 12px 8px 8px; position: relative;
   }
   .metric { padding: 0; flex: 1 }
+  .metric:first-child { flex: .85 }
+  .metric:nth-child(3) { flex: 1.15 }
   .metric + .metric { border: 0; border-left: 1px solid var(--rule) }
   .metric h2 { justify-content: center; font-size: clamp(9px, 2.4vw, 12px); letter-spacing: .045em }
   .metric h2 svg { display: none }
@@ -408,7 +426,7 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   .metric strong.compact { font-size: clamp(16px, 4.7vw, 32px) }
   .metric small { font-size: .55em }
   #estimate { position: absolute; top: 90%; margin: 0; font-size: 10px }
-  #details { padding: 12px 22px 18px; position: relative; width: min(100%, 660px); margin: auto }
+  #details { padding: 12px 22px 0; position: relative; width: min(100%, 660px); margin: auto }
   .heading { margin: 0 0 5px }
   #number { font-size: 11px }
   #delete-book { position: absolute; right: 54px; top: 18px }
@@ -425,39 +443,15 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #comparison .row { min-height: 18px }
   .track { margin: 0; height: 4px }
   #marker { height: 10px; top: -3px }
-  footer { padding: 4px 16px calc(4px + env(safe-area-inset-bottom)); min-height: 0 }
-  footer .toggle { position: static; transform: none }
   .toggle button { font-size: 13px; padding: 0 11px; gap: 6px }
-  #step { margin-left: auto }
-  main:has(#empty:not([hidden])) #stage { min-height: 320px }
+  main:has(#empty:not([hidden])) { display: grid; grid-template-rows: auto minmax(320px, 1fr) }
+  #stack-top:has(#totals[hidden]) { padding-block: calc(env(safe-area-inset-top) + 8px) 8px }
 }
-/* Keep the iOS status area opaque and outside the scrolling dashboard. */
+/* WebKit samples the opaque sticky row at the top edge of Home Screen apps. */
 @media (display-mode: standalone) and (max-width: 820px) {
-  html { overflow: hidden; background: #fcfdff }
-  body {
-    position: fixed;
-    inset: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-    min-height: 0;
-    overflow: auto;
-  }
-  header { height: 50px; padding-top: 0 }
-  footer { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 14px)) }
+  #stack-top { position: sticky; top: 0; z-index: 4; background: var(--paper) }
 }
 @media (max-width: 550px) {
-  #stack-name { display: none }
-  #menu svg { width: 18px }
-  header { padding-inline: 12px }
-  h1 { font-size: 16px; gap: 6px }
-  #menu { height: 44px; margin-left: 0; padding: 0 3px; transform: none }
-  #menu::before { content: ''; position: absolute; bottom: 0; left: 0; height: 50px; width: 156px }
-  #open-add { padding: 0 8px }
-  #actions { gap: 5px }
-  #find { width: 35px }
-  #menu.sample::after {
-    content: 'Sample'; position: absolute; bottom: 4px; left: 44px;
-    color: var(--muted); font: 500 9px var(--mono); text-transform: uppercase; letter-spacing: .1em;
-  }
-  header:has(.sample) h1, #menu.sample { margin-bottom: 9px }
   dialog { padding: 24px }
   #history { padding: 22px 16px }
   #history .toggle button { padding: 0 9px }
@@ -467,23 +461,19 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   .date-fields input { padding: 0 3px }
   #add-form > label { margin-top: 16px }
 }
-@media (max-width: 409px) {
-  #actions { gap: 2px }
-  #actions:has(#open-history:not([hidden])) #open-add span span { display: none }
-}
 @media (max-width: 410px) {
   #average { display: none }
 }
 @media (max-width: 820px) and (max-height: 700px) {
   #totals { padding-top: 8px }
-  #details { padding-top: 8px; padding-bottom: 10px }
+  #details { padding-top: 8px; --details-gap: 10px }
   #book-title { font-size: 22px }
   dl { margin: 4px 0 12px }
   dl div { padding-top: 8px }
 }
 @media (max-width: 820px) and (max-height: 530px) {
   #totals { padding-block: 4px }
-  #details { padding-bottom: 6px }
+  #details { --details-gap: 6px }
   #book-title { font-size: 19px }
   #series-tag { margin-top: 0 }
   dl { margin: 2px 0 6px }
@@ -491,18 +481,15 @@ legend small { color: var(--muted); font-weight: 400; margin-left: 4px }
   #comparison { gap: 5px }
 }
 @media (max-width: 374px) {
-  header, footer { padding-left: 10px; padding-right: 10px }
-  #open-add span span, .toggle svg { display: none }
-  #actions { gap: 2px }
-  #actions .primary { padding: 0 7px }
+  .toggle svg { display: none }
   .date-fields { grid-template-columns: 1fr; gap: 0 }
   #history .toggle button { padding: 0 6px }
   #year { padding: 0 6px }
-  .metric strong { font-size: 19px }
-  #menu.sample::after { left: 42px }
-  header:has(#open-history:not([hidden])) h1 { font-size: 0; gap: 0 }
-  header:has(#open-history:not([hidden])) #menu::before { width: 64px }
-  header:has(#open-history:not([hidden])) #menu.sample::after { left: 10px }
+  .metric strong { font-size: 17px }
+}
+@media (max-width: 820px) {
+  /* The comparison text sits above the home indicator. Count its gap once. */
+  #details { padding-bottom: max(var(--details-gap, 18px), calc(env(safe-area-inset-bottom) - 14px)) }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important }
