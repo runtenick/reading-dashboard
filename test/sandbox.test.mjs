@@ -12,12 +12,12 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
-      value: 'reveal', hidden: true,
+      value: '', hidden: true,
       children: [], append(...items) { this.children.push(...items); },
       get lastElementChild() { return this.children.at(-1); },
       replaceChildren(...items) { this.children = items; },
       parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
-      removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
+      addEventListener() {}, removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
       showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
@@ -46,42 +46,43 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
   return { element, storage, books: () => stack.readStack(storage) };
 }
 
-test('one stack combines quick additions, scenarios and reset with saved storage', async () => {
-  const { element: $, books } = await sandbox();
-  quickAdd($, '300');
-  equal(books().length, 2);
-  equal(books().at(-1).pages, 300);
-  quickAdd($, '1000');
-  equal(books().at(-1).pages, 1000);
-  const before = books();
-  $('sample-preset').value = 'hundred';
-  $('load-scenario').onclick();
-  deepEqual(books(), before);
-  $('cancel-reset').onclick();
-  deepEqual(books(), before);
-  $('load-scenario').onclick();
+test('the phone menu opens on a sample and after a confirmed reset', async () => {
+  const { element: $, books } = await sandbox(null);
+  $('open-menu').onclick();
+  equal($('phone-menu').open, true);
+  equal($('stack-view').hidden, false);
+  $('phone-menu').close();
+  $('menu').onclick();
+  $('open-reset').onclick();
   $('confirm-reset').onclick();
-  equal(books().length, 100);
-  equal(books()[0].pages, 300);
-  quickAdd($, '1000');
-  equal(books().length, 101);
-  equal(books().at(-1).pages, 1000);
-  quickAdd($, '0');
-  equal(books().length, 101);
-  equal($('quick-dialog').open, true);
-  equal($('mock-error').hidden, false);
+  $('open-menu').onclick();
+  equal($('phone-menu').open, true);
+  equal($('stack-view').hidden, true);
+  equal($('find').disabled, true);
+  deepEqual(books(), []);
+});
+
+test('reader controls preserve saved books until reset is confirmed', async () => {
+  const page = await readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  equal(/quick add|mock-pages|scenario/i.test(page), false);
+  const { element: $, books } = await sandbox([{ title: 'Mock book 3', pages: 300 }]);
+  $('menu').onclick();
+  equal($('settings').open, true);
+  $('open-reset').onclick();
+  $('cancel-reset').onclick();
+  deepEqual(books(), [{ title: 'Mock book 3', pages: 300 }]);
   $('open-reset').onclick();
   $('confirm-reset').onclick();
   deepEqual(books(), []);
 });
 
-test('Quick Add and Add book put undated books on top and select dated books where they fit', async () => {
+test('Add book puts undated books on top and selects dated books where they fit', async () => {
   const { element: $, books } = await sandbox([
     { title: 'Early', pages: 70, endDate: '2025-01-01' },
     { title: 'Late', pages: 90, startDate: '2025-03-01' }
   ]);
-  quickAdd($, '300');
-  equal(books().at(-1).title, 'Mock book 3');
+  addBook($, '300');
+  equal(books().at(-1).title, 'New book');
   equal($('number').textContent, 'Book 03');
   for (const [title, date, number] of [
     ['Undated', '', '04'], ['Middle', '2025-02-01', '02'], ['First', '2024-12-01', '01'],
@@ -96,7 +97,7 @@ test('Quick Add and Add book put undated books on top and select dated books whe
     equal($('number').textContent, 'Book ' + number);
     equal($('move-book').hidden, !!date);
   }
-  deepEqual(books().map(b => b.title), ['First', 'Early', 'Middle', 'Late', 'Mock book 3', 'Undated', 'Latest']);
+  deepEqual(books().map(b => b.title), ['First', 'Early', 'Middle', 'Late', 'New book', 'Undated', 'Latest']);
 });
 
 test('the first visit previews the sample without saving it and a reader can start with one book', async () => {
@@ -174,10 +175,7 @@ test('adding or clearing either date updates history without moving the book', a
 });
 
 test('the dated scenario shows monthly totals, cross-year books and one-sided dates', async () => {
-  const { element: $ } = await sandbox();
-  $('sample-preset').value = 'dated';
-  $('load-scenario').onclick();
-  $('confirm-reset').onclick();
+  const { element: $ } = await sandbox(stack.sampleStack('dated'));
   $('open-history').onclick();
   equal($('month-total').textContent, '9 books finished in 2025');
   equal($('months').children[2].children[0], 3);
@@ -349,13 +347,13 @@ test('confirming deletion updates the dashboard and Undo restores the selected c
   equal($('total-pages').textContent, '300');
 });
 
-test('deleting the last book shows an empty stack and Quick Add retires Undo', async () => {
+test('deleting the last book shows an empty stack and adding a book retires Undo', async () => {
   const { element: $, books } = await sandbox();
   $('delete-book').onclick();
   $('confirm-delete').onclick();
   deepEqual(books(), []);
   equal($('empty').hidden, false);
-  quickAdd($, '300');
+  addBook($, '300');
   equal($('deleted').hidden, true);
   equal(books().length, 1);
 });
@@ -372,13 +370,11 @@ test('a change in another tab blocks deletion without hiding the selected book',
   equal($('deleted').hidden, true);
 });
 
-function quickAdd($, pages) {
-  $('quick-add').onclick();
-  equal($('mock-pages').value, '');
-  equal($('mock-error').hidden, true);
-  $('mock-pages').value = pages;
-  $('mock-pages').oninput();
-  $('quick-form').onsubmit({ preventDefault() {} });
+function addBook($, pages) {
+  $('open-add').onclick();
+  $('title').value = 'New book';
+  $('pages').value = pages;
+  $('add-form').onsubmit({ preventDefault() {} });
 }
 
 test('invalid page counts block saving until a legacy estimate is corrected', async () => {
@@ -580,7 +576,7 @@ test('the first milestone includes the exact threshold and celebrates only once'
   $('full').onclick();
   equal($('object-name').textContent, 'Coffee mug');
   equal($('next-unlock').textContent, '? · <0.1 cm to next unlock');
-  quickAdd($, '1');
+  addBook($, '1');
   equal($('reward').hidden, false);
   equal($('reward').textContent, 'Rubber duck unlocked');
   $('full').onclick();
@@ -590,7 +586,7 @@ test('the first milestone includes the exact threshold and celebrates only once'
   equal(reload('reward').hidden, true);
   reload('open-reset').onclick();
   reload('confirm-reset').onclick();
-  quickAdd(reload, '1');
+  addBook(reload, '1');
   reload('full').onclick();
   equal(reload('next-object').disabled, true);
 });

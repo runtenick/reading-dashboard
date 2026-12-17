@@ -14,7 +14,7 @@ On a wide screen, put totals and the page chart on the left. Keep the stack in t
 
 ## Keep the reader's place
 
-On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The same 90-page book stays selected in both views below.
+On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The original captures below show how the same 90-page book stays selected across views. See [phone navigation](#phone-navigation) for the current controls.
 
 | Focus | Full stack |
 | --- | --- |
@@ -29,7 +29,36 @@ Focus opens near the newest books. Leave thin books enough room to select. Full 
 - During a drag, the stack follows the finger between spines. Let the reader reverse direction mid-transition. On release the view settles on one book.
 - As the selected spine moves forward, the previous spine recedes. The line travels with the highlight. The title, comparison bar and measurements update together.
 - Switching views keeps the selection. Picking a spine in Full stack brings it into Focus. A chart selection brings the corresponding book into Focus too.
-- Quick Add and Add book place an undated book on top. A dated book follows its finish date, or its start date if it has no finish date. The new book drops onto the top with a small bounce or slides into a gap lower down. Light sweeps across the selected spine as it settles.
+- Add book places an undated book on top. A dated book follows its finish date, or its start date if it has no finish date. The new book drops onto the top with a small bounce or slides into a gap lower down. Light sweeps across the selected spine as it settles.
 - With reduced motion enabled, show the final selection, measurements and totals immediately.
 
 Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. The [pixel studies](references/archive/) document the earlier design.
+
+## Phone navigation
+
+Nico chose [layout B](https://github.com/runtenick/reading-dashboard/tree/prototype/phone-navigation/docs/references/phone-prototype). At widths up to 820 pixels, keep the blue Menu button beside the totals. It opens a sheet with both views and the book actions. Readers swipe through the stack. The desktop header, footer and arrow controls stay in place.
+
+| Short phone | Tall phone | Open menu |
+| --- | --- | --- |
+| ![Menu on the short phone](references/navigation/menu-320-568.png) | ![Menu on the tall phone](references/navigation/menu-390-844.png) | ![Phone menu sheet](references/navigation/menu-open.png) |
+
+### Visible stack height
+
+These measurements use the 22-book sample with "Morning Star" selected in Focus. Each value is the height of the canvas in CSS pixels. The baseline uses commit `30f8a42` after the removal of Quick Add. The captures use Chromium at a device scale factor of one with no safe area insets.
+
+| Viewport | Before | Footer only | Compact bars | Menu sheet | Gain over baseline |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320 × 568 | 198 | 265 | 226 | 333 | 135 |
+| 390 × 844 | 434 | 501 | 466 | 571 | 137 |
+| 1440 × 900 | 738 | | 738 | 738 | 0 |
+
+| Before | Footer only | Compact bars |
+| --- | --- | --- |
+| ![Short phone before](references/navigation/before-320-568.png) | ![Short phone with one bar](references/navigation/footer-320-568.png) | ![Short phone with compact bars](references/navigation/after-320-568.png) |
+| ![Tall phone before](references/navigation/before-390-844.png) | ![Tall phone with one bar](references/navigation/footer-390-844.png) | ![Tall phone with compact bars](references/navigation/after-390-844.png) |
+
+### Home Screen layout
+
+The [simulated 393 × 852 viewport](references/navigation/standalone-393-852.png) uses top and bottom insets of 59 and 34 pixels. The comparison text has 14 pixels of space below it, down from 20. The canvas grew from 518 to 524 pixels. A 393 × 793 viewport with the status bar above the page gives the same result.
+
+The iPhone still showed a blur with the default status bar and a sticky totals row. The page now pins a separate, solid strip across the top. It covers the top inset and the first 12 pixels above Menu. The document handles scrolling. WebKit [samples fixed and sticky elements](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebCore/page/LocalFrameView.cpp#L2336-L2490) and can use their background to [hide the top edge effect](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebKit/UIProcess/API/ios/WKWebViewIOS.mm#L2557-L2569). Chromium can check the geometry. Use the [Home Screen checks](mvp-0.md#check-home-screen-mode) to assess the native effect on an iPhone.

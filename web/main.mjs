@@ -1,6 +1,6 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
@@ -13,7 +13,7 @@ const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
 const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'), $('floating-book'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let books = [], savedBooks = [], scenario, stats, index, full;
+let books = [], savedBooks = [], stats, index, full;
 let canSave = true, sample = false;
 
 try {
@@ -125,14 +125,13 @@ function render(action, selected = -1) {
   const adding = action === 'add';
   const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
-  for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
+  for (const id of ['details', 'totals', 'art', 'stack-view']) $(id).hidden = empty;
   $('empty').hidden = !empty;
   $('open-history').hidden = !books.some(book => book.startDate || book.endDate);
   $('find').disabled = $('open-reset').disabled = empty;
-  $('menu').classList.toggle('sample', sample);
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = sample
-    ? 'You are viewing a sample. Quick Add and edits save this stack in your browser. Reset to start empty.'
+    ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
     : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
   stats = stackStats(books);
   $('count').textContent = format(books.length);
@@ -230,15 +229,6 @@ document.onkeydown = event => {
   }
 };
 
-$('load-scenario').onclick = () => {
-  scenario = $('sample-preset').value;
-  $('settings').close();
-  $('reset-heading').textContent = 'Load scenario?';
-  $('reset-note').textContent = 'This replaces the current stack with the selected scenario. You cannot undo it.';
-  $('confirm-reset').textContent = 'Load scenario';
-  $('reset-dialog').showModal();
-};
-const quick = $('quick-dialog');
 function pageField(input, note, error) {
   function reset() {
     input.removeAttribute('aria-invalid');
@@ -263,7 +253,10 @@ function pageField(input, note, error) {
 
   function submit() {
     const pages = validate();
-    if (!pages) input.focus();
+    if (!pages) {
+      input.focus();
+      input.scrollIntoView?.({ block: 'center' });
+    }
     return pages;
   }
 
@@ -277,28 +270,33 @@ function pageField(input, note, error) {
   return { reset, submit };
 }
 
-const mockPages = pageField($('mock-pages'), $('mock-note'), $('mock-error'));
 const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
-$('quick-add').onclick = () => {
-  $('mock-pages').value = '';
-  mockPages.reset();
-  quick.showModal();
-};
-$('cancel-quick').onclick = () => quick.close();
-$('quick-form').onsubmit = event => {
-  event.preventDefault();
-  const pages = mockPages.submit();
-  if (!pages) return;
-  quick.close();
-  update(appendMockBook(books, pages), 'add');
-};
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
 }
+// Share the controls and their live selection, history and bookmark state.
+const phone = matchMedia('(max-width: 820px)');
+const phoneMenu = $('phone-menu');
+function placeControls() {
+  if (phone.matches) {
+    $('menu-items').append($('stack-view'), $('open-add'), $('open-reading'), $('find'), $('open-history'), $('menu'));
+  } else {
+    phoneMenu.close();
+    $('desktop-header').append($('menu'), $('actions'));
+    $('actions').append($('open-reading'), $('open-history'), $('find'), $('open-add'));
+    $('step').before($('stack-view'));
+  }
+}
+placeControls();
+phone.onchange = placeControls;
+$('open-menu').onclick = () => phoneMenu.showModal();
+// Return focus to the trigger before the chosen action opens another dialog.
+$('menu-items').addEventListener('click', event => {
+  if (event.target.closest('button')) phoneMenu.close();
+}, true);
 $('menu').onclick = () => $('settings').showModal();
 $('open-reset').onclick = () => {
   $('settings').close();
-  scenario = null;
   $('reset-heading').textContent = 'Reset stack?';
   $('confirm-reset').textContent = 'Reset stack';
   $('reset-note').textContent = canSave
@@ -309,11 +307,6 @@ $('open-reset').onclick = () => {
 $('cancel-reset').onclick = () => $('reset-dialog').close();
 $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
-  if (scenario) {
-    update(sampleStack(scenario));
-    $('quick-add').focus();
-    return;
-  }
   if (canSave) {
     try {
       resetStack(window.localStorage, savedBooks);
@@ -328,11 +321,10 @@ $('confirm-reset').onclick = () => {
   unlocked = 0;
   sample = false;
   render();
-  $('open-add').focus();
+  $(phone.matches ? 'open-menu' : 'open-add').focus();
 };
 
 $('first').onclick = $('open-add').onclick = () => editor();
-$('samples').onclick = $('menu').onclick;
 $('edit').onclick = () => editor({ book: books[index] });
 
 function commitMove(from, to) {
@@ -595,6 +587,7 @@ function editor({ book, section, reading } = {}) {
     } catch (error) {
       $('form-error').textContent = error.message;
       $('form-error').hidden = false;
+      $('form-error').scrollIntoView?.({ block: 'nearest' });
       return;
     }
     dialog.close();
@@ -609,6 +602,24 @@ const lookup = $('lookup');
 const lookupStatus = $('lookup-status');
 let searchRequest;
 
+// A phone keyboard can shrink and pan the visual viewport without resizing the page.
+const viewport = window.visualViewport;
+if (viewport) {
+  function fitEditor() {
+    const active = lookup.open ? lookup : dialog;
+    if (!phone.matches || !active.open) return;
+    active.style.setProperty('--viewport-top', viewport.offsetTop + 'px');
+    active.style.setProperty('--viewport-height', viewport.height + 'px');
+    const field = document.activeElement;
+    if (field.matches('input')) field.scrollIntoView({ block: 'nearest' });
+  }
+  viewport.addEventListener('resize', fitEditor);
+  viewport.addEventListener('scroll', fitEditor);
+  for (const form of [dialog, lookup]) {
+    form.addEventListener('focusin', fitEditor);
+  }
+}
+
 function clearLookup() {
   searchRequest?.abort();
   $('editions').replaceChildren();
@@ -618,6 +629,7 @@ function clearLookup() {
 $('open-lookup').onclick = () => {
   clearLookup();
   lookup.showModal();
+  lookup.scrollTop = 0;
 };
 $('manual').onclick = () => lookup.close();
 lookup.onclose = clearLookup;
@@ -658,8 +670,10 @@ $('lookup-form').onsubmit = async event => {
       $('editions').append(button);
     }
   } catch {
-    if (!signal.aborted) lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
+    if (signal.aborted) return;
+    lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
   }
+  if (phone.matches) lookupStatus.scrollIntoView?.({ block: 'start' });
 };
 
 const importDialog = $('import-dialog');
