@@ -4,31 +4,36 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 ![Reading Stack with 22 books, 11,346 pages and Morning Star selected.](docs/references/desktop.png)
 
-[See the approved design and phone layouts](docs/visual-direction.md) · [Watch the motion demo](docs/references/motion.mp4)
+[Try the preview](https://runtenick.github.io/reading-dashboard/preview/) · [See the phone layouts](docs/visual-direction.md#phone-navigation) · [Watch the original motion demo](docs/references/motion.mp4)
 
 ## Start a stack
 
-On your first visit, you can explore a sample of 22 books without saving it. On a phone, tap "Menu" beside the totals. Choose "Add book". Clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
+Your first visit opens a 22-book sample. You can browse it without saving anything. Editing, moving or deleting a sample book saves the resulting stack.
+
+To start with your own finished book, choose "Add book" in the desktop header or the phone menu beside the totals. Clear "Keep the sample books in my stack", enter a title and page count, then choose "Add to stack". You can also [import your Goodreads library](#import-from-goodreads).
+
+Your stack and bookmarks stay in this browser. The preview and a local copy each have separate storage. Clearing site data removes the books saved there.
 
 ## Save your place
 
-Choose "Currently reading" in the header or in the phone menu. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
+Choose "Currently reading" in the header or in the phone menu. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page. Choose "Start reading" to save your first bookmark.
 
 Tap or drag anywhere on the bar or ruler, or type your progress. Choose "Save" to keep your place in this browser. Tap another spine under "Also reading" to switch books. Each book remembers its own unit.
 
 The book you last updated floats above the stack. Its thickness reflects its page count. The color rises as you read, and the dots show how much is left. Tap the book to update your place.
 
-At 100% or the last page, "Save" changes to "Finish". Tap it once to move the book into the stack and count it toward your totals. The app records today as the finish date. You can change the date in the book's details. If you skipped the page count, the stack uses an estimate of 300 pages until you enter one.
+At 100% or the last page, "Save" changes to "Finish". If you still see the sample, clear "Keep the sample books in my stack" to start with this book alone. Tap "Finish" to move the book into the stack and count it toward your totals. The app records today as the finish date. You can change the date in the book's details. If you skipped the page count, the stack uses an estimate of 300 pages until you enter one.
 
 ## Browse the stack
 
-- Drag the books or scroll over them. On desktop you can also use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
+- Drag the books or scroll over them. On desktop, use the arrow buttons or press the up and down arrow keys. Press `Home` for the bottom book or `End` for the top.
+- Reading Stack orders dated books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
 - Choose "Full stack" in the phone menu or desktop footer to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
-- On a phone, choose "Find a book" in the menu. On desktop choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
+- To search your finished books by title or series, choose "Find a book" in the phone menu. On desktop, choose the magnifying glass or press `/`. Tap a series name to see its books and total pages.
 
 ## Compare heights
 
-Choose "Full stack" to see the tallest object your stack reaches. The 10 cm coffee mug is available right away. At 15 cm you unlock a rubber duck. The question mark shows how much taller your stack needs to grow for the next object.
+Choose "Full stack" to compare the pile with the tallest object you have unlocked. The 22-book sample stands just above a 60 cm penguin. The 10 cm coffee mug is available right away. At 15 cm you unlock a rubber duck. The question mark shows how much taller your stack needs to grow for the next object.
 
 Use the arrows beside the object name to revisit earlier comparisons. Choose "Hide" to see the books alone. Even if you delete a book or correct a page count, you keep the objects you earned in this browser. The first visit's sample earns no rewards until you save it.
 
@@ -46,13 +51,13 @@ Choose the trash icon beside the selected book. Check the title before you confi
 
 ## Add and edit books
 
-Choose "Add book", then "Find a book". Search by title, add an author to narrow the results or enter an ISBN. Editions with page counts appear first. Editions without counts follow in the original search order. Choose one to fill in the form. You can change any detail before you choose "Add to stack".
+To look up an edition in Open Library, choose "Add book", then "Find a book". Search by title, add an author to narrow the results or enter an ISBN. Editions with page counts appear first. Editions without counts follow in the original search order. Choose one to fill in the form. You can change any detail before you choose "Add to stack".
 
 When you choose "Search", Reading Stack sends your query to [Open Library](https://openlibrary.org/) and requests details for the matching editions. Your saved stack stays in your browser.
 
 You can also type a title directly into "Add book". If the search fails or you cannot find your edition, choose "Enter manually" to return to the form. Enter a title and a whole number between 1 and 10,000 pages. If the edition has no page count, enter your own estimate. Each page adds 0.06 mm to the [stack height](GLOSSARY.md).
 
-In Add a book or Edit book, tap Series to see existing names. Type to filter the list or create a series. Choose a name to suggest the next whole book number. You can replace it with a number like 1.5 or leave it blank. A book with a saved number keeps it until you change it or remove the series.
+When adding or editing a book, tap "Series" to see existing names. Type to filter the list or create a series. Choose a name to suggest the next whole book number. You can replace it with a number like 1.5 or leave it blank. A book with a saved number keeps it until you change it or remove the series.
 
 Use the pencil to correct a title, author, ISBN, page count or series. The book keeps its place. The app preserves any saved pixel designs even though the blueprint draws new spines.
 
@@ -88,7 +93,7 @@ If the app cannot read your saved stack, it leaves the data alone and shows a wa
 
 With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000). You do not need to install packages.
 
-Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command.
+Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`.
 
 For changes to the dashboard, start with the [implementation handoff](docs/handoff.md) and [interaction checks](docs/mvp-0.md).
 
