@@ -17,7 +17,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
       get lastElementChild() { return this.children.at(-1); },
       replaceChildren(...items) { this.children = items; },
       parentElement: { classList: { toggle() {} } }, style: { setProperty() {} },
-      removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
+      addEventListener() {}, removeAttribute() {}, classList: { toggle() {} }, setAttribute() {}, focus() {}, reset() {},
       showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
@@ -45,6 +45,22 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
   });
   return { element, storage, books: () => stack.readStack(storage) };
 }
+
+test('the phone menu opens on a sample and after a confirmed reset', async () => {
+  const { element: $, books } = await sandbox(null);
+  $('open-menu').onclick();
+  equal($('phone-menu').open, true);
+  equal($('stack-view').hidden, false);
+  $('phone-menu').close();
+  $('menu').onclick();
+  $('open-reset').onclick();
+  $('confirm-reset').onclick();
+  $('open-menu').onclick();
+  equal($('phone-menu').open, true);
+  equal($('stack-view').hidden, true);
+  equal($('find').disabled, true);
+  deepEqual(books(), []);
+});
 
 test('reader controls preserve saved books until reset is confirmed', async () => {
   const page = await readFile(new URL('../web/index.html', import.meta.url), 'utf8');

@@ -125,11 +125,10 @@ function render(action, selected = -1) {
   const adding = action === 'add';
   const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
-  for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
+  for (const id of ['details', 'totals', 'art', 'stack-view']) $(id).hidden = empty;
   $('empty').hidden = !empty;
   $('open-history').hidden = !books.some(book => book.startDate || book.endDate);
   $('find').disabled = $('open-reset').disabled = empty;
-  $('menu').classList.toggle('sample', sample);
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = sample
     ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
@@ -275,6 +274,26 @@ const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
 }
+// Share the controls and their live selection, history and bookmark state.
+const phone = matchMedia('(max-width: 820px)');
+const phoneMenu = $('phone-menu');
+function placeControls() {
+  if (phone.matches) {
+    $('menu-items').append($('stack-view'), $('open-add'), $('open-reading'), $('find'), $('open-history'), $('menu'));
+  } else {
+    phoneMenu.close();
+    $('desktop-header').append($('menu'), $('actions'));
+    $('actions').append($('open-reading'), $('open-history'), $('find'), $('open-add'));
+    $('step').before($('stack-view'));
+  }
+}
+placeControls();
+phone.onchange = placeControls;
+$('open-menu').onclick = () => phoneMenu.showModal();
+// Return focus to the trigger before the chosen action opens another dialog.
+$('menu-items').addEventListener('click', event => {
+  if (event.target.closest('button')) phoneMenu.close();
+}, true);
 $('menu').onclick = () => $('settings').showModal();
 $('open-reset').onclick = () => {
   $('settings').close();
@@ -302,7 +321,7 @@ $('confirm-reset').onclick = () => {
   unlocked = 0;
   sample = false;
   render();
-  $('open-add').focus();
+  $(phone.matches ? 'open-menu' : 'open-add').focus();
 };
 
 $('first').onclick = $('open-add').onclick = () => editor();
@@ -584,7 +603,6 @@ const lookupStatus = $('lookup-status');
 let searchRequest;
 
 // A phone keyboard can shrink and pan the visual viewport without resizing the page.
-const phone = matchMedia('(max-width: 820px)');
 const viewport = window.visualViewport;
 if (viewport) {
   function fitEditor() {

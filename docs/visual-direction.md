@@ -14,7 +14,7 @@ On a wide screen, put totals and the page chart on the left. Keep the stack in t
 
 ## Keep the reader's place
 
-On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The same 90-page book stays selected in both views below.
+On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The original captures below show how the same 90-page book stays selected across views. See [phone navigation](#phone-navigation) for the current controls.
 
 | Focus | Full stack |
 | --- | --- |
@@ -36,27 +36,29 @@ Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. 
 
 ## Phone navigation
 
-Keep the header and footer. The header gives Add book a text label and identifies the sample. The footer keeps Focus, Full stack and both book arrows within reach. The footer-only trial gained 67 pixels at both sizes, but it dropped the arrows and sample label. Only a plus sign identified Add book.
+Nico chose [layout B](https://github.com/runtenick/reading-dashboard/tree/prototype/phone-navigation/docs/references/phone-prototype). At widths up to 820 pixels, keep the blue Menu button beside the totals. It opens a sheet with both views and the book actions. Readers swipe through the stack. The desktop header, footer and arrow controls stay in place.
 
-The compact layout trims both bars and the space above the totals. At 530 pixels tall or less, it also tightens the selected book's details so a second title line still fits.
+| Short phone | Tall phone | Open menu |
+| --- | --- | --- |
+| ![Menu on the short phone](references/navigation/menu-320-568.png) | ![Menu on the tall phone](references/navigation/menu-390-844.png) | ![Phone menu sheet](references/navigation/menu-open.png) |
 
 ### Visible stack height
 
 These measurements use the 22-book sample with "Morning Star" selected in Focus. Each value is the height of the canvas in CSS pixels. The baseline uses commit `30f8a42` after the removal of Quick Add. The captures use Chromium at a device scale factor of one with no safe area insets.
 
-| Viewport | Before | Footer only | Compact bars | Gain over baseline |
-| --- | ---: | ---: | ---: | ---: |
-| 320 × 568 | 198 | 265 | 226 | 28 |
-| 390 × 844 | 434 | 501 | 466 | 32 |
-| 1440 × 900 | 738 | | 738 | 0 |
+| Viewport | Before | Footer only | Compact bars | Menu sheet | Gain over baseline |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320 × 568 | 198 | 265 | 226 | 333 | 135 |
+| 390 × 844 | 434 | 501 | 466 | 571 | 137 |
+| 1440 × 900 | 738 | | 738 | 738 | 0 |
 
 | Before | Footer only | Compact bars |
 | --- | --- | --- |
 | ![Short phone before](references/navigation/before-320-568.png) | ![Short phone with one bar](references/navigation/footer-320-568.png) | ![Short phone with compact bars](references/navigation/after-320-568.png) |
 | ![Tall phone before](references/navigation/before-390-844.png) | ![Tall phone with one bar](references/navigation/footer-390-844.png) | ![Tall phone with compact bars](references/navigation/after-390-844.png) |
 
-### Check the available space
+### Home Screen layout
 
-Open a fresh sample and measure `document.querySelector('#art').clientHeight` after the fonts load. Simulate browser controls by reducing the viewport to 320 × 480. The canvas should have 169 pixels and the footer should stay in view. At 390 × 844, set the top safe area to 47 pixels and the bottom to 34. The canvas should have 385 pixels. Reduce the height to 700 with those insets and check for 271 pixels.
+The [simulated 393 × 852 viewport](references/navigation/standalone-393-852.png) uses top and bottom insets of 59 and 34 pixels. The menu prototype added 20 pixels below the existing 18 pixels of padding. Counting that gap once gives the stack 518 pixels instead of 500. The same layout fits a 393 × 793 viewport when iOS reserves the status bar above the page.
 
-Drag through the stack and switch to Full stack. The line should still meet the left edge of the book number. Check both arrows, then open and close Add book. The selection should stay put and the page should stay at the top.
+In Home Screen mode the totals sit on a solid, sticky row at the top of the viewport. WebKit [samples fixed and sticky elements](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebCore/page/LocalFrameView.cpp#L2336-L2490) and can use their background to [hide the top edge effect](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebKit/UIProcess/API/ios/WKWebViewIOS.mm#L2557-L2569). Chromium can check the geometry. Use the [Home Screen checks](mvp-0.md#check-home-screen-mode) to assess the native effect on an iPhone.

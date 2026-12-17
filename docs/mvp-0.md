@@ -5,32 +5,25 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 ## One complete interaction
 
 1. Open a saved stack of books in Focus near the newest books. If the browser has no stack, show the 22-book sample without writing it to storage. A confirmed reset leaves an empty stack on reload.
-2. Select a spine by tapping it, dragging, scrolling or using the arrows. Keep the totals visible. Connect the selected book to its measurements and compare it with the average book length.
+2. Select a spine by tapping it, dragging, scrolling or using the desktop arrows. Keep the totals visible. Connect the selected book to its measurements and compare it with the average book length.
 3. Switch to Full stack without changing the selection. Tap a spine to return to Focus. Search by title or series to reach even a one-page book.
 4. On a phone, open Add book and Edit book. Check that the keyboard stays closed until you tap a field. In Add book, enter a title and choose "Add to stack" with Pages blank. Check that Pages receives focus and shows a red error. Enter a whole number between 1 and 10,000 and save. Add a series if you wish. Check that the stack selects the new book. A new book without either date starts on top. With reduced motion, show the final state immediately.
 5. Change the selected book's finish date. Check that the book moves into chronological order and stays selected. Recalculate totals when the page count changes. Keep any existing design data.
 
+## Check the phone menu
+
+1. Tap "Menu" beside the totals. Switch to Full stack and check that the sheet closes and the selection stays put. Open the sheet again and return to Focus.
+2. Open Currently reading, Find a book and Stack settings in turn. Save a date and check that History appears in the sheet.
+3. With the sheet open, widen the viewport past 820 pixels. Check that the sheet closes and the controls return to the desktop header and footer.
+4. In a disposable profile, confirm a reset. The empty stack should still offer Menu, Add book and Currently reading. Add a book and reload to check that it stays saved.
+
 ## Check Home Screen mode
 
-Add the preview to the iPhone Home Screen and launch it there. Compare it with the same page in Safari. The status area should have a solid background. Check the top of the bookmark and Add book buttons for blur. With a 34 pixel bottom inset, expect 20 pixels below the view switch in the app and 38 in Safari. Tap both views and swipe up from the Home indicator to check that the gestures stay separate.
-
-## Compare navigation prototypes
-
-Run `npm start` and open [the footer layout](http://localhost:3000/?variant=A). In the phone preview, open Stack settings and choose "Try navigation layouts". The prototype starts with the sample. Reloading discards edits.
-
-Use the dark bar to switch layouts. Tap its close button to see the full stack area. Open the menu and choose "Show layouts" to restore the bar.
-
-| Layout | What to try |
-| --- | --- |
-| A · Footer | Switch views and add a book with the controls along the bottom. |
-| B · Menu sheet | Tap the menu beside the totals to reach all actions. |
-| C · Hideable bar | Tap the upward chevron. Open the menu beside the totals and choose "Show toolbar" to bring it back. |
-
-The default build excludes the prototypes. For phone review, use `npm run build -- --prototype` in the temporary preview checkout after changing the storage key.
+Open the preview in Safari and from the iPhone Home Screen. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, record the iOS version and compare an existing shortcut with a fresh installation on a disposable profile. Keep any installation that holds reading data.
 
 ## Add a book on a short phone
 
-1. At 320 by 568, tap "+ Add". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.
+1. At 320 by 568, tap "Menu" and choose "Add book". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.
 2. Search by title, then by ISBN. With the keyboard open, scroll to the results and select one. Check the title and page count. Close the form and check that the stack still has 22 books.
 3. Reopen Add book. Clear the sample checkbox and enter your own title. With the keyboard open, try saving with Pages blank and then with zero. Check that you can see the field, its error and the save button together. Scroll through the dates and back. Only the dialog should scroll.
 4. Enter 399 pages and save. Check for one book with 399 pages.

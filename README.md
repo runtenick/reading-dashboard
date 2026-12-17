@@ -8,11 +8,11 @@ Reading Stack shows your finished books as a stack of paperbacks. Scroll through
 
 ## Start a stack
 
-On your first visit, you can explore a sample of 22 books without saving it. Choose "Add book" or "+ Add" on a small phone. Clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
+On your first visit, you can explore a sample of 22 books without saving it. On a phone, tap "Menu" beside the totals. Choose "Add book". Clear "Keep the sample books in my stack" to start with your own book. Editing the sample saves it in this browser.
 
 ## Save your place
 
-Choose "Currently reading" in the header. On a phone, tap the bookmark beside search. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
+Choose "Currently reading" in the header or in the phone menu. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page.
 
 Tap or drag anywhere on the bar or ruler, or type your progress. Choose "Save" to keep your place in this browser. Tap another spine under "Also reading" to switch books. Each book remembers its own unit.
 
@@ -22,9 +22,9 @@ At 100% or the last page, "Save" changes to "Finish". Tap it once to move the bo
 
 ## Browse the stack
 
-- Drag the books, scroll over them or use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
-- Choose "Full stack" to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
-- Choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
+- Drag the books or scroll over them. On desktop you can also use the up and down arrows. Reading Stack orders books by finish date, with newer books above older ones. It uses the start date when that is the only date. Books with the same date keep their relative order.
+- Choose "Full stack" in the phone menu or desktop footer to see the whole pile. Tap a spine to return to Focus. On a wide screen you can also pick a bar in the pages chart.
+- On a phone, choose "Find a book" in the menu. On desktop choose the magnifying glass or press `/` to search by title or series. Tap a series name to see its books and total pages.
 
 ## Compare heights
 
@@ -74,13 +74,13 @@ When a title ends with a series and volume like `(Islands, #1.5)`, the preview s
 
 Choose "Add dates" under a title or enter dates when you add a book. You can record when you started, when you finished or both. Use "Today" to fill either date and "Clear" to remove it. Changing a finish date moves the book to its new position and keeps it selected.
 
-After you save a date, choose "History" in the header. On a phone, tap the chart icon beside search. Pick a year and switch between "Started" and "Finished" to compare monthly counts.
+After you save a date, choose "History" in the header or the phone menu. Pick a year and switch between "Started" and "Finished" to compare monthly counts.
 
 The timeline shows when your books overlapped. A single date marks one day. With both dates, the book shows its [reading span](GLOSSARY.md). Choose a title to focus on its spine.
 
 ## Reset your stack
 
-Open the arrow beside the stack name and choose "Reset stack". Once you confirm, the app clears your finished books and unlocked comparisons. Books in Currently reading stay saved. You cannot undo a reset.
+On a phone, open "Menu" and choose "Stack settings". On desktop, open the arrow beside the stack name. Choose "Reset stack". Once you confirm, the app clears your finished books and unlocked comparisons. Books in Currently reading stay saved. You cannot undo a reset.
 
 If the app cannot read your saved stack, it leaves the data alone and shows a warning.
 
