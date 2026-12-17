@@ -2,7 +2,7 @@
 
 ## Scope and design
 
-- Use the [file map](docs/handoff.md#where-to-work) for the part of the app you are changing. For layout or motion changes, follow the [approved blueprint](docs/visual-direction.md) and compare the 22-book scenario on phone and desktop. Preserve its navigation, live measurements and motion unless Nico requests a change.
+- Use the [file map](docs/handoff.md#where-to-work) for the part of the app you are changing. For layout or motion changes, follow the [approved blueprint](docs/visual-direction.md) and compare the 22-book sample on phone and desktop. Preserve its navigation, live measurements and motion unless Nico requests a change.
 - Use the existing browser storage and sample books for design work. Leave authentication, user accounts, databases, and backend work out of scope until Nico explicitly reopens them.
 - Deliver one small, runnable change at a time. Leave unrelated code alone.
 - Prefer readable code and small interfaces. Do not add a dependency or abstraction for a hypothetical use case.
@@ -13,7 +13,7 @@
 
 - For new behavior or a bug fix, write a focused test through an interface a caller or reader uses. When practical, see it fail for the intended reason before fixing it. Assert the result, not private calls or implementation details.
 - Keep checks repeatable. Use fixed dates and time zones for calendar logic and local fixtures for data. Do not rely on the current time or live services in tests.
-- With the first feature, add one documented command for lint, tests, build, and type checking if applicable. Run the same command in development and CI. Report what passed and what you could not verify; do not claim a green check you did not run.
+- Keep [the documented check](README.md#run-it) in sync with [CI](.github/workflows/check.yml). Include lint and type checks if you add them. Report what passed and what you could not verify.
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # The blueprint dashboard
 
-Nico approved the interface, interactions and motion in [PR #16](https://github.com/runtenick/reading-dashboard/pull/16) on 12 December 2026. Start future features from this design. The [approved build](https://github.com/runtenick/reading-dashboard/tree/97a6159b5d32f5b24177ae01d36ceb3a8f44d1f6) and the captures below show how it works with the 22-book sample.
+Use the desktop and phone captures below as the reference for the 22-book sample. [PR #16](https://github.com/runtenick/reading-dashboard/pull/16) established the [original design](https://github.com/runtenick/reading-dashboard/tree/97a6159b5d32f5b24177ae01d36ceb3a8f44d1f6). [PR #47](https://github.com/runtenick/reading-dashboard/pull/47) introduced the current phone menu and removed Quick Add.
 
 ## Start with the stack
 
@@ -14,17 +14,17 @@ On a wide screen, put totals and the page chart on the left. Keep the stack in t
 
 ## Keep the reader's place
 
-On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The original captures below show how the same 90-page book stays selected across views. See [phone navigation](#phone-navigation) for the current controls.
+On a phone, keep totals above the stack and details below it. The line runs from the selected spine down to its book number. The captures show "Les Forceurs de blocus" selected in both views. In Full stack the 68.076 cm pile stands beside the 60 cm penguin. See [phone navigation](#phone-navigation) for the current controls.
 
 | Focus | Full stack |
 | --- | --- |
-| <img src="references/phone-focus.png" width="300" alt="The blue spine of book 11 in close-up, connected to its title and measurements."> | <img src="references/phone-full.png" width="300" alt="The same book highlighted among all 22 books. Its title and measurements stay in place."> |
+| <img src="references/phone-focus.png" width="300" alt="The blue spine of book 11 in close-up, connected to its title and measurements."> | <img src="references/phone-full.png" width="300" alt="The same book highlighted in the full stack beside a penguin. Its title and measurements stay in place."> |
 
 Focus opens near the newest books. Leave thin books enough room to select. Full stack shows the entire pile. Use the [page measurements](../GLOSSARY.md) for precise comparisons at either zoom level.
 
 ## Motion
 
-[Watch the 11-second recording](references/motion.mp4) to compare scrolling, zooming and adding a book.
+[Watch the original 11-second recording](references/motion.mp4) to compare scrolling, zooming and adding a book. Use the screenshots for current controls.
 
 - During a drag, the stack follows the finger between spines. Let the reader reverse direction mid-transition. On release the view settles on one book.
 - As the selected spine moves forward, the previous spine recedes. The line travels with the highlight. The title, comparison bar and measurements update together.
@@ -36,7 +36,9 @@ Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. 
 
 ## Phone navigation
 
-Nico chose [layout B](https://github.com/runtenick/reading-dashboard/tree/prototype/phone-navigation/docs/references/phone-prototype). At widths up to 820 pixels, keep the blue Menu button beside the totals. It opens a sheet with both views and the book actions. Readers swipe through the stack. The desktop header, footer and arrow controls stay in place.
+At widths up to 820 CSS pixels, keep the blue Menu button beside the totals. It opens a sheet with both views and the book actions. Readers swipe through the stack. Wider screens keep the desktop header, footer and arrow controls.
+
+The [archived prototype](https://github.com/runtenick/reading-dashboard/tree/eee6e2e0ef9c8d7f3820cd49780db31f51861cbf/docs/references/phone-prototype) shows the three options. Layout B became the phone menu. The shared preview now shows the chosen layout without the prototype switcher.
 
 | Short phone | Tall phone | Open menu |
 | --- | --- | --- |
@@ -61,4 +63,4 @@ These measurements use the 22-book sample with "Morning Star" selected in Focus.
 
 The [simulated 393 × 852 viewport](references/navigation/standalone-393-852.png) uses top and bottom insets of 59 and 34 pixels. The comparison text has 14 pixels of space below it, down from 20. The canvas grew from 518 to 524 pixels. A 393 × 793 viewport with the status bar above the page gives the same result.
 
-The iPhone still showed a blur with the default status bar and a sticky totals row. The page now pins a separate, solid strip across the top. It covers the top inset and the first 12 pixels above Menu. The document handles scrolling. WebKit [samples fixed and sticky elements](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebCore/page/LocalFrameView.cpp#L2336-L2490) and can use their background to [hide the top edge effect](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebKit/UIProcess/API/ios/WKWebViewIOS.mm#L2557-L2569). Chromium can check the geometry. Use the [Home Screen checks](mvp-0.md#check-home-screen-mode) to assess the native effect on an iPhone.
+The default status bar and a sticky totals row alone left a blur on the iPhone 15 Pro. The page now pins a separate, solid strip across the top. It covers the top inset and the first 12 pixels above Menu. The document handles scrolling. WebKit [samples fixed and sticky elements](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebCore/page/LocalFrameView.cpp#L2336-L2490) and can use their background to [hide the top edge effect](https://github.com/WebKit/WebKit/blob/ac1cb949762e4676c8d78cc6001ade3918d9d677/Source/WebKit/UIProcess/API/ios/WKWebViewIOS.mm#L2557-L2569). The simulated measurements confirm the layout. The effect on the iPhone blur remains unverified. Use the [Home Screen checks](mvp-0.md#check-home-screen-mode) to assess the native effect on an iPhone.
