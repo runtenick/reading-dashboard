@@ -19,7 +19,9 @@ Use the [approved blueprint dashboard](visual-direction.md) to review layout and
 
 ## Check Home Screen mode
 
-Open the preview in Safari and from the iPhone Home Screen. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, record the iOS version and compare an existing shortcut with a fresh installation on a disposable profile. Keep any installation that holds reading data.
+1. Open the [preview](https://runtenick.github.io/reading-dashboard/preview/) in Safari and from the iPhone Home Screen. Both should show Menu beside the totals. Keep any installation that holds reading data. Use a separate installation to test fresh status bar settings.
+2. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, capture the screen and record the iOS version.
+3. For a layout check, simulate standalone mode at 393 × 852 with top and bottom insets of 59 and 34 pixels. Select "Morning Star" in the sample. Check that the solid strip spans the screen above Menu, the canvas is 524 pixels tall and the comparison row ends 14 pixels above the bottom. Repeat at 393 × 793 with a zero top inset. The same measurements should hold.
 
 ## Add a book on a short phone
 
