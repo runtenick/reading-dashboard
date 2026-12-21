@@ -128,7 +128,7 @@ With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`. To test offline startup, serve `dist/` on localhost or over HTTPS. The source server at `npm start` skips offline setup.
 
-See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback.
+See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback. See [Google sign-in](docs/google-login.md) for the isolated test and provider settings.
 
 For changes to the dashboard, start with the [implementation handoff](docs/handoff.md) and [interaction checks](docs/mvp-0.md).
 
