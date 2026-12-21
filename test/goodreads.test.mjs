@@ -29,9 +29,9 @@ test('preview fills gaps and sorts by finish date and a second import after savi
   equal(readingYear(books, '2024').finishes[1], 1);
   let saved = null;
   const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
-  saveStack(storage, books);
+  const imported = saveStack(storage, books);
   const again = previewGoodreads(readStack(storage), file);
-  deepEqual(again.books, books);
+  deepEqual(again.books, imported);
   deepEqual(again.rows.map(row => row.status), ['skip', 'skip', 'skip']);
   equal(editBook(books, 2, { title: 'Moonlit Road' })[2].isbn, '9780123456786');
 });
@@ -111,9 +111,9 @@ test('only book metadata survives import, edits and a reimport with a different 
     title: 'Beacon', pages: 60, author: 'A. Vale', rating: 3.75,
     series: 'Islands', volume: '1.5', goodreadsId: '100', goodreadsTitle: 'Beacon (Islands, #1.5)'
   }]);
-  const edited = editBook(books, 0, { title: 'Lantern', pages: 81 });
+  const edited = editBook([{ ...books[0], id: 'beacon' }], 0, { title: 'Lantern', pages: 81 });
   const saved = readStack({ getItem: () => JSON.stringify(edited) });
-  deepEqual(saved, [{ ...books[0], title: 'Lantern', pages: 81 }]);
+  deepEqual(saved, [{ ...books[0], id: 'beacon', title: 'Lantern', pages: 81 }]);
   deepEqual(previewGoodreads(saved, file.replace('Beacon', 'Light').replace('3.75', '4')).books, saved);
   equal(editBook(saved, 0, { series: '' })[0].volume, undefined);
 });
@@ -188,7 +188,7 @@ test('correct or skip missing and invalid counts without duplicating corrected b
 
 test('legacy numbered tags match new imports without repeating the suffix', () => {
   const saved = readStack({ getItem: () => JSON.stringify([
-    { title: 'Moon', pages: 70, series: 'Night Sky #1.5' }
+    { id: 'moon', title: 'Moon', pages: 70, series: 'Night Sky #1.5' }
   ]) });
   const { books } = previewGoodreads(saved, csv('"Sun (night  SKY, #2)",read,50,,,,,'));
   deepEqual(books.map(b => [b.series, b.volume]), [['Night Sky', '1.5'], ['Night Sky', '2']]);
@@ -203,9 +203,9 @@ test('undated imports can trade places between dated books until a date locks th
   const reversed = moveBook(pair, 2, 1);
   let saved = null;
   const storage = { getItem: () => saved, setItem: (_, value) => saved = value };
-  saveStack(storage, reversed);
+  const savedOrder = saveStack(storage, reversed);
   const more = appendBook(readStack(storage), { title: 'Extra', pages: 70 });
-  saveStack(storage, more, reversed);
+  saveStack(storage, more, savedOrder);
   deepEqual(titles(readStack(storage)), ['Early', 'B', 'A', 'Late', 'Extra']);
   const start = editBook(more, 1, { startDate: '2025-04-01' });
   deepEqual(titles(start), ['Early', 'A', 'Late', 'Extra', 'B']);

@@ -198,7 +198,7 @@ export function bookDraft(input) {
   if (!title || title.length > 120) throw new RangeError('Enter a title up to 120 characters.');
   const pages = pageCount(input.pages);
   const book = { title, pages };
-  for (const key of ['isbn', 'author', 'rating', 'goodreadsId', 'goodreadsTitle', 'volume']) {
+  for (const key of ['id', 'isbn', 'author', 'rating', 'goodreadsId', 'goodreadsTitle', 'volume']) {
     if (input[key] !== undefined) book[key] = input[key];
   }
   if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
@@ -228,18 +228,22 @@ export function appendBook(books, input) {
   return orderStack([...books, book], books);
 }
 
-function readBooks(storage, key) {
-  const saved = storage.getItem(key);
-  if (saved === null) return null;
-  const books = JSON.parse(saved);
+// A copy keeps its own ID even when its title, edition or position changes.
+export function withBookIds(books) {
+  return books.map(book => book.id === undefined ? { ...book, id: crypto.randomUUID() } : book);
+}
+
+function checkBooks(books, key) {
+  const ids = new Set();
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
-    seriesName(book?.series);
-    if (book.series) {
-      const parts = seriesParts(book.series);
-      book.series = parts.series;
-      if (parts.volume && !book.volume) book.volume = parts.volume;
+    if (book.id !== undefined) {
+      if (typeof book.id !== 'string' || !book.id.trim() || ids.has(book.id)) {
+        throw new TypeError('Invalid or duplicate book ID.');
+      }
+      ids.add(book.id);
     }
+    seriesName(book.series);
     checkMetadata(book);
     checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
@@ -248,7 +252,58 @@ function readBooks(storage, key) {
       throw new TypeError('Invalid saved book.');
     }
   }
+  if (key === READING_KEY) checkBookmarks(books);
+}
+
+// An interrupted finish can leave a copy in both lists. Keep both for recovery.
+function checkBookmarkIds(storage, books) {
+  if (!books.length) return;
+  const raw = storage.getItem(STORAGE_KEY);
+  let stack;
+  try {
+    stack = JSON.parse(raw);
+  } catch {
+    // An unreadable stack does not prevent saving progress.
+    return;
+  }
+  if (!Array.isArray(stack)) return;
+  const ids = new Set(books.map(book => book.id));
+  if (stack.some(book => book?.id && ids.has(book.id))) throw new TypeError('Duplicate book ID.');
+}
+
+function writeBooks(storage, key, books, previous) {
+  const value = JSON.stringify(books);
+  if (storage.getItem(key) !== previous) throw new Error('The saved stack changed.');
+  storage.setItem(key, value);
+}
+
+function parseBooks(saved, key) {
+  if (saved === null) return null;
+  const books = JSON.parse(saved);
+  checkBooks(books, key);
   return books;
+}
+
+// Keep the older numbered tags intact on disk when adding IDs.
+function normalizeSeries(books) {
+  for (const book of books) {
+    if (!book.series) continue;
+    const parts = seriesParts(book.series);
+    book.series = parts.series;
+    if (parts.volume && !book.volume) book.volume = parts.volume;
+  }
+  return books;
+}
+
+function readBooks(storage, key) {
+  const saved = storage.getItem(key);
+  const books = parseBooks(saved, key);
+  if (!books) return null;
+  const needsIds = books.some(book => book.id === undefined);
+  const next = needsIds ? withBookIds(books) : books;
+  if (key === READING_KEY) checkBookmarkIds(storage, next);
+  if (needsIds) writeBooks(storage, key, next, saved);
+  return normalizeSeries(next);
 }
 
 export function readStack(storage, fallback = []) {
@@ -298,15 +353,26 @@ function checkBookmarks(books) {
 }
 
 export function readBookmarks(storage) {
-  const books = readBooks(storage, READING_KEY) ?? [];
-  checkBookmarks(books);
-  return books;
+  return readBooks(storage, READING_KEY) ?? [];
+}
+
+function saveBooks(storage, key, books, expected) {
+  const previous = storage.getItem(key);
+  const saved = parseBooks(previous, key);
+  if (expected === null) checkUnchanged(saved, null);
+  else if (expected !== undefined) {
+    const current = normalizeSeries(saved ?? []);
+    checkUnchanged(key === STORAGE_KEY ? orderStack(current) : current, expected);
+  }
+  const next = withBookIds(books);
+  checkBooks(next, key);
+  if (key === READING_KEY) checkBookmarkIds(storage, next);
+  writeBooks(storage, key, next, previous);
+  return next;
 }
 
 export function saveBookmarks(storage, books, expected) {
-  checkBookmarks(books);
-  checkUnchanged(readBookmarks(storage), expected);
-  storage.setItem(READING_KEY, JSON.stringify(books));
+  return saveBooks(storage, READING_KEY, books, expected);
 }
 
 // Write the finished copy first so a failed save can never lose the bookmark.
@@ -315,32 +381,27 @@ export function finishBook(storage, { book, endDate, stack, expectedStack, remai
   const next = orderStack([...stack, finished], stack);
   checkUnchanged(readBookmarks(storage), expectedBookmarks);
   const previous = storage.getItem(STORAGE_KEY);
-  saveStack(storage, next, expectedStack);
+  const saved = saveStack(storage, next, expectedStack);
   try {
     saveBookmarks(storage, remaining, expectedBookmarks);
   } catch (error) {
     // Restore the exact previous stack, including the unsaved first-visit sample.
-    if (storage.getItem(STORAGE_KEY) === JSON.stringify(next)) {
+    if (storage.getItem(STORAGE_KEY) === JSON.stringify(saved)) {
       if (previous === null) storage.removeItem(STORAGE_KEY);
       else storage.setItem(STORAGE_KEY, previous);
     }
     throw error;
   }
-  return next;
+  return saved;
 }
 
 export function saveStack(storage, books, expected) {
-  // Site data can change in another tab while the form is open.
-  const saved = readStack(storage);
-  if (expected) checkUnchanged(saved, expected);
-  storage.setItem(STORAGE_KEY, JSON.stringify(books));
+  return saveBooks(storage, STORAGE_KEY, books, expected);
 }
 
 export function resetStack(storage, expected) {
-  const saved = readStack(storage);
-  checkUnchanged(saved, expected);
   // An explicitly empty stack stays empty on the next visit.
-  storage.setItem(STORAGE_KEY, '[]');
+  saveStack(storage, [], expected);
   storage.removeItem(REWARD_KEY);
 }
 
@@ -379,7 +440,7 @@ export function deleteBook(books, index) {
 }
 
 export function editBook(books, index, changes) {
-  const input = { ...books[index], ...changes };
+  const input = { ...books[index], ...changes, id: books[index].id };
   if (seriesKey(input.series) !== seriesKey(books[index].series) && !('volume' in changes)) delete input.volume;
   const book = manualBook(books, input);
   return orderStack(books.with(index, book), books);

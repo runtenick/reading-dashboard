@@ -29,11 +29,12 @@ test('empty stacks and equal lengths give meaningful comparisons, including esti
 test('series tags survive reload and edits keep legacy artwork and position', () => {
   const design = designFor({}, 3);
   const books = appendBook(sampleStack(), { title: 'E', pages: 30, series: '  Solar  ', design });
-  const saved = readStack({ getItem: () => JSON.stringify(books) });
+  let value = JSON.stringify(books);
+  const saved = readStack({ getItem: () => value, setItem: (_, next) => value = next });
   equal(saved[4].series, 'Solar');
   const next = editBook(saved, 4, { title: 'Sun', pages: '19', series: ' ' });
-  deepEqual(next[4], { title: 'Sun', pages: 19, design });
-  deepEqual(next.slice(0, 4), books.slice(0, 4));
+  deepEqual(next[4], { id: saved[4].id, title: 'Sun', pages: 19, design });
+  deepEqual(next.slice(0, 4), saved.slice(0, 4));
   throws(() => appendBook([], { title: 'F', pages: 40, series: 'x'.repeat(81) }));
   throws(() => readStack({ getItem: () => '[{"title":"Test","pages":1,"series":false}]' }));
 });

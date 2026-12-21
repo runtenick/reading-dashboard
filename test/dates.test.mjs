@@ -4,7 +4,8 @@ import { appendBook, readStack, editBook, readingDays, readingYear } from '../we
 
 test('calendar dates survive storage, support partial edits and reject impossible dates', () => {
   const books = appendBook([], { title: 'Moon', pages: 81, startDate: '2024-02-29' });
-  const saved = readStack({ getItem: () => JSON.stringify(books) });
+  let value = JSON.stringify(books);
+  const saved = readStack({ getItem: () => value, setItem: (_, next) => value = next });
   equal(saved[0].startDate, '2024-02-29');
   equal(readingDays(saved[0]), null);
   const next = editBook(saved, 0, { endDate: '2024-03-01' });
