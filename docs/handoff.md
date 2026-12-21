@@ -22,7 +22,7 @@ Use the row that matches your change. For layout work, compare the [approved das
 
 1. [Run the app locally](../README.md#run-it) in a fresh browser profile. The first visit shows the unsaved [22-book sample](mvp-0.md#check-the-22-book-sample). Use the [console snippet](mvp-0.md#load-a-local-test-stack) for other sizes or a dated stack.
 2. Run the relevant [interaction checks](mvp-0.md). For phone changes, check both sides of the 820 CSS pixel breakpoint. For changes near the status bar or Home indicator, include the [Home Screen checks](mvp-0.md#check-home-screen-mode).
-3. Run `npm run check` and follow the [GitHub workflow](../AGENTS.md#github-workflow). The phone preview uses separate storage. The prototype switcher is only on the [archived branch](https://github.com/runtenick/reading-dashboard/tree/eee6e2e0ef9c8d7f3820cd49780db31f51861cbf).
+3. Run `npm run check` and follow the [GitHub workflow](../AGENTS.md#github-workflow). Check the [development site](https://runtenick.github.io/reading-dashboard/) on your phone.
 
 ## Prompt for a new session
 

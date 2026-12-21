@@ -38,7 +38,7 @@ Use the [interaction checks](mvp-0.md) to review a change on phone and desktop. 
 
 At widths up to 820 CSS pixels, keep the blue Menu button beside the totals. It opens a sheet with both views and the book actions. Readers swipe through the stack. Wider screens keep the desktop header, footer and arrow controls.
 
-The [archived prototype](https://github.com/runtenick/reading-dashboard/tree/eee6e2e0ef9c8d7f3820cd49780db31f51861cbf/docs/references/phone-prototype) shows the three options. Layout B became the phone menu. The shared preview now shows the chosen layout without the prototype switcher.
+The [archived prototype](https://github.com/runtenick/reading-dashboard/tree/eee6e2e0ef9c8d7f3820cd49780db31f51861cbf/docs/references/phone-prototype) shows the three options. Layout B became the phone menu.
 
 | Short phone | Tall phone | Open menu |
 | --- | --- | --- |

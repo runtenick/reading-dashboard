@@ -124,3 +124,22 @@ test('unreadable bookmarks block changes to Currently reading without blocking t
     data.set(key, JSON.stringify([book]));
   }
 });
+
+test('GitHub Pages keeps the development stack separate from personal reading data', async t => {
+  const data = new Map([
+    ['reading-dashboard.stack.v1', '[{"title":"Personal","pages":30}]'],
+    ['reading-dashboard.preview.pr5.v1', '[{"title":"Test","pages":20}]']
+  ]);
+  const storage = {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key)
+  };
+  globalThis.location = new URL('https://runtenick.github.io/reading-dashboard/');
+  t.after(() => { delete globalThis.location; });
+  const dev = await import('../web/stack.mjs?pages');
+  equal(dev.readStack(storage)[0].title, 'Test');
+  dev.resetStack(storage, dev.readStack(storage));
+  deepEqual(dev.readStack(storage), []);
+  equal(readStack(storage)[0].title, 'Personal');
+});
