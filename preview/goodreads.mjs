@@ -1,4 +1,4 @@
-import { bookDraft, orderStack, pageCount, seriesIndex, seriesKey } from './stack.mjs?v=c45fa3d023ee49cc';
+import { bookDraft, orderStack, pageCount, seriesIndex, seriesKey } from './stack.mjs?v=1f9f2e61743d161a';
 
 // Consume one complete field and its delimiter. A quoted review can span lines.
 function* records(text) {
