@@ -1,5 +1,7 @@
 export const DEFAULT_PAGES = 300;
-const STORAGE_KEY = 'reading-dashboard.stack.v1';
+const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
+  ? 'reading-dashboard.preview.pr5.v1'
+  : 'reading-dashboard.stack.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
 const MICROMETERS_PER_PAGE = 60;
 

@@ -1,13 +1,59 @@
 name: Check
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [gh-pages]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
 permissions:
   contents: read
+
 jobs:
   check:
+    if: github.event.action != 'closed' || !github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.action == 'closed' && 'main' || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm run check
+      - name: Record the tested revision
+        run: git rev-parse HEAD > dist/revision.txt
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: site
+          path: dist/
+
+  development:
+    needs: check
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: github-pages
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - run: git rm -r -- . && touch .nojekyll
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+      - name: Publish the checked build to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish $(cat revision.txt)"
+          git push origin HEAD:gh-pages
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

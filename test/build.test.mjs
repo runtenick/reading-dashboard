@@ -34,7 +34,7 @@ test('each home screen install opens its own site and loads icons from it', asyn
   equal(manifest.name, 'Reading Stack');
   equal(manifest.display, 'standalone');
 
-  for (const root of ['/', '/reading-dashboard/', '/reading-dashboard/preview/']) {
+  for (const root of ['/', '/reading-dashboard/']) {
     const site = new URL(root, 'https://example.org');
     const url = new URL(manifestPath, site);
     equal(new URL(manifest.start_url, url).href, site.href);
