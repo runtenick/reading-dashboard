@@ -12,7 +12,9 @@ Your first visit opens a 22-book sample. You can browse it without saving anythi
 
 To start with your own finished book, choose "Add book" in the desktop header or the phone menu beside the totals. Clear "Keep the sample books in my stack", enter a title and page count, then choose "Add to stack". You can also [import your Goodreads library](#import-from-goodreads).
 
-Your stack and bookmarks stay in this browser. The preview and a local copy each have separate storage. Clearing site data removes the books saved there.
+To open a stack you saved on [GitHub Pages](https://runtenick.github.io/reading-dashboard/), use that address in the same browser on the same device. Browsers keep storage separate for each origin, so the new `workers.dev` address starts with the sample. It cannot read your books or bookmarks on GitHub Pages. Keep using the old address until you can transfer them. Clearing site data removes the books saved there.
+
+The phone preview and local copies also keep separate stacks.
 
 ## Save your place
 
@@ -94,6 +96,8 @@ If the app cannot read your saved stack, it leaves the data alone and shows a wa
 With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000). You do not need to install packages.
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`.
+
+See [Deploy Reading Stack to Cloudflare Workers](docs/cloudflare.md) for GitHub setup, phone checks and rollback.
 
 For changes to the dashboard, start with the [implementation handoff](docs/handoff.md) and [interaction checks](docs/mvp-0.md).
 
