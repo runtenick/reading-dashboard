@@ -1,15 +1,16 @@
 // One test login, separate from the tracker and its browser storage.
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { createInterface } from 'node:readline/promises';
 
 const origin = new URL('http://127.0.0.1:54329');
 const callback = new URL('/callback', origin);
 
-export async function startLogin(project, key, request = fetch) {
-  if (!/^[a-z0-9]{20}$/.test(project) || !/^sb_publishable_[\w-]+$/.test(key)) {
-    throw new Error('Set TEST_SUPABASE_REF and TEST_SUPABASE_KEY to the test project ref and publishable key.');
+export async function startLogin(key, request = fetch) {
+  if (!/^sb_publishable_[\w-]+$/.test(key)) {
+    throw new Error('Use the test project\'s publishable key.');
   }
-  const auth = 'https://' + project + '.supabase.co/auth/v1';
+  const auth = 'https://qtmlzoytzzxbrkoyayih.supabase.co/auth/v1';
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   const settings = await request(auth + '/settings', { headers, redirect: 'error' });
   if (!settings.ok) throw new Error('Could not read test project settings.');
@@ -35,7 +36,11 @@ export async function startLogin(project, key, request = fetch) {
     throw new Error('Unexpected Google redirect or scopes.');
   }
 
-  async function finish(code) {
+  async function finish(params) {
+    if (!params.has('code') && params.get('error') === 'access_denied' &&
+        params.get('error_code') === 'signup_disabled') return 'denied';
+    const code = params.get('code');
+    if (!code || params.has('error') || params.has('error_code')) throw new Error('Unexpected callback.');
     const token = await request(auth + '/token?grant_type=pkce', {
       method: 'POST', headers, redirect: 'error',
       body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
@@ -48,12 +53,16 @@ export async function startLogin(project, key, request = fetch) {
     });
     if (!logout.ok) throw new Error('Sign-out failed.');
     if (!provider_token) throw new Error('Missing Google token.');
+    return 'approved';
   }
   return { url, finish };
 }
 
 if (import.meta.main) {
-  const login = await startLogin(process.env.TEST_SUPABASE_REF, process.env.TEST_SUPABASE_KEY);
+  const input = createInterface({ input: process.stdin, output: process.stdout });
+  const key = await input.question('Paste the reading-stack-test publishable key (sb_publishable_...): ');
+  input.close();
+  const login = await startLogin(key.trim());
   const start = '/' + randomBytes(16).toString('hex');
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -63,11 +72,11 @@ if (import.meta.main) {
     if (req.url === start) return res.writeHead(302, { Location: login.url.href }).end();
     if (req.url.split('?')[0] !== callback.pathname) return res.writeHead(404).end();
     server.close();
-    const code = new URL(req.url, origin).searchParams.get('code');
     try {
-      if (!code) throw new Error('No code.');
-      await login.finish(code);
-      res.end('Google sign-in passed. Signed out of the test session.');
+      const result = await login.finish(new URL(req.url, origin).searchParams);
+      res.end(result === 'approved'
+        ? 'Google sign-in passed. Signed out of the test session.'
+        : 'Supabase refused signup (signup_disabled). Verify the test Auth logs.');
     } catch {
       process.exitCode = 1;
       res.writeHead(400).end('Login check failed. Review the test project Auth logs and check for an active session.');

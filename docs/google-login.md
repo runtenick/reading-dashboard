@@ -4,48 +4,44 @@ The tracker runs without an account. The [login check](../scripts/check-google-l
 
 ## Projects
 
-Nico needs Owner access to both the Supabase organization and the Google Cloud projects. These are proposed names. Confirm the owner, project references and actual regions in the dashboards before recording them here.
+Both projects belong to `runtenick's Org` on the Free plan. Check Nico's Owner role in the organization's Team settings.
 
-| Supabase project | Region | Site URL | Additional redirect URL |
-| --- | --- | --- | --- |
-| `reading-stack-test` | Pending | `http://127.0.0.1:54329/` | `http://127.0.0.1:54329/callback` |
-| `reading-stack-production` | Pending | `https://reading-stack.runtenick2.workers.dev/` | None |
+| Environment | Supabase project | Region |
+| --- | --- | --- |
+| Test | `reading-stack-test` | `eu-west-1` |
+| Production | `runtenick's Project` | `eu-west-1` |
 
-1. Open [Supabase](https://supabase.com/dashboard) with Nico. Check the organization's Free plan and the active free projects across organizations where he has an Owner or Administrator role. Confirm two free slots before creating either project. If Supabase quotes a charge, stop. Leave existing projects alone.
-2. Confirm the region with Nico. Create two independent projects with separate generated database passwords. Keep the passwords in Nico's password manager. Use sample data for tests.
-3. In each project's **Authentication** settings, turn off "Allow new users to sign up" and anonymous sign-ins. Disable email, phone and every other provider except Google. Leave manual linking off. Set **URL Configuration** from the table. Remove defaults and wildcards. Never add GitHub Pages, PR builds or the other environment.
-4. If a free project pauses, open it in the dashboard and choose **Restore project**. Wait until the database and Auth report healthy. Check the project reference and URLs again. If the restore window has expired, keep the available backups and review [Supabase's restore options](https://supabase.com/docs/guides/platform/backups) with Nico.
+Use only the test project below. Leave the production project and live tracker alone. Keep the production OAuth client separate when production setup begins.
 
-## Google and Supabase
+If a free project pauses, open it in [Supabase](https://supabase.com/dashboard) and choose **Restore project**. Wait for the database and Auth to report healthy. Check the project reference and URLs again. If the restore window has expired, keep the available backups and review [Supabase's restore options](https://supabase.com/docs/guides/platform/backups) with Nico.
 
-Repeat these steps for each environment. Use a separate Google Cloud project for each so the consent settings, test users and clients stay separate.
+## Lock down the test project
 
-1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), set the app name and support email. Choose External and Testing under Audience. Add only the named testers for this environment. Request only `openid`, `email` and `profile` under Data Access.
-2. In Supabase, open **Authentication**, then the Google provider. Copy the project's callback URL. It should be `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. Create a Web application client in Google. Add that exact callback as its only authorized redirect URI. Leave JavaScript origins empty for this server redirect flow. Google sends its response to Supabase. Supabase sends the browser back to the site in the table.
-4. Enter that client's ID and secret in the matching [Supabase Google provider](https://supabase.com/docs/guides/auth/social-login/auth-google). Enable Google. Keep nonce checks on. Leave production without users until Nico approves a production test.
-5. In the test project's **Authentication** panel, open **Users** and create a confirmed user for each approved Google address. Use a generated random password and leave email login disabled. Check the addresses with Nico first. Supabase [links the verified Google identity](https://supabase.com/docs/guides/auth/auth-identity-linking) to the matching user.
+1. Open [Sign In / Providers](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/providers) in `reading-stack-test`. Turn off "Allow new users to sign up", anonymous sign-ins and manual linking. Save. Disable email, phone and any other providers except Google.
+2. In [URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), set **Site URL** to `http://127.0.0.1:54329/`. Save. Under **Redirect URLs**, allow only `http://127.0.0.1:54329/callback`. Remove wildcards and defaults. Keep GitHub Pages and the production site out of both fields.
+3. Pick two disposable Google accounts you control. In [Users](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/users), choose **Add user**, then **Create new user**. Enter the approved account's exact Google email, generate a random password and select **Auto Confirm User**. Create only this user. Supabase [links the verified Google address](https://supabase.com/docs/guides/auth/auth-identity-linking) to that account.
 
-Keep public signup disabled. Google can exempt basic identity scopes from its test user restriction. Supabase must refuse anyone without a matching account. To remove access, ban the user and revoke their sessions in that project. Existing access tokens can remain valid until they expire.
+## Set up Google for the test project
+
+1. Select the existing test project in [Google Auth Platform](https://console.cloud.google.com/auth/overview). If Google shows **Get started**, enter "Reading Stack Test" and a support email, select **External**, enter a contact email, accept the policy and choose **Create** to finish the consent screen.
+2. Under [Audience](https://console.cloud.google.com/auth/audience), keep the app in **Testing**. Add the two disposable accounts as Google test users. This lets both reach Supabase. Only the approved account should exist in Supabase. Google can exempt basic identity scopes from its test user restriction, so keep Supabase signup off.
+3. Under [Data Access](https://console.cloud.google.com/auth/scopes), choose **Add or remove scopes**. Select only `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`. Choose **Update**, then **Save**.
+4. Under [Clients](https://console.cloud.google.com/auth/clients), choose **Create client**, then **Web application**. Name it "Reading Stack Test". Leave JavaScript origins empty for the server redirect flow. Under **Authorized redirect URIs**, add only `https://qtmlzoytzzxbrkoyayih.supabase.co/auth/v1/callback`. Choose **Create**.
+5. Open the [test Google provider](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/providers?provider=Google). Check that its callback matches the URI in Google. Enable Google and paste the client ID and client secret directly into their fields. Leave **Skip nonce checks** and **Allow users without an email** off. Save. Recheck that public signup remains off.
 
 ## Check the redirects
 
-Use Node.js 24. Replace both placeholders with values from the **test** project. Check the reference against the dashboard first.
+Run `node scripts/check-google-login.mjs` with Node.js 24 on the same computer as the browser. At the prompt, paste the [test publishable key](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/settings/api-keys) that starts with `sb_publishable_`. The script checks for closed signup, Google as the only provider, the project's callback and the three scopes before printing a local link.
 
-```sh
-TEST_SUPABASE_REF='<project-ref>' TEST_SUPABASE_KEY='<publishable-key>' node scripts/check-google-login.mjs
-```
+1. Open the link in a private window. Sign in with the approved account. Expect "Google sign-in passed". The script exchanges the code with PKCE and signs out that session. Check the linked Google identity in Users and the login and logout events in the [test Auth logs](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/logs/auth-logs). Close all private windows.
+2. Run the command again. Open the new link in a fresh private window. Sign in with the second account and accept the consent prompt. Expect "Supabase refused signup" with `signup_disabled`. Verify the denial in the logs. Check that Users still shows only the first account and the second account has no session. Remove the second account from Google's test users.
+3. If the browser never returns, stop the script with Ctrl+C and check both redirect settings. A cancellation, a Google refusal or any other error leaves the denial check incomplete. If the second login succeeds, disable the test provider and investigate the account list before retrying.
 
-1. Open the printed loopback link in a fresh private window. The script checks for closed signup, Google as the only provider, the project's callback and the three scopes. Check the consent screen and choose the approved Google account.
-2. Expect "Google sign-in passed" at the test callback. The script exchanges the single-use code with PKCE and signs out that session. Check the test user's linked Google identity and Auth logs. Check that production has no new user. Close the private window. If the browser never returns, stop the script with Ctrl+C and check both redirect settings.
-3. Run the command again with a consenting Google account outside the tester list. Expect a refusal. Check that Supabase created no user or session. A generic failure alone does not prove that signup was blocked.
-4. Check both projects' URL lists against the table. Supabase also accepts paths on its Site URL host. Keep untrusted builds off both hosts. GitHub Pages shares one origin across PRs, so a separate path there cannot isolate account sessions.
-
-Record the date, environment and results without emails, codes, login links or tokens. The hosted checks are pending.
+Both hosted checks are pending. Record the date and outcome of each check without email addresses, codes, login links or tokens.
 
 ## Build settings and secrets
 
-The current tracker and GitHub Pages builds need no Auth settings. The login script reads its two public values from the shell. Keep them out of Pages and CI. When the account interface ships, only the matching Supabase project URL and `sb_publishable_` key belong in an account build. Never put production settings in a test build.
+The current tracker and GitHub Pages builds need no Auth settings. The login script uses a fixed test URL and prompts for its publishable key. Keep both out of Pages and CI settings. When the account interface ships, only the matching Supabase project URL and `sb_publishable_` key belong in an account build. Never put production settings in a test build.
 
 Google issues the client secret. Store it in the corresponding Supabase provider settings. Keep database passwords, Supabase secret keys, service role keys and management tokens out of browser code, Git and build logs. Never paste them into a ticket.
 
