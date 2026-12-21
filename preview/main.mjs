@@ -1,11 +1,11 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=cca446eb8c1db12a';
-import { previewGoodreads } from './goodreads.mjs?v=cca446eb8c1db12a';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=cca446eb8c1db12a';
-import { setupReading, progressInput } from './reading.mjs?v=cca446eb8c1db12a';
-import { createScene } from './scene.mjs?v=cca446eb8c1db12a';
+} from './stack.mjs?v=a75e4c992ac12402';
+import { previewGoodreads } from './goodreads.mjs?v=a75e4c992ac12402';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=a75e4c992ac12402';
+import { setupReading, progressInput } from './reading.mjs?v=a75e4c992ac12402';
+import { createScene } from './scene.mjs?v=a75e4c992ac12402';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
