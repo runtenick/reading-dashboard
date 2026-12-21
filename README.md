@@ -1,6 +1,6 @@
 # Reading Stack
 
-Reading Stack shows your finished books as a stack of paperbacks. Scroll through the stack to see how each book compares with the average length in your stack. The blue spine points to its page count, estimated thickness and share of your total pages.
+[Reading Stack](https://reading-stack.runtenick2.workers.dev/) shows your finished books as a stack of paperbacks. Scroll through the stack to see how each book compares with the average length in your stack. The blue spine points to its page count, estimated thickness and share of your total pages.
 
 ![Reading Stack with 22 books, 11,346 pages and Morning Star selected.](docs/references/desktop.png)
 
@@ -12,7 +12,7 @@ Your first visit opens a 22-book sample. You can browse it without saving anythi
 
 To start with your own finished book, choose "Add book" in the desktop header or the phone menu beside the totals. Clear "Keep the sample books in my stack", enter a title and page count, then choose "Add to stack". You can also [import your Goodreads library](#import-from-goodreads).
 
-To open a stack you saved on [GitHub Pages](https://runtenick.github.io/reading-dashboard/), use that address in the same browser on the same device. Browsers keep storage separate for each origin, so the new `workers.dev` address starts with the sample. It cannot read your books or bookmarks on GitHub Pages. Keep using the old address until you can transfer them. Clearing site data removes the books saved there.
+To open a stack you saved on [GitHub Pages](https://runtenick.github.io/reading-dashboard/), use that address in the same browser on the same device. Your browser stores books and bookmarks separately for each site. The [daily app](https://reading-stack.runtenick2.workers.dev/) opens with the sample because it cannot read your GitHub Pages data. Keep using GitHub Pages until you can transfer your stack. Clearing site data removes the books saved there.
 
 The phone preview and local copies also keep separate stacks.
 
