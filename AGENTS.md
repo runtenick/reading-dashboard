@@ -29,6 +29,12 @@
 - GitHub Actions publishes the checked PR head to [development](https://runtenick.github.io/reading-dashboard/). Verify the [deployed revision](docs/cloudflare.md#development-on-github-pages) before sharing the PR and development link. Use sample data for testing.
 - Push feedback to the same PR. Nico merges when satisfied. After merge, remove only the merged feature branch if its tip still matches the merged PR head and no open PR uses it. Keep `main` and `gh-pages`.
 
+## Issue handoff
+
+- At the end of an implementation for a GitHub issue, check the [roadmap](https://github.com/runtenick/reading-dashboard/issues/30) and skim at most the next five open tickets in roadmap order. Pick the first unblocked ticket and check whether it shares changed files, tests, or decisions with this work.
+- End the handoff with one recommendation: **Same session after merge**, **New session**, or **Blocked**. Name the ticket and give one concrete reason. Recommend reuse when the work is bounded and the current context is useful. Recommend a new session when the scope changes, the size is unclear, or old context is getting in the way. If the client exposes context usage, use it as a signal, not a cutoff. If useful context is crowded, suggest compaction before continuing; never guess a percentage. For a fresh session, include the short prompt below.
+- Stop at the recommendation. Wait for Nico to authorize the next ticket. On continuation, verify the previous PR is merged, fetch `origin`, and branch from current `origin/main`, even in the same chat.
+
 ## Handoff prompts
 
 For a new session, give Nico one short, copyable prompt. Name the repo and verified branch, the desired outcome and how to tell it works. Point to the relevant spec and visual reference instead of repeating them. Mention unfinished work or constraints only when they affect the next decision. Leave implementation choices to the agent.
