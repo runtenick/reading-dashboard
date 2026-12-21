@@ -11,6 +11,16 @@ Use [GitHub Pages](https://runtenick.github.io/reading-dashboard/) for every rev
 
 One build occupies the site at a time. Before testing, compare [revision.txt](https://runtenick.github.io/reading-dashboard/revision.txt) with the commit you want to review. If they differ, check the [Actions runs](https://github.com/runtenick/reading-dashboard/actions) for both Check and Pages deployment.
 
+## Refresh the cached files
+
+`revision.txt` reports what the server has published. An open tab can still use an earlier build. [Close and reopen the app](../README.md#if-the-app-looks-out-of-date) before you compare versions.
+
+If that fails, use Chrome DevTools while online. Close other tabs and windows for this site first.
+
+1. Under **Application**, open **Service workers**. Find the registration for the exact app address and choose **Unregister**.
+2. Under **Cache storage**, delete only the entries that begin with `reading-stack:` followed by that address and a colon. Leave **Local storage** alone. "Clear site data" would erase the stack.
+3. Reload the app and open "Stack settings". Check for "Ready to use offline". Reopen the app offline to check your books.
+
 ## Production on Cloudflare
 
 [Cloudflare](https://reading-stack.runtenick2.workers.dev/) publishes pushes to `main` through Workers Builds. Keep real reading data here. The development site has its own browser storage.
