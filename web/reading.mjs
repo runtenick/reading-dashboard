@@ -133,7 +133,7 @@ export function setupReading(editor, dashboard) {
   $('reading').onclose = () => {
     if (changed && !floating.hidden && !reduced.matches) {
       const book = books[activeIndex()];
-      const from = previous?.mark === book.mark ? progressPercent(previous) : 0;
+      const from = previous?.id === book.id ? progressPercent(previous) : 0;
       floating.animate([{ '--progress': from + '%' }, { '--progress': progressPercent(book) + '%' }],
         { duration: 580, easing: 'ease-out' });
       floating.animate([{ translate: '0 -16px', opacity: .2 }, { translate: '0 3px', offset: .62 },
@@ -143,7 +143,7 @@ export function setupReading(editor, dashboard) {
   };
 
   function save(next, active, finished, keepSample) {
-    const marked = next.map((book, i) => {
+    let marked = next.map((book, i) => {
       const entry = { ...book };
       delete entry.active;
       if (i === active && next.length > 1) entry.active = true;
@@ -151,7 +151,7 @@ export function setupReading(editor, dashboard) {
     });
     try {
       if (finished) dashboard.finish(finished, marked, savedBooks, keepSample);
-      else saveBookmarks(window.localStorage, marked, savedBooks);
+      else marked = saveBookmarks(window.localStorage, marked, savedBooks);
     } catch (error) {
       if (error instanceof RangeError) throw error;
       throw new Error('Could not save. Check browser storage or reload to see changes from another tab.');

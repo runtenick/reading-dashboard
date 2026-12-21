@@ -7,6 +7,10 @@ import { glyphs } from '../web/book.mjs';
 import { previewGoodreads } from '../web/goodreads.mjs';
 import { normalizeIsbn } from '../web/catalog.mjs';
 
+function withoutIds(books) {
+  return books.map(({ id, ...book }) => book);
+}
+
 // Exercise the page's actual event handlers with a minimal document and renderer.
 async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEditions, store) {
   const elements = new Map();
@@ -70,7 +74,7 @@ test('reader controls preserve saved books until reset is confirmed', async () =
   equal($('settings').open, true);
   $('open-reset').onclick();
   $('cancel-reset').onclick();
-  deepEqual(books(), [{ title: 'Mock book 3', pages: 300 }]);
+  deepEqual(withoutIds(books()), [{ title: 'Mock book 3', pages: 300 }]);
   $('open-reset').onclick();
   $('confirm-reset').onclick();
   deepEqual(books(), []);
@@ -112,7 +116,7 @@ test('the first visit previews the sample without saving it and a reader can sta
   $('pages').value = '10';
   $('series').value = 'One';
   $('add-form').onsubmit({ preventDefault() {} });
-  deepEqual(books(), [{ title: 'First', pages: 10, series: 'One' }]);
+  deepEqual(withoutIds(books()), [{ title: 'First', pages: 10, series: 'One' }]);
   $('open-reset').onclick();
   $('confirm-reset').onclick();
   deepEqual(stack.readStack(storage, null), []);
@@ -151,6 +155,7 @@ test('adding or clearing either date updates history without moving the book', a
   $('pages').value = '91';
   $('end-date').value = '2024-02-29';
   save();
+  const { id } = books()[1];
   equal(books()[1].endDate, '2024-02-29');
   equal($('open-history').hidden, false);
   $('reading-dates').onclick();
@@ -171,7 +176,7 @@ test('adding or clearing either date updates history without moving the book', a
   $('start-date').value = $('end-date').value = '';
   save();
   equal($('open-history').hidden, true);
-  deepEqual(books()[1], { title: 'New', pages: 91 });
+  deepEqual(books()[1], { id, title: 'New', pages: 91 });
 });
 
 test('the dated scenario shows monthly totals, cross-year books and one-sided dates', async () => {
@@ -268,7 +273,7 @@ test('choosing an edition fills an editable draft and leaves the saved stack alo
   $('author').value = 'Ada Vale';
   $('pages').value = '222';
   $('add-form').onsubmit({ preventDefault() {} });
-  deepEqual(books()[1], {
+  deepEqual(withoutIds(books())[1], {
     title: 'Moon', author: 'Ada Vale', isbn: '9781234567897', pages: 222, endDate: '2025-01-03'
   });
   $('edit').onclick();
@@ -321,11 +326,11 @@ test('no match, a failed search and a late response leave manual entry available
   $('manual').onclick();
   equal($('lookup').open, false);
   $('add-form').onsubmit({ preventDefault() {} });
-  deepEqual(books(), [{ title: 'My draft', pages: 13 }]);
+  deepEqual(withoutIds(books()), [{ title: 'My draft', pages: 13 }]);
 });
 
 test('confirming deletion updates the dashboard and Undo restores the selected copy', async () => {
-  const copies = [{ title: 'Echo', pages: 100 }, { title: 'Echo', pages: 200, endDate: '2025-02-02' }];
+  const copies = [{ id: 'one', title: 'Echo', pages: 100 }, { id: 'two', title: 'Echo', pages: 200, endDate: '2025-02-02' }];
   const { element: $, books } = await sandbox(copies);
   $('chart').children[1].onclick();
   $('delete-book').onclick();
@@ -361,7 +366,7 @@ test('deleting the last book shows an empty stack and adding a book retires Undo
 test('a change in another tab blocks deletion without hiding the selected book', async () => {
   const { element: $, storage, books } = await sandbox();
   $('delete-book').onclick();
-  const changed = [{ title: 'Another tab', pages: 10 }];
+  const changed = [{ id: 'other', title: 'Another tab', pages: 10 }];
   stack.saveStack(storage, changed);
   $('confirm-delete').onclick();
   deepEqual(books(), changed);
@@ -409,7 +414,7 @@ test('Goodreads lets the reader correct one count and skip another before saving
   input.oninput();
   equal($('save-import').disabled, false);
   $('save-import').onclick();
-  deepEqual(books(), [{ title: 'A', pages: 100 }, { title: 'B', pages: 52 }]);
+  deepEqual(withoutIds(books()), [{ title: 'A', pages: 100 }, { title: 'B', pages: 52 }]);
   await $('import-file').onchange();
   equal($('save-import').disabled, true);
 });
@@ -601,7 +606,7 @@ function startBook($, title, pages, page = '0') {
 }
 
 test('bookmarks survive reload independently without adding to charts, history or milestones', async () => {
-  const finished = [{ title: 'Moon', pages: 2499, endDate: '2025-01-03' }];
+  const finished = [{ id: 'moon', title: 'Moon', pages: 2499, endDate: '2025-01-03' }];
   const { element: $, storage, books } = await sandbox(finished);
   $('full').onclick();
   $('open-reading').onclick();
@@ -663,6 +668,7 @@ test('editing or removing a bookmark leaves the other copy and the empty stack a
   equal($('reading-empty').hidden, false);
   startBook($, 'Echo', '42', '7');
   startBook($, 'Echo', '300', '150');
+  const { id } = stack.readBookmarks(storage)[1];
   $('edit-reading').onclick();
   equal($('finish-field').hidden, true);
   $('pages').value = '120';
@@ -678,7 +684,7 @@ test('editing or removing a bookmark leaves the other copy and the empty stack a
   $('remove-reading').onclick();
   $('confirm-delete').onclick();
   deepEqual(stack.readBookmarks(storage), [{
-    title: 'Echo', pages: 120, currentPage: 110, mark: 1, author: 'Ada Vale',
+    id, title: 'Echo', pages: 120, currentPage: 110, mark: 1, author: 'Ada Vale',
     series: 'Sound', volume: '2', startDate: '2025-03-16'
   }]);
   equal($('current-page').value, '110');
@@ -774,8 +780,9 @@ test('each book keeps its unit and the last update floats above the finished boo
 
 test('existing page bookmarks can switch units without affecting the other book', async () => {
   const { storage } = await sandbox([]);
-  const old = [{ title: 'North', pages: 299, currentPage: 203 }, { title: 'South', pages: 500, currentPage: 0 }];
-  stack.saveBookmarks(storage, old, []);
+  const old = stack.saveBookmarks(storage, [
+    { title: 'North', pages: 299, currentPage: 203 }, { title: 'South', pages: 500, currentPage: 0 }
+  ], []);
   const { element: $ } = await sandbox([], undefined, storage);
   $('open-reading').onclick();
   $('reading-list').children[0].onclick();
@@ -788,6 +795,8 @@ test('existing page bookmarks can switch units without affecting the other book'
   $('current-page').value = '0';
   $('progress-form').onsubmit({ preventDefault() {} });
   const [north, south] = stack.readBookmarks(storage);
+  equal(north.id, old[0].id);
+  equal(south.id, old[1].id);
   equal(north.percent, 0);
   equal(north.currentPage, undefined);
   equal(south.currentPage, 0);
@@ -811,6 +820,7 @@ test('saving the last page lands just that copy, dates it locally and updates hi
   $('open-reading').onclick();
   startBook($, 'Echo', '200', '150');
   startBook($, 'Echo', '400', '120');
+  const [first, second] = stack.readBookmarks(storage);
   $('reading-list').children[0].onclick();
   $('page-slider').value = '200';
   $('page-slider').oninput();
@@ -820,7 +830,8 @@ test('saving the last page lands just that copy, dates it locally and updates hi
   equal($('reading').open, false);
   equal($('book-title').textContent, 'Echo');
   equal(books().length, 2);
-  deepEqual(books()[1], { title: 'Echo', pages: 200, startDate: '2025-03-16', endDate: '2026-04-06' });
+  equal(stack.readBookmarks(storage)[0].id, second.id);
+  deepEqual(books()[1], { id: first.id, title: 'Echo', pages: 200, startDate: '2025-03-16', endDate: '2026-04-06' });
   const reload = (await sandbox([], undefined, storage)).element;
   equal(reload('chart').children.length, 2);
   equal(reload('total-pages').textContent, '2,699');
@@ -837,7 +848,7 @@ test('saving the last page lands just that copy, dates it locally and updates hi
 
 test('finishing an e-book uses the stack estimate, keeps its details and respects date order', async () => {
   const { element: $, books, storage } = await sandbox([{ title: 'Later', pages: 42, endDate: '2026-05-01' }]);
-  const detail = { title: 'Lake', pages: null, author: 'Ada', rating: 4, series: 'Water', volume: '2' };
+  const detail = { id: 'lake', title: 'Lake', pages: null, author: 'Ada', rating: 4, series: 'Water', volume: '2' };
   stack.saveBookmarks(storage, [{ ...detail, percent: 75 }], []);
   $('open-reading').onclick();
   $('current-page').value = '100';
@@ -913,4 +924,54 @@ test('the first finish can leave the demo stack out, including for a legacy 100%
   $('progress-form').onsubmit({ preventDefault() {} });
   equal(books().length, 1);
   equal(books()[0].title, 'Sand');
+});
+
+test('a failed upgrade or unreadable bookmark shows a warning and leaves the old data intact', async () => {
+  const key = 'reading-dashboard.stack.v1';
+  const original = '[{"title":"Echo","pages":120}]';
+  const invalid = '[{"title":"Echo","pages":120,"currentPage":150}]';
+  const data = new Map([[key, original], [key + '.reading', invalid]]);
+  const storage = {
+    getItem: name => data.get(name) ?? null,
+    setItem() { throw new Error('Full'); }
+  };
+  const { element: $ } = await sandbox(null, undefined, storage);
+  equal($('storage-warning').hidden, false);
+  $('open-reading').onclick();
+  equal($('reading-warning').hidden, false);
+  equal(data.get(key), original);
+  equal(data.get(key + '.reading'), invalid);
+  storage.setItem = (name, value) => data.set(name, value);
+  const reload = await sandbox(null, undefined, storage);
+  equal(reload.element('book-title').textContent, 'Echo');
+  equal(typeof reload.books()[0].id, 'string');
+  equal(data.get(key + '.reading'), invalid);
+});
+
+test('a stale sample tab cannot undo a reset in another tab', async () => {
+  const { element: $, storage, books } = await sandbox(null);
+  const other = (await sandbox(null, undefined, storage)).element;
+  other('open-reset').onclick();
+  other('confirm-reset').onclick();
+  addBook($, '300');
+  equal($('storage-warning').hidden, false);
+  deepEqual(books(), []);
+});
+
+test('a failed edit keeps the draft open for retry and the original copy saved', async () => {
+  const { element: $, storage, books } = await sandbox();
+  const [original] = books();
+  const write = storage.setItem;
+  storage.setItem = () => { throw new Error('Full'); };
+  $('edit').onclick();
+  $('title').value = 'Revised';
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('add-dialog').open, true);
+  equal($('form-error').hidden, false);
+  equal($('title').value, 'Revised');
+  deepEqual(books(), [original]);
+  storage.setItem = write;
+  $('add-form').onsubmit({ preventDefault() {} });
+  equal($('add-dialog').open, false);
+  deepEqual(books(), [{ ...original, title: 'Revised' }]);
 });

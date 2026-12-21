@@ -16,6 +16,14 @@ Use [Cloudflare](https://reading-stack.runtenick2.workers.dev/) for your own boo
 
 Each site keeps its own stack and bookmarks on your device. Nothing syncs between them. Clearing site data removes the books saved there.
 
+### How this browser saves your books
+
+The browser stores finished books as a JSON array under `reading-dashboard.stack.v1` in `localStorage`. The `.reading` key holds the bookmarks. The `.milestone` key holds the tallest comparison you have earned. GitHub Pages uses `reading-dashboard.preview.pr5.v1` with the same suffixes.
+
+When you open an older library, the app adds a random UUID in the `id` field of each [copy](GLOSSARY.md) that lacks one. It checks each list before saving it in place. A Goodreads update keeps the matched copy's ID. The ISBN and Goodreads ID still identify the edition.
+
+If a list fails validation, the browser blocks a write or another tab changes the list, the app warns you and leaves the stored list in place. Close the other tab and reload to see the last saved version. Keep your site data if the warning persists.
+
 ## Install on a phone
 
 Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phone.

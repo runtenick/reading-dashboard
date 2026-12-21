@@ -2,6 +2,8 @@
 
 The **sample stack** contains the 22 finished books you see on your first visit. Browsing the sample leaves it unsaved. A [reset](README.md#reset-your-stack) saves an empty stack, so the sample stays gone after a reload.
 
+A **copy** is one entry in your library. Two copies of the same edition can have different bookmarks and designs. Each keeps its own ID when you edit it, move it, undo a deletion or finish reading it.
+
 A **bookmark** is the page or percentage you save for a book in Currently reading. Zero means you haven't started. Saving the last page or 100% moves the book into the finished stack. Only books in the finished stack count toward totals, charts and milestones.
 
 **Stack height** is the sum of the books' estimated paperback thicknesses. We use 0.06 mm per page. Books added directly to the stack require a page count. A book finished by percentage without a page count uses the same estimate as older books with missing counts. Each counts as 300 pages, or 1.8 cm, until you enter a count. See [the calculation](web/stack.mjs) and [the tests](test/stack.test.mjs).
