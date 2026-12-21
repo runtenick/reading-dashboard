@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { match, equal, doesNotMatch } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('the published page and its imports request the same version of every asset', async () => {
+test('the published page and its imports request the same build of each versioned asset', async () => {
   const page = new URL('../dist/index.html', import.meta.url);
   const html = await readFile(page, 'utf8');
   const version = html.match(/src="\.\/main\.mjs\?v=([a-f0-9]+)"/)?.[1];
@@ -10,7 +10,7 @@ test('the published page and its imports request the same version of every asset
   for (const file of ['index.html', 'manifest.webmanifest', 'main.mjs', 'reading.mjs', 'stack.mjs', 'catalog.mjs', 'goodreads.mjs', 'scene.mjs', 'objects.mjs', 'book.mjs', 'style.css']) {
     const source = await readFile(new URL(file, page), 'utf8');
     for (const [, path] of source.matchAll(/['"](\.\/[^'"]+)['"]/g)) {
-      equal(new URL(path, page).search, '?v=' + version, path);
+      if (path !== './apple-touch-icon.png') equal(new URL(path, page).search, '?v=' + version, path);
       await readFile(new URL(path, page));
     }
   }
@@ -26,9 +26,10 @@ test('each home screen install opens its own site and loads icons from it', asyn
   const page = new URL('../dist/index.html', import.meta.url);
   const html = await readFile(page, 'utf8');
   const manifestPath = html.match(/rel="manifest" href="([^"]+)"/)?.[1];
-  const touchIcon = html.match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1];
+  const touchIcon = html.match(/<link rel="apple-touch-icon" [^>]+>/)?.[0] ?? '';
   match(manifestPath ?? '', /^\.\//);
-  match(touchIcon ?? '', /^\.\//);
+  match(touchIcon, /sizes="180x180"/);
+  match(touchIcon, /href="\.\/apple-touch-icon\.png"/);
   const manifest = JSON.parse(await readFile(new URL(manifestPath, page), 'utf8'));
   equal(manifest.name, 'Reading Stack');
   equal(manifest.display, 'standalone');
@@ -49,9 +50,9 @@ test('each home screen install opens its own site and loads icons from it', asyn
     equal(png.readUInt32BE(16), size);
     equal(png.readUInt32BE(20), size);
   }
-  await checkIcon(touchIcon, 180);
-  for (const size of [192, 512]) {
+  for (const size of [180, 192, 512]) {
     const icon = manifest.icons.find(icon => icon.sizes === `${size}x${size}` && icon.purpose === 'any');
+    if (size === 180) equal(icon.src, './apple-touch-icon.png');
     await checkIcon(icon.src, size);
   }
 });

@@ -23,8 +23,15 @@ await mkdir(dist, { recursive: true });
 const hash = createHash('sha256');
 for (const asset of assets) hash.update(asset);
 const version = hash.digest('hex').slice(0, 16);
+const assetPath = /(['"])(\.\/[\w.-]+\.(?:css|mjs|webp|woff2|png|webmanifest))\1/g;
+function versionAsset(reference, quote, path) {
+  // Keep the Home Screen icon at the same plain URL across releases.
+  if (path === './apple-touch-icon.png') return reference;
+  return quote + path + '?v=' + version + quote;
+}
 await Promise.all(files.map((file, index) => {
-  const output = typeof assets[index] !== 'string' ? assets[index] : assets[index].replace(/(['"]\.\/[\w.-]+\.(?:css|mjs|webp|woff2|png|webmanifest))(?=['"])/g, '$1?v=' + version);
+  const asset = assets[index];
+  const output = typeof asset === 'string' ? asset.replace(assetPath, versionAsset) : asset;
   return writeFile(new URL(file, dist), output);
 }));
 console.log('Built static files in dist/.');
