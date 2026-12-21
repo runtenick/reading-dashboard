@@ -1,11 +1,11 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=b3e87562cc55c102';
-import { previewGoodreads } from './goodreads.mjs?v=b3e87562cc55c102';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=b3e87562cc55c102';
-import { setupReading, progressInput } from './reading.mjs?v=b3e87562cc55c102';
-import { createScene } from './scene.mjs?v=b3e87562cc55c102';
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
+} from './stack.mjs?v=772aee447fe3bb08';
+import { previewGoodreads } from './goodreads.mjs?v=772aee447fe3bb08';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=772aee447fe3bb08';
+import { setupReading, progressInput } from './reading.mjs?v=772aee447fe3bb08';
+import { createScene } from './scene.mjs?v=772aee447fe3bb08';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
@@ -19,8 +19,8 @@ let canSave = true, sample = false;
 try {
   const saved = readStack(window.localStorage, null);
   sample = saved === null;
-  savedBooks = saved ?? [];
-  books = saved ?? sampleStack('reading-list');
+  savedBooks = saved;
+  books = saved ?? withBookIds(sampleStack('reading-list'));
 } catch {
   canSave = false;
   warn('Could not read your stack. New books will stay on this page only.');
@@ -34,7 +34,7 @@ function warn(message) {
 function update(next, action, selected = -1) {
   if (canSave) {
     try {
-      saveStack(window.localStorage, next, savedBooks);
+      next = saveStack(window.localStorage, next, savedBooks);
       savedBooks = next;
       $('storage-warning').hidden = true;
     } catch {
@@ -43,7 +43,7 @@ function update(next, action, selected = -1) {
         return false;
       }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
-      if (['delete', 'undo', 'move'].includes(action)) return false;
+      return false;
     }
   }
   return applyStack(next, action, selected);
@@ -576,14 +576,14 @@ function editor({ book, section, reading } = {}) {
       startDate: $('start-date').value, endDate: $('end-date').value
     };
     const base = sample && !$('keep').checked ? [] : books;
-    let next;
     try {
       if (reading) {
         reading.save({ ...input, ...initialProgress() }, $('keep').checked);
         dialog.close();
         return;
       }
-      next = edit ? editBook(books, index, input) : appendBook(base, input);
+      const next = edit ? editBook(books, index, input) : appendBook(base, input);
+      if (!update(next, edit ? 'edit' : 'add')) throw new Error($('storage-warning').textContent);
     } catch (error) {
       $('form-error').textContent = error.message;
       $('form-error').hidden = false;
@@ -591,7 +591,6 @@ function editor({ book, section, reading } = {}) {
       return;
     }
     dialog.close();
-    update(next, edit ? 'edit' : 'add');
   };
   dialog.showModal();
   dialog.scrollTop = 0;
