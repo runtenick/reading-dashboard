@@ -1,6 +1,6 @@
-import { drawBook } from './book.mjs?v=042132d88d1aa009';
-import { createObjectRenderer } from './objects.mjs?v=042132d88d1aa009';
-import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=042132d88d1aa009';
+import { drawBook } from './book.mjs?v=b3e87562cc55c102';
+import { createObjectRenderer } from './objects.mjs?v=b3e87562cc55c102';
+import { canMove, DEFAULT_PAGES, stackHeightMm } from './stack.mjs?v=b3e87562cc55c102';
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const mix = (a, b, t) => a + (b - a) * t;

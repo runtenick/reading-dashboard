@@ -1,5 +1,5 @@
-import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=042132d88d1aa009';
-import { glyphs } from './book.mjs?v=042132d88d1aa009';
+import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=b3e87562cc55c102';
+import { glyphs } from './book.mjs?v=b3e87562cc55c102';
 
 // A conversion must never turn an unfinished bookmark into a finish.
 function pageAtPercent(percent, pages) {
