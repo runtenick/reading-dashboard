@@ -18,7 +18,7 @@ Each site keeps its own stack and bookmarks on your device. Nothing syncs betwee
 
 ## Install on a phone
 
-Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phone. You still need a connection to start the app.
+Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phone.
 
 - On iPhone, open Safari's Share menu and choose "Add to Home Screen". Turn on "Open as Web App" if Safari offers it, then tap "Add".
 - On Android, open Chrome's menu and choose "Add to Home screen", then "Install". Some versions show "Install app" in the menu.
@@ -26,6 +26,18 @@ Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phon
 Tap the blue stack icon to open Reading Stack in its own window. Each icon opens the site you installed. If you install both, name the GitHub Pages copy "Reading Stack Dev" so you can tell them apart.
 
 On iPhone, the Home Screen app keeps its own books and bookmarks separate from Safari. On Android, an app installed through Chrome normally shares them with Chrome for the same site and profile. If the icon opens the sample instead of your books, return to the original browser and address. Keep that browser's site data and any installation that holds your stack.
+
+## Read offline
+
+Open Reading Stack while connected. If you use the Home Screen icon, open it from there. In "Stack settings", wait for "Ready to use offline". The browser saves the app, fonts and artwork for that site.
+
+You can now reopen the app offline, search your stack, add books by hand, update bookmarks and finish books. Only an edition search in Open Library needs a connection. Choose "Enter manually" to skip it.
+
+### If the app looks out of date
+
+Open the app online and give it time to download the update. Close every Reading Stack tab and window for that site, then reopen it. If a download stops halfway, the previous version still works. Try again on a steady connection.
+
+If the old version persists, [refresh the cached files](docs/cloudflare.md#refresh-the-cached-files). Keep your site data and Home Screen app. Clearing site data or removing the app can erase your books.
 
 ## Save your place
 
@@ -106,7 +118,7 @@ If the app cannot read your saved stack, it leaves the data alone and shows a wa
 
 With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000). You do not need to install packages.
 
-Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`.
+Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`. To test offline startup, serve `dist/` on localhost or over HTTPS. The source server at `npm start` skips offline setup.
 
 See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback.
 

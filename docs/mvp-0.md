@@ -32,6 +32,13 @@ On iPhone, Safari installed Reading Stack with the blue stack icon. It opened in
 
 Android installation and relaunch still need a device check. Record the phone model, OS and browser version for each run.
 
+## Check offline reading
+
+1. Open the development site online in a fresh profile. In "Stack settings", wait for "Ready to use offline". Close the app, turn on airplane mode with Wi-Fi off and reopen it. Check the sample, both fonts and the penguin in Full stack.
+2. In "Add book", choose "Find a book". Check the connection notice and choose "Enter manually". Clear the sample checkbox and add a book with 121 pages.
+3. In "Currently reading", start a second book with 200 pages. Save page 71. Close and reopen offline. Check the bookmark, finish the book and reopen offline again. Expect two books and 321 pages.
+4. To test an update, serve a second build at the same local address. Interrupt a font download during installation. Close all app windows and reopen offline. Check for the previous version and both books. Reconnect, allow the whole update to download and close all windows again. Reopen offline and check for the new version and the same books.
+
 ## Add a book on a short phone
 
 1. At 320 by 568, tap "Menu" and choose "Add book". Check that search, Goodreads import, the sample choice and the title field appear together. The keyboard should stay closed.

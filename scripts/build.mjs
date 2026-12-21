@@ -20,18 +20,25 @@ for (const [, id] of assets[0].matchAll(/\bid="([^"]+)"/g)) {
 const dist = new URL('../dist/', import.meta.url);
 await mkdir(dist, { recursive: true });
 // A fresh page must not reuse modules cached before a new control was added.
-const hash = createHash('sha256');
+const worker = await readFile(new URL('sw.js', import.meta.url), 'utf8');
+const hash = createHash('sha256').update(worker);
 for (const asset of assets) hash.update(asset);
 const version = hash.digest('hex').slice(0, 16);
 const assetPath = /(['"])(\.\/[\w.-]+\.(?:css|mjs|webp|woff2|png|webmanifest))\1/g;
-function versionAsset(reference, quote, path) {
+function assetUrl(path) {
   // Keep the Home Screen icon at the same plain URL across releases.
-  if (path === './apple-touch-icon.png') return reference;
-  return quote + path + '?v=' + version + quote;
+  return path === './apple-touch-icon.png' ? path : path + '?v=' + version;
 }
+const offline = {};
 await Promise.all(files.map((file, index) => {
   const asset = assets[index];
-  const output = typeof asset === 'string' ? asset.replace(assetPath, versionAsset) : asset;
+  const output = typeof asset === 'string' ? asset.replace(assetPath, (_, quote, path) => quote + assetUrl(path) + quote) : asset;
+  if (!file.endsWith('.txt')) {
+    const path = file === 'index.html' ? './' : assetUrl('./' + file);
+    offline[path] = 'sha256-' + createHash('sha256').update(output).digest('base64');
+  }
   return writeFile(new URL(file, dist), output);
 }));
+await writeFile(new URL('sw.js', dist),
+  `const version = '${version}';\nconst assets = ${JSON.stringify(offline, null, 2)};\n` + worker);
 console.log('Built static files in dist/.');

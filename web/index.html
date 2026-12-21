@@ -14,6 +14,7 @@
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.mjs"></script>
+  <script type="module" src="./offline.mjs"></script>
 </head>
 <body>
   <div id="status-strip" aria-hidden="true"></div>
@@ -167,6 +168,7 @@
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="settings-heading">Stack settings</h2>
     <p id="privacy">Your stack stays in this browser. Each page adds an estimated 0.06 mm.</p>
+    <p id="offline-status" role="status" hidden></p>
     <button id="open-import">Import Goodreads CSV</button>
     <button class="danger" id="open-reset">Reset stack</button>
   </dialog>
@@ -267,7 +269,7 @@
   <dialog id="lookup" aria-labelledby="lookup-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="lookup-heading" tabindex="-1" autofocus>Find a book</h2>
-    <p>Open Library receives your search. Your stack stays in this browser.</p>
+    <p>Searching Open Library requires a connection. Open Library receives your search. Your stack stays in this browser.</p>
     <form id="lookup-form" autocomplete="off">
       <label for="lookup-query">Title or ISBN</label>
       <input id="lookup-query" type="search" required maxlength="200">
