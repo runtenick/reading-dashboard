@@ -26,9 +26,8 @@
 
 - Work on one issue at a time. Before exploring a fresh checkout, fetch `origin` and verify the starting revision. Reuse the issue's active branch or PR for feedback; otherwise branch from `origin/main`. Read the instructions at the working revision before editing. Preserve existing work.
 - Run `npm run check`. Commit and push the changes, including assets. Verify the remote branch tip and open or update one PR into `main`. Do not merge before Nico tests and approves it.
-- Publish the exact PR head for phone review. In a temporary build checkout, keep the existing preview storage key `reading-dashboard.preview.pr5.v1` in `web/stack.mjs`, then run `npm run build` so cache-busting hashes include that key. Do not commit the preview key to the feature branch or write to the real stack.
-- Replace only `preview/` on the existing `gh-pages` branch with the resulting `dist/`. Preserve everything outside `preview/`. Do not create a separate deployment branch or URL per issue. Check that [the live preview](https://runtenick.github.io/reading-dashboard/preview/) serves the new build before sending Nico the PR and that same URL.
-- Iterate on the same PR and replace the preview with the updated build. Nico merges the PR when satisfied. After merge, remove only the merged feature branch if its tip still matches the merged PR head and no open PR uses it. Keep `main` and `gh-pages`.
+- GitHub Actions publishes the checked PR head to [development](https://runtenick.github.io/reading-dashboard/). Verify the [deployed revision](docs/cloudflare.md#development-on-github-pages) before sharing the PR and development link. Use sample data for testing.
+- Push feedback to the same PR. Nico merges when satisfied. After merge, remove only the merged feature branch if its tip still matches the merged PR head and no open PR uses it. Keep `main` and `gh-pages`.
 
 ## Handoff prompts
 

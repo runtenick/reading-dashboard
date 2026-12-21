@@ -19,16 +19,16 @@ Start each independent check in a fresh browser profile. Compare the same book o
 
 ## Check Home Screen mode
 
-1. Use the [preview](https://runtenick.github.io/reading-dashboard/preview/) with the 22-book sample. Keep any installation that holds reading data. Follow the [installation steps](../README.md#install-on-a-phone) in iPhone Safari and Android Chrome, using the preview address on each phone.
-2. Check the name "Reading Stack" and the blue stack icon. Launch the app, close it and tap the icon again. Check that it opens in its own window without a browser toolbar. Use the browser's remote inspector to confirm that the address ends in `/reading-dashboard/preview/`. Check that Menu sits beside the totals. Switch to Full stack and back to Focus.
+1. Use the [development site](https://runtenick.github.io/reading-dashboard/) with the 22-book sample. Keep any installation that holds reading data. Follow the [installation steps](../README.md#install-on-a-phone) in iPhone Safari and Android Chrome, using the development address on each phone.
+2. Check the name "Reading Stack" and the blue stack icon. Launch the app, close it and tap the icon again. Check that it opens in its own window without a browser toolbar. Use the browser's remote inspector to confirm that the address ends in `/reading-dashboard/`. Check that Menu sits beside the totals. Switch to Full stack and back to Focus.
 3. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, capture the screen and record the iOS version.
 4. For a layout check, simulate standalone mode at 393 × 852 with top and bottom insets of 59 and 34 pixels. Select "Morning Star" in the sample. Check that the solid strip spans the screen above Menu, the canvas is 524 pixels tall and the comparison row ends 14 pixels above the bottom. Repeat at 393 × 793 with a zero top inset. The same measurements should hold.
 
 ### Installation test record for #50
 
-Chromium 156 on Linux accepted the manifest at all three local paths. The automated install opened the preview in a tab by default. With Chromium set to open the app in its own window, both launches returned to the preview in standalone mode. The menu and sample passed at both simulated sizes above and at 412 × 915. The menu switched to desktop controls at 821 pixels.
+Chromium 156 on Linux accepted the manifest at the production and development paths in a local test. The automated install opened the app in a tab by default. With Chromium set to open the app in its own window, both launches returned to the app in standalone mode. The menu and sample passed at both simulated sizes above and at 412 × 915. The menu switched to desktop controls at 821 pixels.
 
-On iPhone, Safari installed the preview with the blue stack icon. It opened in its own window and kept the phone layout.
+On iPhone, Safari installed Reading Stack with the blue stack icon. It opened in its own window and kept the phone layout.
 
 Android installation and relaunch still need a device check. Record the phone model, OS and browser version for each run.
 
@@ -62,7 +62,7 @@ Choose `reveal` for four books, `thick` for one, `ten` for ten, `dated` for ten 
 ## Check Currently reading
 
 1. On a phone, open "Add book" and "Currently reading" in turn from Menu. Check that neither dialog opens the keyboard or draws an outline around its heading. Use Tab to check that controls still show keyboard focus.
-2. In Currently reading, choose "Add book". Enter a title and 800 total pages. Select "%" and enter 38. Choose "Start reading". Tap near the top of the bar, then drag from the ruler below it. Set progress to 63%, choose "Save" and close the dialog. Check that the floating book matches the thickness of an 800-page spine. On iPhone, check that the fill stays parallel to the bottom of the spine and meets the page edges at the same height. The dots should appear only above the fill. Reload and check again. Try the horizontal fill by adding `?fill=horizontal` to the preview URL.
+2. In Currently reading, choose "Add book". Enter a title and 800 total pages. Select "%" and enter 38. Choose "Start reading". Tap near the top of the bar, then drag from the ruler below it. Set progress to 63%, choose "Save" and close the dialog. Check that the floating book matches the thickness of an 800-page spine. On iPhone, check that the fill stays parallel to the bottom of the spine and meets the page edges at the same height. The dots should appear only above the fill. Reload and check again. Try the horizontal fill by adding `?fill=horizontal` to the development URL.
 3. Add a second book at 68.5% with no page count. Switch books under "Also reading". Reload and check that the books keep their own colors, symbols, units and progress. Check that the stack totals, charts and unlocked comparisons still match the original stack.
 4. Select the 800-page book. Save zero, then try a percentage over 100. Switch to "Page" and try a negative page, a fractional page and a page past the end. Reload and check that zero is still saved.
 5. Select the first book, switch to "Page" and enter 800. Close without saving and check that the book still floats above the stack. Set it to page 800 again, leave "Keep the sample books in my stack" checked and tap "Finish" twice. Check that one copy lands in the stack with today's date and adds 48 mm. Reload and check the totals, history and the other bookmark.

@@ -4,7 +4,7 @@
 
 ![Reading Stack with 22 books, 11,346 pages and Morning Star selected.](docs/references/desktop.png)
 
-[Try the preview](https://runtenick.github.io/reading-dashboard/preview/) · [See the phone layouts](docs/visual-direction.md#phone-navigation) · [Watch the original motion demo](docs/references/motion.mp4)
+[Test on GitHub Pages](https://runtenick.github.io/reading-dashboard/) · [See the phone layouts](docs/visual-direction.md#phone-navigation) · [Watch the original motion demo](docs/references/motion.mp4)
 
 ## Start a stack
 
@@ -12,9 +12,9 @@ Your first visit opens a 22-book sample. You can browse it without saving anythi
 
 To start with your own finished book, choose "Add book" in the desktop header or the phone menu beside the totals. Clear "Keep the sample books in my stack", enter a title and page count, then choose "Add to stack". You can also [import your Goodreads library](#import-from-goodreads).
 
-To open a stack you saved on [GitHub Pages](https://runtenick.github.io/reading-dashboard/), use that address in the same browser on the same device. Your browser stores books and bookmarks separately for each site. The [daily app](https://reading-stack.runtenick2.workers.dev/) opens with the sample because it cannot read your GitHub Pages data. Keep using GitHub Pages until you can transfer your stack. Clearing site data removes the books saved there.
+Use [Cloudflare](https://reading-stack.runtenick2.workers.dev/) for your own books. Use [GitHub Pages](https://runtenick.github.io/reading-dashboard/) for testing. The development site shows the latest published pull request or `main` build. Cloudflare publishes only from `main`.
 
-The phone preview and local copies also keep separate stacks.
+Each site keeps its own stack and bookmarks on your device. Nothing syncs between them. Clearing site data removes the books saved there.
 
 ## Install on a phone
 
@@ -23,7 +23,7 @@ Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phon
 - On iPhone, open Safari's Share menu and choose "Add to Home Screen". Turn on "Open as Web App" if Safari offers it, then tap "Add".
 - On Android, open Chrome's menu and choose "Add to Home screen", then "Install". Some versions show "Install app" in the menu.
 
-Tap the blue stack icon to open Reading Stack in its own window. The icon opens the site you installed. If you install the preview, it keeps opening the preview.
+Tap the blue stack icon to open Reading Stack in its own window. Each icon opens the site you installed. If you install both, name the GitHub Pages copy "Reading Stack Dev" so you can tell them apart.
 
 On iPhone, the Home Screen app keeps its own books and bookmarks separate from Safari. On Android, an app installed through Chrome normally shares them with Chrome for the same site and profile. If the icon opens the sample instead of your books, return to the original browser and address. Keep that browser's site data and any installation that holds your stack.
 
@@ -108,7 +108,7 @@ With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`.
 
-See [Deploy Reading Stack to Cloudflare Workers](docs/cloudflare.md) for GitHub setup, phone checks and rollback.
+See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback.
 
 For changes to the dashboard, start with the [implementation handoff](docs/handoff.md) and [interaction checks](docs/mvp-0.md).
 

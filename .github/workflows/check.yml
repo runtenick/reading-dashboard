@@ -1,7 +1,7 @@
 name: Check
 on:
   push:
-    branches-ignore: [gh-pages]
+    branches: [main]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, closed]
@@ -13,6 +13,9 @@ jobs:
   check:
     if: github.event.action != 'closed' || !github.event.pull_request.merged
     runs-on: ubuntu-latest
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,19 +28,18 @@ jobs:
       - name: Record the tested revision
         run: git rev-parse HEAD > dist/revision.txt
       - uses: actions/upload-artifact@v4
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.pull_request.head.repo.full_name == github.repository
         with:
           name: site
           path: dist/
+          retention-days: 1
 
   development:
     needs: check
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency: github-pages
     permissions:
       contents: write
-      pages: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,8 +49,6 @@ jobs:
         with:
           name: site
       - name: Publish the checked build to GitHub Pages
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git add -A
           git diff --cached --quiet && exit 0
@@ -56,4 +56,3 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Publish $(cat revision.txt)"
           git push origin HEAD:gh-pages
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
