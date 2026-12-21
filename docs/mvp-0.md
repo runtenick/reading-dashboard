@@ -19,9 +19,16 @@ Start each independent check in a fresh browser profile. Compare the same book o
 
 ## Check Home Screen mode
 
-1. Open the [preview](https://runtenick.github.io/reading-dashboard/preview/) in Safari and from the iPhone Home Screen. Both should show Menu beside the totals. Keep any installation that holds reading data. Use a separate installation to test fresh status bar settings.
-2. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, capture the screen and record the iOS version.
-3. For a layout check, simulate standalone mode at 393 × 852 with top and bottom insets of 59 and 34 pixels. Select "Morning Star" in the sample. Check that the solid strip spans the screen above Menu, the canvas is 524 pixels tall and the comparison row ends 14 pixels above the bottom. Repeat at 393 × 793 with a zero top inset. The same measurements should hold.
+1. Use the [preview](https://runtenick.github.io/reading-dashboard/preview/) with the 22-book sample. Keep any installation that holds reading data. Follow the [installation steps](../README.md#install-on-a-phone) in iPhone Safari and Android Chrome, using the preview address on each phone.
+2. Check the name "Reading Stack" and the blue stack icon. Launch the app, close it and tap the icon again. Check that it opens in its own window without a browser toolbar. Use the browser's remote inspector to confirm that the address ends in `/reading-dashboard/preview/`. Check that Menu sits beside the totals. Switch to Full stack and back to Focus.
+3. Check that the totals and Menu stay sharp beneath the status bar. The grid should reach the bottom edge and the comparison text should clear the Home indicator. Open and dismiss the keyboard, then check both edges again. If the fade persists, capture the screen and record the iOS version.
+4. For a layout check, simulate standalone mode at 393 × 852 with top and bottom insets of 59 and 34 pixels. Select "Morning Star" in the sample. Check that the solid strip spans the screen above Menu, the canvas is 524 pixels tall and the comparison row ends 14 pixels above the bottom. Repeat at 393 × 793 with a zero top inset. The same measurements should hold.
+
+### Installation test record for #50
+
+Chromium 156 on Linux accepted the manifest at all three local paths. The automated install opened the preview in a tab by default. With Chromium set to open the app in its own window, both launches returned to the preview in standalone mode. The menu and sample passed at both simulated sizes above and at 412 × 915. The menu switched to desktop controls at 821 pixels.
+
+Physical iPhone and Android checks remain open. Record the phone model, OS and browser version for each run. Check the launcher icon and status bar on the device.
 
 ## Add a book on a short phone
 

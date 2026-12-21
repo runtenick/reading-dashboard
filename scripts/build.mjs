@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { files } from './assets.mjs';
-const assets = await Promise.all(files.map(file => readFile(new URL('../web/' + file, import.meta.url), /\.(webp|woff2)$/.test(file) ? null : 'utf8')));
+const assets = await Promise.all(files.map(file => readFile(new URL('../web/' + file, import.meta.url), /\.(webp|woff2|png)$/.test(file) ? null : 'utf8')));
 for (const [index, content] of assets.entries()) {
   if (typeof content !== 'string' || files[index].endsWith('.txt')) continue;
   if (!content.trim() || /[ \t]+$/m.test(content) || /^(<{7}|>{7})/m.test(content)) {
@@ -24,7 +24,7 @@ const hash = createHash('sha256');
 for (const asset of assets) hash.update(asset);
 const version = hash.digest('hex').slice(0, 16);
 await Promise.all(files.map((file, index) => {
-  const output = typeof assets[index] !== 'string' ? assets[index] : assets[index].replace(/(['"]\.\/[\w.-]+\.(?:css|mjs|webp|woff2))(?=['"])/g, '$1?v=' + version);
+  const output = typeof assets[index] !== 'string' ? assets[index] : assets[index].replace(/(['"]\.\/[\w.-]+\.(?:css|mjs|webp|woff2|png|webmanifest))(?=['"])/g, '$1?v=' + version);
   return writeFile(new URL(file, dist), output);
 }));
 console.log('Built static files in dist/.');

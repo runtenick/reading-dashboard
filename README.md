@@ -16,6 +16,17 @@ To open a stack you saved on [GitHub Pages](https://runtenick.github.io/reading-
 
 The phone preview and local copies also keep separate stacks.
 
+## Install on a phone
+
+Open [Reading Stack](https://reading-stack.runtenick2.workers.dev/) on your phone. You still need a connection to start the app.
+
+- On iPhone, open Safari's Share menu and choose "Add to Home Screen". Turn on "Open as Web App" if Safari offers it, then tap "Add".
+- On Android, open Chrome's menu and choose "Add to Home screen", then "Install". Some versions show "Install app" in the menu.
+
+Tap the blue stack icon to open Reading Stack in its own window. The icon opens the site you installed. If you install the preview, it keeps opening the preview.
+
+On iPhone, the Home Screen app keeps its own books and bookmarks separate from Safari. On Android, an app installed through Chrome normally shares them with Chrome for the same site and profile. If the icon opens the sample instead of your books, return to the original browser and address. Keep that browser's site data and any installation that holds your stack.
+
 ## Save your place
 
 Choose "Currently reading" in the header or in the phone menu. Choose "Add book" and enter the title. Select "%" to enter the percentage on your e-reader or audiobook player. You can leave the total pages blank. For "Page", enter the total pages and your current page. Choose "Start reading" to save your first bookmark.
