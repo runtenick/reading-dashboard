@@ -28,7 +28,7 @@ Start each independent check in a fresh browser profile. Compare the same book o
 
 Chromium 156 on Linux accepted the manifest at all three local paths. The automated install opened the preview in a tab by default. With Chromium set to open the app in its own window, both launches returned to the preview in standalone mode. The menu and sample passed at both simulated sizes above and at 412 × 915. The menu switched to desktop controls at 821 pixels.
 
-On iPhone, the preview opened in its own window and kept the phone layout. The Share menu showed the blue stack, but the Home Screen showed a black R. Check the icon again after adding a second copy from Safari. Keep the original installation if it holds books or bookmarks.
+On iPhone, Safari installed the preview with the blue stack icon. It opened in its own window and kept the phone layout.
 
 Android installation and relaunch still need a device check. Record the phone model, OS and browser version for each run.
 
