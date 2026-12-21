@@ -1,18 +1,19 @@
 import {
-  readingDays, readingYear, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
-  pageCount, deleteBook, editBook, sampleStack, appendMockBook, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=1244dd87afc36912';
-import { previewGoodreads } from './goodreads.mjs?v=1244dd87afc36912';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=1244dd87afc36912';
-import { createScene } from './scene.mjs?v=1244dd87afc36912';
+  milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, sampleStack, stackStats, bookStats, DEFAULT_PAGES
+} from './stack.mjs?v=042132d88d1aa009';
+import { previewGoodreads } from './goodreads.mjs?v=042132d88d1aa009';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=042132d88d1aa009';
+import { setupReading, progressInput } from './reading.mjs?v=042132d88d1aa009';
+import { createScene } from './scene.mjs?v=042132d88d1aa009';
 
 const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
 const format = new Intl.NumberFormat('en').format;
-const showStack = createScene(art, $('number'), select, showBookActions);
+const showStack = createScene(art, $('number'), select, $('grip'), commitMove, $('moving'), $('floating-book'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let books = [], savedBooks = [], scenario, stats, index, full;
+let books = [], savedBooks = [], stats, index, full;
 let canSave = true, sample = false;
 
 try {
@@ -42,38 +43,103 @@ function update(next, action, selected = -1) {
         return false;
       }
       warn('Could not save your changes. Check for changes in another tab or blocked storage.');
-      if (action === 'delete' || action === 'undo') return false;
+      if (['delete', 'undo', 'move'].includes(action)) return false;
     }
   }
+  return applyStack(next, action, selected);
+}
+
+function applyStack(next, action, selected = -1) {
   if (action === 'add' || action === 'edit') {
     // All unchanged books keep their object identity when a finish date moves a spine.
     const previous = new Set(books);
     selected = next.findIndex(book => !previous.has(book));
   }
+  if (sample) unlocked = 0;
   sample = false;
   books = next;
   render(action, selected);
   return true;
 }
 
+let unlocked = 0, selectedObject = 0, comparing = true;
+let rewardTimer;
+function updateObjects(cm, action) {
+  const current = Math.max(0, milestones.findLastIndex(object => object.cm <= cm));
+  const previous = unlocked;
+  if (!sample && canSave && books === savedBooks) {
+    try {
+      unlocked = recordMilestone(window.localStorage, current);
+    } catch {
+      warn('Could not save your unlocked comparisons in this browser.');
+    }
+  }
+  unlocked = Math.max(current, unlocked);
+  if (action !== 'move') selectedObject = current;
+  const next = milestones[unlocked + 1];
+  $('next-unlock').hidden = !next;
+  if (next) {
+    const gap = next.cm - cm;
+    $('next-unlock').textContent = '? · ' + (gap < .1 ? '<0.1' : format(Number(gap.toFixed(1)))) + ' cm to next unlock';
+  }
+  $('previous-object').disabled = $('next-object').disabled = !unlocked;
+  clearTimeout(rewardTimer);
+  const reward = $('reward');
+  reward.hidden = true;
+  if (action && unlocked > previous) {
+    const count = unlocked - previous;
+    reward.textContent = count === 1 ? milestones[unlocked].name + ' unlocked' : count + ' comparisons unlocked';
+    reward.hidden = false;
+    if (!reduced.matches) reward.animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
+    rewardTimer = setTimeout(() => { reward.hidden = true; }, 2800);
+  }
+}
+
+function showComparison(adding = false) {
+  const object = milestones[selectedObject];
+  $('objects').hidden = !full || !books.length;
+  $('object-picker').hidden = !comparing;
+  $('toggle-object').textContent = comparing ? 'Hide' : 'Compare heights';
+  if ($('object-name').textContent !== object.name) {
+    $('object-name').textContent = object.name;
+    $('object-height').textContent = format(object.cm) + ' cm';
+  }
+  showStack(books, index, full, adding, full && comparing ? object : null);
+}
+
+$('previous-object').onclick = () => {
+  selectedObject = selectedObject ? selectedObject - 1 : unlocked;
+  showComparison();
+};
+$('next-object').onclick = () => {
+  selectedObject = (selectedObject + 1) % (unlocked + 1);
+  showComparison();
+};
+$('toggle-object').onclick = () => {
+  comparing = !comparing;
+  showComparison();
+};
+
 function render(action, selected = -1) {
   dismissUndo();
   const adding = action === 'add';
-  const keepView = ['edit', 'delete', 'undo'].includes(action) || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
-  for (const id of ['details', 'totals', 'art']) $(id).hidden = empty;
+  for (const id of ['details', 'totals', 'art', 'stack-view']) $(id).hidden = empty;
   $('empty').hidden = !empty;
   $('open-history').hidden = !books.some(book => book.startDate || book.endDate);
   $('find').disabled = $('open-reset').disabled = empty;
-  $('menu').classList.toggle('sample', sample);
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = sample
-    ? 'You are viewing a sample. Quick Add and edits save this stack in your browser. Reset to start empty.'
+    ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
     : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
   stats = stackStats(books);
   $('count').textContent = format(books.length);
   $('total-pages').textContent = format(stats.pages);
-  $('height').textContent = format(stackHeightMm(books) / 10);
+  const cm = stackHeightMm(books) / 10;
+  $('height').textContent = format(cm);
+  updateObjects(cm, action);
+  $('reward').classList.toggle('above', adding && selected < (books.length - 1) / 2);
   $('height').parentElement.classList.toggle('compact', $('height').textContent.length > 6);
   $('estimate').hidden = !stats.estimates;
   $('estimate').textContent = 'Includes ' + stats.estimates + (stats.estimates === 1 ? ' estimate' : ' estimates') + ' at 300 pages';
@@ -94,7 +160,7 @@ function render(action, selected = -1) {
   }));
   // Leave several recent spines above the focus on first load.
   const initial = Math.max(Math.floor(books.length / 2), books.length - 5);
-  select(selected >= 0 ? selected : initial, keepView && full, adding && selected === books.length - 1);
+  select(selected >= 0 ? selected : initial, keepView && full, adding);
 }
 
 function select(next, overview = false, adding = false) {
@@ -103,7 +169,10 @@ function select(next, overview = false, adding = false) {
   index = next;
   full = Boolean(overview);
   const book = books[index];
-  if (!book) return showStack(books, -1, false);
+  if (!book) {
+    $('grip').hidden = true;
+    return showComparison();
+  }
   const { pages, share, difference, label } = bookStats(book, stats);
   $('chart').children[index].setAttribute('aria-current', 'true');
   $('focus').setAttribute('aria-pressed', String(!full));
@@ -112,6 +181,7 @@ function select(next, overview = false, adding = false) {
   $('older').disabled = index === 0;
   $('position').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(books.length).padStart(2, '0');
   $('number').textContent = 'Book ' + String(index + 1).padStart(2, '0');
+  $('grip').hidden = $('move-book').hidden = books.length < 2 || !canMove(book);
   $('book-title').textContent = book.title;
   $('book-title').classList.toggle('long', book.title.length > 28);
   $('byline').textContent = [book.author, book.rating && 'My rating ' + book.rating + '/5'].filter(Boolean).join(' · ');
@@ -136,7 +206,7 @@ function select(next, overview = false, adding = false) {
       $(id).animate([{ opacity: .35, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 230);
     }
   }
-  showStack(books, index, full, adding);
+  showComparison(adding);
 }
 
 $('newer').onclick = () => select(index + 1, full);
@@ -149,6 +219,7 @@ document.onkeydown = event => {
   if (event.key === '/') {
     event.preventDefault();
     find();
+    $('query').focus();
     return;
   }
   const keys = { ArrowUp: index + 1, ArrowDown: index - 1, Home: 0, End: books.length - 1 };
@@ -158,15 +229,6 @@ document.onkeydown = event => {
   }
 };
 
-$('load-scenario').onclick = () => {
-  scenario = $('sample-preset').value;
-  $('settings').close();
-  $('reset-heading').textContent = 'Load scenario?';
-  $('reset-note').textContent = 'This replaces the current stack with the selected scenario. You cannot undo it.';
-  $('confirm-reset').textContent = 'Load scenario';
-  $('reset-dialog').showModal();
-};
-const quick = $('quick-dialog');
 function pageField(input, note, error) {
   function reset() {
     input.removeAttribute('aria-invalid');
@@ -191,7 +253,10 @@ function pageField(input, note, error) {
 
   function submit() {
     const pages = validate();
-    if (!pages) input.focus();
+    if (!pages) {
+      input.focus();
+      input.scrollIntoView?.({ block: 'center' });
+    }
     return pages;
   }
 
@@ -205,43 +270,43 @@ function pageField(input, note, error) {
   return { reset, submit };
 }
 
-const mockPages = pageField($('mock-pages'), $('mock-note'), $('mock-error'));
 const bookPages = pageField($('pages'), $('page-note'), $('page-error'));
-$('quick-add').onclick = () => {
-  $('mock-pages').value = '';
-  mockPages.reset();
-  quick.showModal();
-};
-$('cancel-quick').onclick = () => quick.close();
-$('quick-form').onsubmit = event => {
-  event.preventDefault();
-  const pages = mockPages.submit();
-  if (!pages) return;
-  quick.close();
-  update(appendMockBook(books, pages), 'add');
-};
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close();
 }
+// Share the controls and their live selection, history and bookmark state.
+const phone = matchMedia('(max-width: 820px)');
+const phoneMenu = $('phone-menu');
+function placeControls() {
+  if (phone.matches) {
+    $('menu-items').append($('stack-view'), $('open-add'), $('open-reading'), $('find'), $('open-history'), $('menu'));
+  } else {
+    phoneMenu.close();
+    $('desktop-header').append($('menu'), $('actions'));
+    $('actions').append($('open-reading'), $('open-history'), $('find'), $('open-add'));
+    $('step').before($('stack-view'));
+  }
+}
+placeControls();
+phone.onchange = placeControls;
+$('open-menu').onclick = () => phoneMenu.showModal();
+// Return focus to the trigger before the chosen action opens another dialog.
+$('menu-items').addEventListener('click', event => {
+  if (event.target.closest('button')) phoneMenu.close();
+}, true);
 $('menu').onclick = () => $('settings').showModal();
 $('open-reset').onclick = () => {
   $('settings').close();
-  scenario = null;
   $('reset-heading').textContent = 'Reset stack?';
   $('confirm-reset').textContent = 'Reset stack';
   $('reset-note').textContent = canSave
-    ? 'This removes all books in this stack from this browser. You cannot undo it.'
+    ? 'This removes finished books and unlocked comparisons. Books in Currently reading stay saved. You cannot undo this.'
     : 'This clears the books added on this page. Your unreadable saved stack will stay untouched.';
   $('reset-dialog').showModal();
 };
 $('cancel-reset').onclick = () => $('reset-dialog').close();
 $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
-  if (scenario) {
-    update(sampleStack(scenario));
-    $('quick-add').focus();
-    return;
-  }
   if (canSave) {
     try {
       resetStack(window.localStorage, savedBooks);
@@ -253,28 +318,52 @@ $('confirm-reset').onclick = () => {
     }
   }
   books = [];
+  unlocked = 0;
   sample = false;
   render();
-  $('open-add').focus();
+  $(phone.matches ? 'open-menu' : 'open-add').focus();
 };
 
-$('first').onclick = $('open-add').onclick = () => editor(false);
-$('samples').onclick = $('menu').onclick;
-$('edit').onclick = () => editor(true);
+$('first').onclick = $('open-add').onclick = () => editor();
+$('edit').onclick = () => editor({ book: books[index] });
 
-function showBookActions(hit) {
-  select(hit, full);
-  $('action-title').textContent = books[hit].title;
-  $('book-actions').showModal();
+function commitMove(from, to) {
+  return update(moveBook(books, from, to), 'move', to);
 }
 
-$('action-edit').onclick = () => {
-  $('book-actions').close();
-  editor(true);
+$('move-book').onclick = $('grip').onclick = () => {
+  const rest = books.toSpliced(index, 1);
+  const position = $('destination');
+  $('move-title').textContent = books[index].title;
+  $('destination-label').textContent = 'Position from 1 (bottom) to ' + books.length + ' (top)';
+  position.max = books.length;
+  position.value = index + 1;
+  position.oninput = () => {
+    const to = Number(position.value) - 1;
+    const valid = Number.isInteger(to) && to >= 0 && to < books.length;
+    $('save-move').disabled = !valid || to === index;
+    let hint = '';
+    if (valid) {
+      if (to === 0) hint = 'At the bottom, below ' + rest[0].title;
+      else if (to === rest.length) hint = 'At the top, above ' + rest.at(-1).title;
+      else hint = 'Above ' + rest[to - 1].title + ' and below ' + rest[to].title;
+    }
+    $('neighbors').textContent = hint;
+  };
+  position.oninput();
+  $('move-dialog').showModal();
 };
-$('action-delete').onclick = $('delete-book').onclick = () => {
-  $('book-actions').close();
+$('cancel-move').onclick = () => $('move-dialog').close();
+$('move-form').onsubmit = event => {
+  event.preventDefault();
+  if ($('save-move').disabled) return;
+  $('move-dialog').close();
+  commitMove(index, Number($('destination').value) - 1);
+};
+
+$('delete-book').onclick = () => {
   const book = books[index];
+  $('confirm-delete').onclick = deleteSelected;
   $('delete-note').textContent = 'Remove "' + book.title + '" from your stack?'
     + (sample ? ' This saves the remaining sample books in this browser.' : '');
   $('delete-dialog').showModal();
@@ -287,7 +376,7 @@ function dismissUndo() {
   $('undo-delete').onclick = null;
 }
 
-$('confirm-delete').onclick = () => {
+function deleteSelected() {
   $('delete-dialog').close();
   const original = books;
   const position = index;
@@ -299,10 +388,10 @@ $('confirm-delete').onclick = () => {
   };
   undoTimer = setTimeout(dismissUndo, 6000);
   (books.length ? art : $('first')).focus();
-};
+}
 $('series-tag').onclick = () => {
   if (books[index].series) find(books[index].series);
-  else editor(true, 'series');
+  else editor({ book: books[index], section: 'series' });
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -321,7 +410,12 @@ function durationLabel(book) {
   return days ? format(days) + (days === 1 ? ' day' : ' days') : '';
 }
 
-$('reading-dates').onclick = () => editor(true, books[index].startDate ? 'end-date' : 'start-date');
+function localToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+$('reading-dates').onclick = () => editor({ book: books[index], section: books[index].startDate ? 'end-date' : 'start-date' });
 for (const field of ['start', 'end']) {
   const input = $(field + '-date');
   const clear = $(field + '-clear');
@@ -330,8 +424,7 @@ for (const field of ['start', 'end']) {
     $('form-error').hidden = true;
   };
   $(field + '-today').onclick = () => {
-    const now = new Date();
-    input.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    input.value = localToday();
     input.oninput();
   };
   clear.onclick = () => {
@@ -341,56 +434,191 @@ for (const field of ['start', 'end']) {
   };
 }
 
-function editor(edit, focus = 'title') {
-  const book = edit ? books[index] : null;
+function setupSeries(book, library) {
+  const tags = seriesIndex(library);
+  const field = $('series'), list = $('suggestions'), number = $('volume');
+  field.value = book?.series ?? '';
+  number.value = book?.volume ?? '';
+  list.hidden = $('suggested').hidden = true;
+  number.disabled = !field.value;
+  let explicit = Boolean(number.value);
+
+  function suggest(tag) {
+    if (explicit) return;
+    number.value = tag ? String(tag.next) : '';
+    $('suggested').hidden = !tag;
+  }
+
+  function show(query) {
+    const matches = [...tags].filter(([key]) => key.includes(query)).map(([, tag]) => tag);
+    if (!matches.length && query) matches.push({ name: field.value.trim() });
+    list.replaceChildren(...matches.map(tag => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'plain';
+      button.textContent = tag.next ? tag.name : 'Create "' + tag.name + '"';
+      button.onmousedown = event => event.preventDefault();
+      button.onclick = () => {
+        field.value = tag.name;
+        number.disabled = false;
+        suggest(tag.next ? tag : null);
+        list.hidden = true;
+        number.focus();
+        number.select?.();
+      };
+      return button;
+    }));
+    list.hidden = !matches.length;
+  }
+
+  field.onfocus = () => show('');
+  field.oninput = () => {
+    const key = seriesKey(field.value);
+    number.disabled = !key;
+    suggest(tags.get(key));
+    show(key);
+  };
+  number.oninput = () => {
+    explicit = true;
+    $('suggested').hidden = true;
+  };
+  $('series-picker').onfocusout = event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) list.hidden = true;
+  };
+  $('series-picker').onkeydown = event => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      field.focus();
+      list.hidden = true;
+    }
+  };
+}
+
+setupReading(editor, {
+  isSample: () => sample,
+  refresh() {
+    if (stats) showComparison();
+  },
+  finish(book, remaining, expectedBookmarks, keepSample) {
+    if (!canSave) throw new Error('Stack storage unavailable.');
+    const next = finishBook(window.localStorage, {
+      book, endDate: localToday(), stack: sample && !keepSample ? [] : books,
+      expectedStack: savedBooks, remaining, expectedBookmarks
+    });
+    savedBooks = next;
+    applyStack(next, 'add');
+  }
+});
+
+function editor({ book, section, reading } = {}) {
+  const edit = Boolean(book);
   $('add-form').reset();
   $('form-error').hidden = true;
-  $('add-heading').textContent = edit ? 'Edit book' : 'Add a book';
-  $('save').textContent = edit ? 'Save changes' : 'Add to stack';
-  $('add-import').hidden = edit;
+  $('add-heading').textContent = edit ? 'Edit book' : reading ? 'Start a book' : 'Add a book';
+  $('save').textContent = edit ? 'Save changes' : reading ? 'Start reading' : 'Add to stack';
+  const extras = $('reading-extras');
+  extras.hidden = $('initial-field').hidden = !reading;
+  function showExtras(show) {
+    extras.setAttribute('aria-expanded', String(show));
+    for (const id of ['isbn-field', 'series-picker', 'volume-label', 'volume', 'dates']) $(id).hidden = !show;
+  }
+  showExtras(!reading || edit);
+  extras.onclick = () => showExtras($('isbn-field').hidden);
+  $('finish-field').hidden = Boolean(reading);
+  $('add-import').hidden = edit || Boolean(reading);
   $('open-lookup').hidden = edit;
   $('lookup-form').reset();
   $('author').value = book?.author ?? '';
   $('isbn').value = book?.isbn ?? '';
-  $('include').hidden = !sample || edit;
+  $('include').hidden = !sample || edit || Boolean(reading);
   $('title').value = book?.title ?? '';
   $('pages').value = book?.pages ?? '';
-  bookPages.reset();
-  $('series').value = book?.series ?? '';
+  $('pages-label').textContent = reading ? 'Total pages' : 'Pages';
+  function showFinish() {
+    const pages = pageCount($('pages').value);
+    const byPercent = !$('pages').required;
+    let done = false;
+    try {
+      const value = progressValue($('initial-page').value, pages, byPercent);
+      done = byPercent ? value.percent === 100 : value.currentPage === pages;
+    } catch {
+      // Leave validation feedback to the form submission.
+    }
+    $('save').textContent = done ? 'Finish book' : edit ? 'Save changes' : 'Start reading';
+    $('include').hidden = !done || !sample;
+  }
+  $('add-form').oninput = reading ? showFinish : null;
+  function requirePages(byPercent) {
+    $('pages').required = !byPercent;
+    $('page-note').textContent = byPercent ? 'Optional for percentage tracking.' : '1 to 10,000 whole pages. Your estimate is fine.';
+    bookPages.reset();
+    $('form-error').hidden = true;
+    if (reading) showFinish();
+  }
+  if (!reading) requirePages(false);
+  const initialProgress = reading && progressInput('initial-', $('initial-page'), book, requirePages);
+  setupSeries(book, reading ? [...books, ...reading.books] : books);
   $('start-date').value = book?.startDate ?? '';
   $('end-date').value = book?.endDate ?? '';
   $('start-date').oninput();
   $('end-date').oninput();
-  const tags = new Set(books.map(b => b.series).filter(Boolean));
-  $('suggestions').replaceChildren(...Array.from(tags, tag => new Option(tag, tag)));
   $('add-form').onsubmit = event => {
     event.preventDefault();
-    const pages = bookPages.submit();
-    if (!pages) return;
+    if (!dialog.open) return;
+    const needsCount = $('pages').required || $('pages').value.trim();
+    const pages = needsCount ? bookPages.submit() : null;
+    if (needsCount && !pages) return;
+    const { series, volume } = seriesParts($('series').value);
     const input = {
-      title: $('title').value, pages, series: $('series').value,
+      title: $('title').value, pages, series,
+      volume: series ? $('volume').value.trim().replace(',', '.') || volume || '' : '',
       author: $('author').value.trim() || undefined, isbn: normalizeIsbn($('isbn').value) || undefined,
       startDate: $('start-date').value, endDate: $('end-date').value
     };
     const base = sample && !$('keep').checked ? [] : books;
     let next;
     try {
+      if (reading) {
+        reading.save({ ...input, ...initialProgress() }, $('keep').checked);
+        dialog.close();
+        return;
+      }
       next = edit ? editBook(books, index, input) : appendBook(base, input);
     } catch (error) {
       $('form-error').textContent = error.message;
       $('form-error').hidden = false;
+      $('form-error').scrollIntoView?.({ block: 'nearest' });
       return;
     }
     dialog.close();
     update(next, edit ? 'edit' : 'add');
   };
   dialog.showModal();
-  $(focus).focus();
+  dialog.scrollTop = 0;
+  if (section) $(section).scrollIntoView?.({ block: 'center' });
 }
 
 const lookup = $('lookup');
 const lookupStatus = $('lookup-status');
 let searchRequest;
+
+// A phone keyboard can shrink and pan the visual viewport without resizing the page.
+const viewport = window.visualViewport;
+if (viewport) {
+  function fitEditor() {
+    const active = lookup.open ? lookup : dialog;
+    if (!phone.matches || !active.open) return;
+    active.style.setProperty('--viewport-top', viewport.offsetTop + 'px');
+    active.style.setProperty('--viewport-height', viewport.height + 'px');
+    const field = document.activeElement;
+    if (field.matches('input')) field.scrollIntoView({ block: 'nearest' });
+  }
+  viewport.addEventListener('resize', fitEditor);
+  viewport.addEventListener('scroll', fitEditor);
+  for (const form of [dialog, lookup]) {
+    form.addEventListener('focusin', fitEditor);
+  }
+}
 
 function clearLookup() {
   searchRequest?.abort();
@@ -401,6 +629,7 @@ function clearLookup() {
 $('open-lookup').onclick = () => {
   clearLookup();
   lookup.showModal();
+  lookup.scrollTop = 0;
 };
 $('manual').onclick = () => lookup.close();
 lookup.onclose = clearLookup;
@@ -434,14 +663,17 @@ $('lookup-form').onsubmit = async event => {
         for (const field of ['title', 'author', 'isbn', 'pages']) $(field).value = book[field] ?? '';
         $('form-error').hidden = true;
         bookPages.reset();
+        $('add-form').oninput?.();
         lookup.close();
-        $(book.pages ? 'title' : 'pages').focus();
+        $(book.pages ? 'title' : 'pages').scrollIntoView?.({ block: 'nearest' });
       };
       $('editions').append(button);
     }
   } catch {
-    if (!signal.aborted) lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
+    if (signal.aborted) return;
+    lookupStatus.textContent = 'Open Library is unavailable. Try again or enter the details yourself.';
   }
+  if (phone.matches) lookupStatus.scrollIntoView?.({ block: 'start' });
 };
 
 const importDialog = $('import-dialog');
@@ -483,7 +715,7 @@ fileInput.onchange = async () => {
     const changes = rows.some(row => row.status === 'new' || row.status === 'update');
     const missing = rows.some(row => row.status === 'pages');
     status.textContent = missing ? 'Enter whole page counts from 1 to 10,000. Leave a field blank to skip that book.'
-      : changes ? 'Review changes before saving. The latest finish goes on top. Undated books sit at the bottom.'
+      : changes ? 'Review changes before saving. You can move new undated books after saving.'
       : 'No changes to save.';
     saveImport.disabled = !changes;
     const invalid = new Set();
@@ -555,16 +787,15 @@ function find(query = '') {
   $('query').value = query;
   results(Boolean(query));
   $('library').showModal();
-  $('query').focus();
 }
 
 function results(seriesOnly = false) {
-  const term = $('query').value.trim().toLowerCase();
+  const term = seriesKey($('query').value);
   const matches = [];
   let pages = 0;
   for (let i = books.length - 1; i >= 0; i--) {
     const book = books[i];
-    const series = book.series?.toLowerCase() ?? '';
+    const series = seriesKey(book.series);
     if (seriesOnly ? series !== term : !series.includes(term) && !book.title.toLowerCase().includes(term)) continue;
     const button = document.createElement('button');
     button.className = 'row plain';

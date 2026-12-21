@@ -2,7 +2,7 @@
 const ink = '#24467f';
 const blue = '#1656f5';
 const fine = '#7394cd';
-const glyphs = [
+export const glyphs = [
   'M0 -9 9 7H-9ZM0 -2 5 7H-5Z',
   'M-8 0H8M0 -8V8M-6 -6 6 6M6 -6 -6 6',
   'M0 -9 8 0 0 9 -8 0ZM0 -4 4 0 0 4 -4 0Z',
@@ -133,8 +133,39 @@ function spine(ctx, { w, h, i, title }, selected) {
   ctx.fillText(String(i + 1).padStart(2, '0'), w - 19, h / 2 + .4);
 }
 
+// Catch the light across the new binding, then echo its four-point glyph.
+function glint(ctx, w, h, p) {
+  const t = (p - .42) / .58;
+  if (t <= 0 || t >= 1) return;
+  ctx.save();
+  const x = (w + 130) * t - 65;
+  const shine = ctx.createLinearGradient(x - 52, 0, x + 52, h * .65);
+  shine.addColorStop(0, '#ffffff00');
+  shine.addColorStop(.48, '#ffffff66');
+  shine.addColorStop(.58, '#ffffff22');
+  shine.addColorStop(1, '#ffffff00');
+  ctx.fillStyle = shine;
+  ctx.fillRect(1, 2, w - 2, h - 4);
+  const star = new Path2D(glyphs[6]);
+  for (const [left, y, delay, size] of [[-13, -4, 0, 1.65], [-28, 14, .14, .8], [w - 5, h, .34, 1.3]]) {
+    const age = (t - delay) / .65;
+    if (age <= 0 || age >= 1) continue;
+    const r = size * Math.sin(age * Math.PI);
+    ctx.save();
+    ctx.translate(left, y - age * 23);
+    ctx.scale(r, r);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke(star);
+    ctx.fillStyle = blue;
+    ctx.fill(star);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 // Cover and page block share the same projection as the spine.
-export function drawBook(ctx, layer, selected, exposed, scale) {
+export function drawBook(ctx, layer, selected, exposed, scale, arrival = 0) {
   ctx.save();
   ctx.translate(layer.x, layer.y);
   ctx.transform(1, .12, 0, 1, 0, 0);
@@ -155,6 +186,7 @@ export function drawBook(ctx, layer, selected, exposed, scale) {
   } else {
     edge(ctx, layer.w, layer.h, layer.d, selected);
     spine(ctx, layer, selected);
+    if (arrival) glint(ctx, layer.w, layer.h, arrival);
   }
   ctx.restore();
 }

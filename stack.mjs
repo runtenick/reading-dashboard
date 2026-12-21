@@ -1,5 +1,7 @@
 export const DEFAULT_PAGES = 300;
-const STORAGE_KEY = 'reading-dashboard.stack.v1';
+const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
+  ? 'reading-dashboard.preview.pr5.v1'
+  : 'reading-dashboard.stack.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
 const MICROMETERS_PER_PAGE = 60;
 
@@ -9,6 +11,33 @@ export function bookHeightMm(book) {
 
 export function stackHeightMm(books) {
   return stackStats(books).pages * MICROMETERS_PER_PAGE / 1000;
+}
+
+// Artwork width as a percentage of the object's height.
+export const milestones = [
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=042132d88d1aa009' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=042132d88d1aa009' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=042132d88d1aa009' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=042132d88d1aa009' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=042132d88d1aa009' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=042132d88d1aa009' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=042132d88d1aa009' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=042132d88d1aa009' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=042132d88d1aa009' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=042132d88d1aa009' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=042132d88d1aa009' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=042132d88d1aa009' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=042132d88d1aa009' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=042132d88d1aa009' }
+];
+
+// Each reward includes all shorter objects. Keep just the tallest earned height.
+const REWARD_KEY = STORAGE_KEY + '.milestone';
+export function recordMilestone(storage, current) {
+  const best = Number(storage.getItem(REWARD_KEY));
+  const earned = milestones.findIndex(object => object.cm === best);
+  if (current > Math.max(0, earned)) storage.setItem(REWARD_KEY, String(milestones[current].cm));
+  return Math.max(current, earned);
 }
 
 export function stackStats(books) {
@@ -41,6 +70,28 @@ function seriesName(value = '') {
     throw new RangeError('Enter a series up to 80 characters.');
   }
   return value.trim();
+}
+
+export function seriesKey(name = '') {
+  return name.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function seriesIndex(books) {
+  const tags = new Map();
+  for (const { series, volume } of books) {
+    if (!series) continue;
+    const key = seriesKey(series);
+    if (!tags.has(key)) tags.set(key, { name: series, next: 1 });
+    const tag = tags.get(key);
+    if (volume) tag.next = Math.max(tag.next, Math.floor(Number(volume)) + 1);
+  }
+  return tags;
+}
+
+// Older manual entries can include the Goodreads number in the tag itself.
+export function seriesParts(name = '') {
+  const match = name.trim().match(/^(.+?)\s+#\s*(\d+(?:\.\d+)?)$/);
+  return match ? { series: match[1], volume: match[2] } : { series: name.trim() };
 }
 
 function checkDates({ startDate, endDate }) {
@@ -89,10 +140,34 @@ function checkIsbn(isbn) {
   }
 }
 
-// The renderer draws index zero at the bottom. Stable sorting keeps ties in order.
-export function byFinish(a, b) {
-  const left = a.endDate ?? '', right = b.endDate ?? '';
-  return left < right ? -1 : left > right ? 1 : 0;
+function orderDate(book) {
+  return book.endDate ?? book.startDate ?? '';
+}
+
+export function canMove(book) {
+  return !book.startDate && !book.endDate;
+}
+
+export function moveBook(books, from, to) {
+  if (![from, to].every(i => Number.isInteger(i) && i >= 0 && i < books.length) || !canMove(books[from])) {
+    throw new RangeError('Choose an undated book and a position in the stack.');
+  }
+  if (from === to) return books;
+  return books.toSpliced(from, 1).toSpliced(to, 0, { ...books[from], manual: true });
+}
+
+// Index zero is the bottom. For sorting only, a manually placed book shares
+// the key of the last stationary book below it. Never write a guessed date.
+export function orderStack(books, previous = books) {
+  let below = '';
+  const keyed = books.map((book, i) => {
+    const date = orderDate(book);
+    if (book.manual && !date) return { book, key: below };
+    if (previous[i] && date === orderDate(previous[i])) below = date;
+    return { book, key: date };
+  });
+  keyed.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return keyed.map(entry => entry.book);
 }
 
 function checkMetadata(book) {
@@ -129,26 +204,42 @@ export function bookDraft(input) {
   if (input.startDate !== undefined && input.startDate !== '') book.startDate = input.startDate;
   if (input.endDate !== undefined && input.endDate !== '') book.endDate = input.endDate;
   checkDates(book);
-  const series = seriesName(input.series);
+  if (input.manual && canMove(book)) book.manual = true;
+  const { series, volume } = seriesParts(seriesName(input.series));
   if (series) book.series = series;
+  if (input.volume === '') delete book.volume;
+  else if (!book.volume && volume) book.volume = volume;
   if (input.design) book.design = validateDesign(input.design);
   checkMetadata(book);
   return book;
 }
 
-export function appendBook(books, input) {
+function manualBook(books, input, needsPages = true) {
   const book = bookDraft(input);
-  if (!book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
-  return [...books, book].sort(byFinish);
+  if (needsPages && !book.pages) throw new RangeError('Enter a whole number between 1 and 10,000 pages.');
+  if (book.series) book.series = seriesIndex(books).get(seriesKey(book.series))?.name ?? book.series;
+  return book;
 }
 
-export function readStack(storage, fallback = []) {
-  const saved = storage.getItem(STORAGE_KEY);
-  if (saved === null) return fallback;
+export function appendBook(books, input) {
+  const book = manualBook(books, input);
+  // Treat the top as the initial placement so a reload keeps it above dated books.
+  if (canMove(book) && books.some(orderDate)) book.manual = true;
+  return orderStack([...books, book], books);
+}
+
+function readBooks(storage, key) {
+  const saved = storage.getItem(key);
+  if (saved === null) return null;
   const books = JSON.parse(saved);
   if (!Array.isArray(books)) throw new TypeError('Invalid saved stack.');
   for (const book of books) {
     seriesName(book?.series);
+    if (book.series) {
+      const parts = seriesParts(book.series);
+      book.series = parts.series;
+      if (parts.volume && !book.volume) book.volume = parts.volume;
+    }
     checkMetadata(book);
     checkDates(book);
     if (book?.design !== undefined) validateDesign(book.design);
@@ -157,7 +248,85 @@ export function readStack(storage, fallback = []) {
       throw new TypeError('Invalid saved book.');
     }
   }
-  return books.sort(byFinish);
+  return books;
+}
+
+export function readStack(storage, fallback = []) {
+  const books = readBooks(storage, STORAGE_KEY);
+  return books ? orderStack(books) : fallback;
+}
+
+// A bookmark, even on the last page, never adds a spine or earns a milestone.
+const READING_KEY = STORAGE_KEY + '.reading';
+
+export function currentPage(value, pages) {
+  const raw = String(value ?? '').trim();
+  return /^\d+$/.test(raw) && Number(raw) <= pages ? Number(raw) : null;
+}
+
+// Keep the value the reader entered. The other unit is only a display conversion.
+export function progressPercent(book) {
+  return book.percent ?? Math.round(book.currentPage * 10000 / book.pages) / 100;
+}
+
+export function progressValue(value, pages, byPercent) {
+  if (byPercent) {
+    const raw = String(value).trim().replace(',', '.');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
+      throw new RangeError('Enter a percentage from 0 to 100 with up to two decimal places.');
+    }
+    return { percent: Number(raw) };
+  }
+  const page = currentPage(value, pages);
+  if (page === null) throw new RangeError('Enter a whole page number from 0 to ' + pages + '.');
+  return { currentPage: page };
+}
+
+export function bookInProgress(books, input) {
+  const byPercent = input.percent !== undefined;
+  const book = manualBook(books, input, !byPercent || Boolean(String(input.pages ?? '').trim()));
+  return { ...book, ...progressValue(input.percent ?? input.currentPage, book.pages, byPercent) };
+}
+
+function checkBookmarks(books) {
+  for (const { pages, currentPage: page, percent, endDate } of books) {
+    const valid = percent === undefined
+      ? pages && Number.isInteger(page) && page >= 0 && page <= pages
+      : page === undefined && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+    if (endDate || !valid || pageCount(pages) !== pages) throw new TypeError('Invalid saved bookmark.');
+  }
+}
+
+export function readBookmarks(storage) {
+  const books = readBooks(storage, READING_KEY) ?? [];
+  checkBookmarks(books);
+  return books;
+}
+
+export function saveBookmarks(storage, books, expected) {
+  checkBookmarks(books);
+  checkUnchanged(readBookmarks(storage), expected);
+  storage.setItem(READING_KEY, JSON.stringify(books));
+}
+
+// Write the finished copy first so a failed save can never lose the bookmark.
+export function finishBook(storage, { book, endDate, stack, expectedStack, remaining, expectedBookmarks }) {
+  const finished = bookDraft({ ...book, endDate });
+  const next = orderStack([...stack, finished], stack);
+  checkUnchanged(readBookmarks(storage), expectedBookmarks);
+  const previous = storage.getItem(STORAGE_KEY);
+  saveStack(storage, next, expectedStack);
+  try {
+    saveBookmarks(storage, remaining, expectedBookmarks);
+  } catch (error) {
+    // Restore the exact previous stack, including the unsaved first-visit sample.
+    if (storage.getItem(STORAGE_KEY) === JSON.stringify(next)) {
+      if (previous === null) storage.removeItem(STORAGE_KEY);
+      else storage.setItem(STORAGE_KEY, previous);
+    }
+    throw error;
+  }
+  return next;
 }
 
 export function saveStack(storage, books, expected) {
@@ -172,6 +341,7 @@ export function resetStack(storage, expected) {
   checkUnchanged(saved, expected);
   // An explicitly empty stack stays empty on the next visit.
   storage.setItem(STORAGE_KEY, '[]');
+  storage.removeItem(REWARD_KEY);
 }
 
 function checkUnchanged(saved, expected) {
@@ -210,9 +380,9 @@ export function deleteBook(books, index) {
 
 export function editBook(books, index, changes) {
   const input = { ...books[index], ...changes };
-  if (input.series !== books[index].series) delete input.volume;
-  const [book] = appendBook([], input);
-  return books.with(index, book).sort(byFinish);
+  if (seriesKey(input.series) !== seriesKey(books[index].series) && !('volume' in changes)) delete input.volume;
+  const book = manualBook(books, input);
+  return orderStack(books.with(index, book), books);
 }
 
 export function sampleStack(preset = 'reveal') {
@@ -224,12 +394,12 @@ export function sampleStack(preset = 'reveal') {
       ['2025-05-22', '2025-07-08'], ['2025-08-03', '2025-10-19'],
       ['2025-10-20', '2025-10-30'], ['2025-11-18', null]
     ];
-    return sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
+    return orderStack(sampleStack('reading-list').slice(0, ranges.length).map((book, i) => {
       const [start, end] = ranges[i];
       if (start) book.startDate = start;
       if (end) book.endDate = end;
       return book;
-    }).sort(byFinish);
+    }));
   }
   if (preset === 'reading-list') {
     return [
@@ -264,8 +434,4 @@ export function sampleStack(preset = 'reveal') {
   return Array.from({ length: count }, (_, i) => ({
     title: ['Orbit', 'Vale', 'Ember', 'Tides'][i] ?? 'Sample book ' + (i + 1), pages
   }));
-}
-
-export function appendMockBook(books, pages) {
-  return appendBook(books, { title: 'Mock book ' + (books.length + 1), pages });
 }
