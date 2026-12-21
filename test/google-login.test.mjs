@@ -1,27 +1,28 @@
 import { test } from 'node:test';
 import { equal, rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { startLogin } from '../scripts/check-google-login.mjs';
+import { startLogin, finishLogin } from '../scripts/google-login.mjs';
 
+const callback = new URL('http://127.0.0.1:54329/callback');
 const key = 'sb_publishable_fixture';
 const auth = 'https://qtmlzoytzzxbrkoyayih.supabase.co/auth/v1';
 const settings = { disable_signup: true, external: { google: true, email: false } };
 
 test('the login check refuses private keys, open signup and extra providers', async () => {
-  await rejects(startLogin('private'), /publishable/);
+  await rejects(startLogin('private', callback), /publishable/);
   for (const unsafe of [
     { ...settings, disable_signup: false },
     { ...settings, external: { google: true, email: true } },
     { ...settings, external: { google: false } },
   ]) {
-    await rejects(startLogin(key, () => Response.json(unsafe)), /Google only/);
+    await rejects(startLogin(key, callback, () => Response.json(unsafe)), /Google only/);
   }
 });
 
 test('the test project returns to loopback and signs out only the new Google session', async () => {
   let challenge;
   let signedOut = false;
-  const login = await startLogin(key, (url, options) => {
+  const requestAuth = (url, options) => {
     const request = new URL(url);
     equal(request.origin, new URL(auth).origin);
     equal(options.headers.apikey, key);
@@ -50,9 +51,10 @@ test('the test project returns to loopback and signs out only the new Google ses
       default:
         throw new Error('Unexpected request');
     }
-  });
+  };
+  const login = await startLogin(key, callback, requestAuth);
   equal(new URL(login.url).origin, 'https://accounts.google.com');
-  equal(await login.finish(new URLSearchParams({ code: 'returned-code' })), 'approved');
+  equal(await finishLogin(key, login.verifier, new URLSearchParams({ code: 'returned-code' }), requestAuth), 'approved');
   equal(signedOut, true);
 });
 
@@ -61,7 +63,7 @@ test('the check rejects a different Google callback or unrelated scope before lo
     ['https://example.org/callback', 'email profile openid'],
     [auth + '/callback', 'email profile openid calendar'],
   ]) {
-    await rejects(startLogin(key, url => String(url).endsWith('/settings')
+    await rejects(startLogin(key, callback, url => String(url).endsWith('/settings')
       ? Response.json(settings)
       : Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' +
         new URLSearchParams({ redirect_uri, scope }))), /redirect/);
@@ -69,14 +71,8 @@ test('the check rejects a different Google callback or unrelated scope before lo
 });
 
 test('only a signup refusal counts as a denied sign-in', async () => {
-  const login = await startLogin(key, url => {
-    if (url === auth + '/settings') return Response.json(settings);
-    equal(new URL(url).pathname, '/auth/v1/authorize');
-    return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' +
-      new URLSearchParams({ scope: 'email profile openid', redirect_uri: auth + '/callback' }));
-  });
-  equal(await login.finish(new URLSearchParams('error=access_denied&error_code=signup_disabled')), 'denied');
+  equal(await finishLogin(key, 'unused', new URLSearchParams('error=access_denied&error_code=signup_disabled')), 'denied');
   for (const query of ['', 'error=access_denied', 'error=server_error', 'error=access_denied&error_code=user_banned']) {
-    await rejects(login.finish(new URLSearchParams(query)), /Unexpected callback/);
+    await rejects(finishLogin(key, 'unused', new URLSearchParams(query)), /Unexpected callback/);
   }
 });

@@ -1,6 +1,6 @@
 # Check Google sign-in
 
-The tracker runs without an account. The [login check](../scripts/check-google-login.mjs) runs on a separate loopback port. It never opens a stack. Use a private browser window on the computer that runs the check.
+The tracker runs without an account. Use a private tab in Safari or Chrome on your phone. The [phone check](../scripts/phone-login.mjs) runs in the test Supabase project. It never opens a stack.
 
 ## Projects
 
@@ -18,7 +18,7 @@ If a free project pauses, open it in [Supabase](https://supabase.com/dashboard) 
 ## Lock down the test project
 
 1. Open [Sign In / Providers](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/providers) in `reading-stack-test`. Turn off "Allow new users to sign up", anonymous sign-ins and manual linking. Save. Disable email, phone and any other providers except Google.
-2. In [URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), set **Site URL** to `http://127.0.0.1:54329/`. Save. Under **Redirect URLs**, allow only `http://127.0.0.1:54329/callback`. Remove wildcards and defaults. Keep GitHub Pages and the production site out of both fields.
+2. In [URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), set **Site URL** to `http://127.0.0.1:54329/`. Save. Under **Redirect URLs**, add `https://qtmlzoytzzxbrkoyayih.supabase.co/functions/v1/check-google/callback` for the phone check. The optional local check uses `http://127.0.0.1:54329/callback`. Remove wildcards and defaults. Keep GitHub Pages and the production site out of both fields.
 3. Pick two disposable Google accounts you control. In [Users](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/users), choose **Add user**, then **Create new user**. Enter the approved account's exact Google email, generate a random password and select **Auto Confirm User**. Create only this user. Supabase [links the verified Google address](https://supabase.com/docs/guides/auth/auth-identity-linking) to that account.
 
 ## Set up Google for the test project
@@ -31,17 +31,27 @@ If a free project pauses, open it in [Supabase](https://supabase.com/dashboard) 
 
 ## Check the redirects
 
-Run `node scripts/check-google-login.mjs` with Node.js 24 on the same computer as the browser. At the prompt, paste the [test publishable key](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/settings/api-keys) that starts with `sb_publishable_`. The script checks for closed signup, Google as the only provider, the project's callback and the three scopes before printing a local link.
+Open the temporary test link in Safari or Chrome. In-app browsers can block Google sign-in. Keep the link private. The check verifies that signup is closed, only Google is enabled, and Google received the expected callback and scopes. A secure, HTTP-only cookie keeps the PKCE verifier for up to ten minutes. The check clears it on return.
 
 1. Open the link in a private window. Sign in with the approved account. Expect "Google sign-in passed". The script exchanges the code with PKCE and signs out that session. Check the linked Google identity in Users and the login and logout events in the [test Auth logs](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/logs/auth-logs). Close all private windows.
-2. Run the command again. Open the new link in a fresh private window. Sign in with the second account and accept the consent prompt. Expect "Supabase refused signup" with `signup_disabled`. Verify the denial in the logs. Check that Users still shows only the first account and the second account has no session. Remove the second account from Google's test users.
-3. If the browser never returns, stop the script with Ctrl+C and check both redirect settings. A cancellation, a Google refusal or any other error leaves the denial check incomplete. If the second login succeeds, disable the test provider and investigate the account list before retrying.
+2. Open the same test link in a fresh private window. Sign in with the second account and accept the consent prompt. Expect "Supabase refused signup" with `signup_disabled`. Verify the denial in the logs. Check that Users still shows only the first account and the second account has no session. Remove the second account from Google's test users.
+3. If the browser opens 127.0.0.1, check the phone redirect URL in Supabase. Leave the Google callback unchanged. A cancellation, a Google refusal or any other error leaves the denial check incomplete. If the second login succeeds, disable the test provider and investigate the account list before retrying.
 
 Both hosted checks are pending. Record the date and outcome of each check without email addresses, codes, login links or tokens.
 
+### Test link setup
+
+Deploy [the Edge Function](../scripts/phone-login-edge.ts) as `check-google` in the test project only. Include `phone-login.mjs` and `google-login.mjs` beside the entry point. Set `CHECK_INVITE_HASH` to the lowercase SHA-256 hex digest of a random 24-byte invitation encoded as hex. Set `CHECK_EXPIRES` to a UTC timestamp within 72 hours. Supply these two public values through the environment or substitute them at deployment. The function checks the invitation on both requests because the browser has no Supabase session when it starts. Disable gateway JWT verification only for this function.
+
+Send the tester the function URL with `?invite=` followed by the invitation. Keep the invitation out of Git. The function rejects expired links. Remove the function and its redirect URL after testing.
+
+### Optional computer check
+
+Run `node scripts/check-google-login.mjs` with Node.js 24. Paste the [test publishable key](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/settings/api-keys) at the prompt. Open the printed link on the same computer. Run the command again for the second account.
+
 ## Build settings and secrets
 
-The current tracker and GitHub Pages builds need no Auth settings. The login script uses a fixed test URL and prompts for its publishable key. Keep both out of Pages and CI settings. When the account interface ships, only the matching Supabase project URL and `sb_publishable_` key belong in an account build. Never put production settings in a test build.
+The current tracker and GitHub Pages builds need no Auth settings. Both checks use a fixed test URL. The phone check reads the default publishable key from Supabase. Keep both out of Pages and CI settings. When the account interface ships, only the matching Supabase project URL and `sb_publishable_` key belong in an account build. Never put production settings in a test build.
 
 Google issues the client secret. Store it in the corresponding Supabase provider settings. Keep database passwords, Supabase secret keys, service role keys and management tokens out of browser code, Git and build logs. Never paste them into a ticket.
 
