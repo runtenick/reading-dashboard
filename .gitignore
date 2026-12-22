@@ -5,3 +5,6 @@
 .env.*
 
 /supabase/.temp/
+
+/node_modules/
+/dist-accounts/

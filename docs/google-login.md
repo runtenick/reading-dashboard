@@ -1,6 +1,22 @@
 # Check Google sign-in
 
-The tracker runs without an account. Use a private tab in Safari or Chrome on your phone. The [phone check](../scripts/phone-login.mjs) runs in the test Supabase project. It never opens a stack.
+The live tracker and GitHub Pages open as a guest. Only [Reading Stack Test](https://reading-stack-test.runtenick2.workers.dev/) offers Google sign-in. Use disposable books and the approved test account there.
+
+## Try the test app on your phone
+
+In [Supabase URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), find **Redirect URLs** and choose **Add URL**. Enter `https://reading-stack-test.runtenick2.workers.dev/` with the final slash. Save it. Keep public signup off. Leave the Site URL and Google callback alone.
+
+1. Open Reading Stack Test in Safari or Chrome. Add a book called "Guest". In **Menu**, open **Stack settings** and tap **Sign in with Google**. Cancel. Check that "Guest" is still there.
+2. Sign in with the approved Google account. Check your email address in Stack settings. Your first sign-in opens a separate empty stack on this device. Add a book called "Test". Reload and check that you see "Test" without "Guest".
+3. Choose **Sign out**. Check that "Guest" returns and "Test" disappears. Sign in again to check that "Test" returns.
+4. Wait for "Ready to use offline". Turn on airplane mode and sign out. Edit "Guest" and reopen the app. Check that the edit survives. To check expiry, sign in online, go offline until the session expires, then reopen offline. Only the guest stack should appear. Check Stack settings for the expiry notice. Reconnect and sign in to recover "Test".
+5. [Install the test site](../README.md#install-on-a-phone) as "Reading Stack Test". Repeat the checks in the Home Screen app. On iPhone, start with fresh test books in the app because Safari can have separate storage.
+
+If Google returns to a different browser window, tap **Copy sign-in code**. Go back to the original app, open Stack settings, paste the code and tap **Finish sign-in** within five minutes of starting. Never share the code. If the browser opens 127.0.0.1, check the exact Supabase redirect above.
+
+Supabase stores the Google identity, email and session. The browser saves the Supabase session and drops Google's provider tokens. Each signed-in reader has separate books, bookmarks and unlocked comparisons under their Supabase user ID. Signing out leaves those books in local storage. Someone with access to browser storage can still read them. Offline sign-out clears the local session even if Supabase cannot revoke it immediately.
+
+This build never reads or writes a cloud library. Signing in leaves guest books where they are. [Issue 56](https://github.com/runtenick/reading-dashboard/issues/56) covers the first transfer.
 
 ## Projects
 
@@ -18,7 +34,7 @@ If a free project pauses, open it in [Supabase](https://supabase.com/dashboard) 
 ## Lock down the test project
 
 1. Open [Sign In / Providers](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/providers) in `reading-stack-test`. Turn off "Allow new users to sign up", anonymous sign-ins and manual linking. Save. Disable email, phone and any other providers except Google.
-2. In [URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), set **Site URL** to `http://127.0.0.1:54329/`. Save. Under **Redirect URLs**, add `https://qtmlzoytzzxbrkoyayih.supabase.co/functions/v1/check-google/callback` for the phone check. The optional local check uses `http://127.0.0.1:54329/callback`. Remove wildcards and defaults. Keep GitHub Pages and the production site out of both fields.
+2. In [URL Configuration](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/url-configuration), set **Site URL** to `http://127.0.0.1:54329/`. Save. Add the test app redirect above. The optional local check uses `http://127.0.0.1:54329/callback`. Remove wildcards and defaults. Keep GitHub Pages and the production site out of both fields.
 3. Pick two disposable Google accounts you control. In [Users](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/users), choose **Add user**, then **Create new user**. Enter the approved account's exact Google email, generate a random password and select **Auto Confirm User**. Create only this user. Supabase [links the verified Google address](https://supabase.com/docs/guides/auth/auth-identity-linking) to that account.
 
 ## Set up Google for the test project
@@ -29,7 +45,9 @@ If a free project pauses, open it in [Supabase](https://supabase.com/dashboard) 
 4. Under [Clients](https://console.cloud.google.com/auth/clients), choose **Create client**, then **Web application**. Name it "Reading Stack Test". Leave JavaScript origins empty for the server redirect flow. Under **Authorized redirect URIs**, add only `https://qtmlzoytzzxbrkoyayih.supabase.co/auth/v1/callback`. Choose **Create**.
 5. Open the [test Google provider](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/auth/providers?provider=Google). Check that its callback matches the URI in Google. Enable Google and paste the client ID and client secret directly into their fields. Leave **Skip nonce checks** and **Allow users without an email** off. Save. Recheck that public signup remains off.
 
-## Check the redirects
+## Original provider check
+
+The [temporary phone check](../scripts/phone-login.mjs) is disabled. Its results below cover the provider setup only. To repeat that check, deploy the temporary function and allow `https://qtmlzoytzzxbrkoyayih.supabase.co/functions/v1/check-google/callback` in Supabase for the duration of the check.
 
 Open the temporary test link in Safari or Chrome. In-app browsers can block Google sign-in. Keep the link private. The check verifies that signup is closed, only Google is enabled, and Google received the expected callback and scopes. A secure, HTTP-only cookie keeps the PKCE verifier for up to ten minutes. The check clears it on return.
 
@@ -58,7 +76,17 @@ Run `node scripts/check-google-login.mjs` with Node.js 24. Paste the [test publi
 
 ## Build settings and secrets
 
-The current tracker and GitHub Pages builds need no Auth settings. Both checks use a fixed test URL. The phone check reads the default publishable key from Supabase. Keep both out of Pages and CI settings. When the account interface ships, only the matching Supabase project URL and `sb_publishable_` key belong in an account build. Never put production settings in a test build.
+The default build needs no Auth settings. GitHub Actions uses a fake key and simulated Auth responses to check the test build. It publishes only the guest build.
+
+To publish the isolated build, run `npm ci`. Set `TEST_SUPABASE_KEY` in your shell to the [test publishable key](https://supabase.com/dashboard/project/qtmlzoytzzxbrkoyayih/settings/api-keys) that begins with `sb_publishable_`. Then run these commands on the checked commit.
+
+```sh
+npm run build:accounts
+git rev-parse HEAD > dist-accounts/revision.txt
+npx --yes wrangler@4.176.0 deploy --config wrangler.accounts.jsonc
+```
+
+Check [the test revision](https://reading-stack-test.runtenick2.workers.dev/revision.txt) before testing. Keep production settings out of this build.
 
 Google issues the client secret. Store it in the corresponding Supabase provider settings. Keep database passwords, Supabase secret keys, service role keys and management tokens out of browser code, Git and build logs. Never paste them into a ticket.
 

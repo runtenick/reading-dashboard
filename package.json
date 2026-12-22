@@ -4,8 +4,15 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "build:accounts": "node scripts/build.mjs --accounts",
     "check": "node --check web/offline.mjs && node --check scripts/sw.js && node --check web/catalog.mjs && node --check web/goodreads.mjs && node --check web/main.mjs && node --check web/reading.mjs && node --check web/scene.mjs && node --check web/objects.mjs && node --check web/book.mjs && node --check web/stack.mjs && npm run build && node --test",
+    "check:accounts": "TEST_SUPABASE_KEY=sb_publishable_fixture node scripts/build.mjs --accounts && node scripts/check-accounts.mjs",
     "check:db": "bash scripts/check-database.sh",
     "deploy": "npm run check && node scripts/worker-revision.mjs && npx --yes wrangler@4.176.0 deploy"
+  },
+  "devDependencies": {
+    "@supabase/auth-js": "2.121.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
   }
 }
