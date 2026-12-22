@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f9ff">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,11 +11,11 @@
   <title>Reading Stack</title>
   <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./apple-touch-icon.png">
   <link rel="icon" sizes="180x180" type="image/png" href="./apple-touch-icon.png">
-  <link rel="manifest" href="./manifest.webmanifest?v=772aee447fe3bb08">
-  <link rel="preload" href="./inter.woff2?v=772aee447fe3bb08" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=772aee447fe3bb08">
-  <script type="module" src="./main.mjs?v=772aee447fe3bb08"></script>
-  <script type="module" src="./offline.mjs?v=772aee447fe3bb08"></script>
+  <link rel="manifest" href="./manifest.webmanifest?v=9346aee443d5695c">
+  <link rel="preload" href="./inter.woff2?v=9346aee443d5695c" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=9346aee443d5695c">
+  <script type="module" src="./main.mjs?v=9346aee443d5695c"></script>
+  <script type="module" src="./offline.mjs?v=9346aee443d5695c"></script>
 </head>
 <body>
   <div id="status-strip" aria-hidden="true"></div>
@@ -103,7 +104,7 @@
       </div>
       <div id="empty" hidden>
         <svg><use href="#layers"/></svg>
-        <h2>Your stack is empty</h2>
+        <h2 id="empty-heading">Your stack is empty</h2>
         <p>Add your first finished book to see it here.</p>
         <button id="first" class="primary"><svg><use href="#plus"/></svg>Add a book</button>
       </div>
@@ -167,6 +168,19 @@
   <dialog id="settings" aria-labelledby="settings-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="settings-heading">Stack settings</h2>
+    <section id="account" hidden aria-labelledby="account-title">
+      <h3 id="account-title">Google account</h3>
+      <p id="account-note">Sign in to use a separate stack on this device. Your account saves your Google profile and email. No books or bookmarks are uploaded.</p>
+      <p id="account-status" role="status" hidden></p>
+      <button id="sign-in">Sign in with Google</button>
+      <button id="sign-out" hidden>Sign out</button>
+      <button id="copy-code" hidden>Copy sign-in code</button>
+      <form id="finish-login" hidden>
+        <label for="login-code">Returning from your browser? Paste the code here.</label>
+        <input id="login-code" required autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="primary">Finish sign-in</button>
+      </form>
+    </section>
     <p id="privacy">Your stack stays in this browser. Each page adds an estimated 0.06 mm.</p>
     <p id="offline-status" role="status" hidden></p>
     <button id="open-import">Import Goodreads CSV</button>

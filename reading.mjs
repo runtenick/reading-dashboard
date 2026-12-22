@@ -1,5 +1,5 @@
-import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=772aee447fe3bb08';
-import { glyphs } from './book.mjs?v=772aee447fe3bb08';
+import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=9346aee443d5695c';
+import { glyphs } from './book.mjs?v=9346aee443d5695c';
 
 // A conversion must never turn an unfinished bookmark into a finish.
 function pageAtPercent(percent, pages) {
@@ -105,7 +105,7 @@ export function setupReading(editor, dashboard) {
 
   function load() {
     try {
-      savedBooks = readBookmarks(window.localStorage);
+      savedBooks = readBookmarks(dashboard.library());
       // Earlier bookmarks only stored the page. Assign their marks in shelf order.
       books = savedBooks.map((book, i) => ({ mark: i, ...book }));
     } catch {
@@ -151,7 +151,7 @@ export function setupReading(editor, dashboard) {
     });
     try {
       if (finished) dashboard.finish(finished, marked, savedBooks, keepSample);
-      else marked = saveBookmarks(window.localStorage, marked, savedBooks);
+      else marked = saveBookmarks(dashboard.library(), marked, savedBooks);
     } catch (error) {
       if (error instanceof RangeError) throw error;
       throw new Error('Could not save. Check browser storage or reload to see changes from another tab.');
