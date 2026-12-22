@@ -126,7 +126,7 @@ If the app cannot read your saved stack, it leaves the data alone and shows a wa
 
 With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000). You do not need to install packages.
 
-Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions runs the same command. To build the static site alone, run `npm run build`. To test offline startup, serve `dist/` on localhost or over HTTPS. The source server at `npm start` skips offline setup.
+Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions also runs `npm run check:db`. This second check requires Docker. It builds an empty PostgreSQL 17 database, applies the migrations and tests [private reading sync](docs/reading-sync.md) with disposable users. To build the static site alone, run `npm run build`. To test offline startup, serve `dist/` on localhost or over HTTPS. The source server at `npm start` skips offline setup.
 
 See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback. See [Google sign-in](docs/google-login.md) for the isolated test and provider settings.
 
