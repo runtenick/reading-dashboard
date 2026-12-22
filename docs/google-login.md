@@ -37,7 +37,14 @@ Open the temporary test link in Safari or Chrome. In-app browsers can block Goog
 2. Open the same test link in a fresh private window. Sign in with the second account and accept the consent prompt. Expect "Supabase refused signup" with `signup_disabled`. Verify the denial in the logs. Check that Users still shows only the first account and the second account has no session. Remove the second account from Google's test users.
 3. If the browser opens 127.0.0.1, check the phone redirect URL in Supabase. Leave the Google callback unchanged. A cancellation, a Google refusal or any other error leaves the denial check incomplete. If the second login succeeds, disable the test provider and investigate the account list before retrying.
 
-Both hosted checks are pending. Record the date and outcome of each check without email addresses, codes, login links or tokens.
+### Phone results on December 22, 2026
+
+Both checks passed in `reading-stack-test` with public signup disabled.
+
+- The approved Google account linked to the existing confirmed user. Supabase exchanged the code and signed out the session.
+- Supabase refused the second account because signup was disabled. The project still had one user, one Google identity, zero sessions and no unrevoked refresh tokens.
+
+The temporary link is now disabled. These checks used no production accounts or reading data.
 
 ### Test link setup
 
