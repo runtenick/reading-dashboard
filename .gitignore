@@ -1,2 +1,5 @@
 /dist/
 /.wrangler/
+
+.env
+.env.*
