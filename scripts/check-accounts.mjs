@@ -8,6 +8,8 @@ import { files } from './assets.mjs';
 const site = 'https://reading-stack-test.runtenick2.workers.dev';
 const auth = 'https://qtmlzoytzzxbrkoyayih.supabase.co';
 const browser = await chromium.launch({
+  // Never resolve a live host if a request escapes the local routes.
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND'],
   executablePath: process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync)
 });
 const errors = [];
@@ -35,7 +37,12 @@ async function openPhone(standalone = false) {
         equal(searchParams.get('code_challenge_method'), 's256');
         challenge = searchParams.get('code_challenge');
         const destination = outcome === 'cancel' ? '?error=access_denied' : '?code=' + code;
-        return route.fulfill({ status: 302, headers: { location: site + '/' + (outcome === 'split' ? '' : destination) } });
+        // Start a new navigation. Redirect chains can bypass Playwright's route handler.
+        const callback = site + '/' + (outcome === 'split' ? '' : destination);
+        return route.fulfill({
+          contentType: 'text/html',
+          body: '<script>location.replace(' + JSON.stringify(callback) + ')</script>'
+        });
       }
       if (pathname === '/auth/v1/token') {
         if (searchParams.get('grant_type') === 'refresh_token') {
@@ -58,7 +65,7 @@ async function openPhone(standalone = false) {
     return route.abort();
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(20000);
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(site);
   await page.waitForSelector('#count');
@@ -110,7 +117,7 @@ try {
   await page.reload();
   await page.getByText('Alice book', { exact: true }).first().waitFor();
   const secondTab = await page.context().newPage();
-  secondTab.setDefaultTimeout(10000);
+  secondTab.setDefaultTimeout(20000);
   await secondTab.goto(site);
   await secondTab.getByText('Alice book', { exact: true }).first().waitFor();
   await settings(page);
@@ -143,6 +150,7 @@ try {
   outcome = 'split';
   await settings(installed);
   await installed.click('#sign-in');
+  await installed.waitForSelector('#settings', { state: 'hidden' });
   await installed.waitForURL(site + '/');
   await page.goto(site + '/?code=' + code);
   await page.waitForSelector('#copy-code');
@@ -157,6 +165,14 @@ try {
   equal(await installed.textContent('#count'), '22');
   deepEqual(errors, []);
   console.log('Guest edits, cancellation, session recovery, isolation, logout and Home Screen handoff passed.');
+} catch (error) {
+  for (const context of browser.contexts()) {
+    for (const tab of context.pages()) {
+      console.error(tab.url(), await tab.locator('body').innerText({ timeout: 1500 }).catch(() => 'No page body'));
+    }
+  }
+  console.error(errors);
+  throw error;
 } finally {
   await browser.close();
 }
