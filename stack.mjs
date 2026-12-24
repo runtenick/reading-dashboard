@@ -1,5 +1,5 @@
 export const DEFAULT_PAGES = 300;
-const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
+export const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
   ? 'reading-dashboard.preview.pr5.v1'
   : 'reading-dashboard.stack.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
@@ -15,24 +15,24 @@ export function stackHeightMm(books) {
 
 // Artwork width as a percentage of the object's height.
 export const milestones = [
-  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=9346aee443d5695c' },
-  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=9346aee443d5695c' },
-  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=9346aee443d5695c' },
-  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=9346aee443d5695c' },
-  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=9346aee443d5695c' },
-  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=9346aee443d5695c' },
-  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=9346aee443d5695c' },
-  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=9346aee443d5695c' },
-  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=9346aee443d5695c' },
-  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=9346aee443d5695c' },
-  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=9346aee443d5695c' },
-  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=9346aee443d5695c' },
-  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=9346aee443d5695c' },
-  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=9346aee443d5695c' }
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=5fe8fb14239a35c4' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=5fe8fb14239a35c4' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=5fe8fb14239a35c4' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=5fe8fb14239a35c4' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=5fe8fb14239a35c4' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=5fe8fb14239a35c4' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=5fe8fb14239a35c4' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=5fe8fb14239a35c4' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=5fe8fb14239a35c4' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=5fe8fb14239a35c4' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=5fe8fb14239a35c4' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=5fe8fb14239a35c4' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=5fe8fb14239a35c4' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=5fe8fb14239a35c4' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
-const REWARD_KEY = STORAGE_KEY + '.milestone';
+export const REWARD_KEY = STORAGE_KEY + '.milestone';
 export function recordMilestone(storage, current) {
   const best = Number(storage.getItem(REWARD_KEY));
   const earned = milestones.findIndex(object => object.cm === best);
@@ -312,7 +312,7 @@ export function readStack(storage, fallback = []) {
 }
 
 // A bookmark, even on the last page, never adds a spine or earns a milestone.
-const READING_KEY = STORAGE_KEY + '.reading';
+export const READING_KEY = STORAGE_KEY + '.reading';
 
 export function currentPage(value, pages) {
   const raw = String(value ?? '').trim();

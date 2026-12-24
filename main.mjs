@@ -1,12 +1,12 @@
 import {
   milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=9346aee443d5695c';
-import { previewGoodreads } from './goodreads.mjs?v=9346aee443d5695c';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=9346aee443d5695c';
-import { setupReading, progressInput } from './reading.mjs?v=9346aee443d5695c';
-import { createScene } from './scene.mjs?v=9346aee443d5695c';
-import { account } from './account.mjs?v=9346aee443d5695c';
+} from './stack.mjs?v=5fe8fb14239a35c4';
+import { previewGoodreads } from './goodreads.mjs?v=5fe8fb14239a35c4';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=5fe8fb14239a35c4';
+import { setupReading, progressInput } from './reading.mjs?v=5fe8fb14239a35c4';
+import { createScene } from './scene.mjs?v=5fe8fb14239a35c4';
+import { account } from './account.mjs?v=5fe8fb14239a35c4';
 
 const library = () => account?.storage ?? window.localStorage;
 const $ = id => document.getElementById(id);
@@ -133,7 +133,7 @@ function render(action, selected = -1) {
   $('find').disabled = $('open-reset').disabled = empty;
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = account?.reader
-    ? 'Books and bookmarks stay on this device, separate from your guest stack. Signing out keeps both stacks.'
+    ? 'Signing out brings back your guest stack. This browser keeps a separate copy of your signed-in books.'
     : sample
       ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
       : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
