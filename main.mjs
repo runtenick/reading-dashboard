@@ -1,12 +1,12 @@
 import {
-  milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  milestones, milestoneIndex, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=5fe8fb14239a35c4';
-import { previewGoodreads } from './goodreads.mjs?v=5fe8fb14239a35c4';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=5fe8fb14239a35c4';
-import { setupReading, progressInput } from './reading.mjs?v=5fe8fb14239a35c4';
-import { createScene } from './scene.mjs?v=5fe8fb14239a35c4';
-import { account } from './account.mjs?v=5fe8fb14239a35c4';
+} from './stack.mjs?v=15e4ff9f3724b5cb';
+import { previewGoodreads } from './goodreads.mjs?v=15e4ff9f3724b5cb';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=15e4ff9f3724b5cb';
+import { setupReading, progressInput } from './reading.mjs?v=15e4ff9f3724b5cb';
+import { createScene } from './scene.mjs?v=15e4ff9f3724b5cb';
+import { account } from './account.mjs?v=15e4ff9f3724b5cb';
 
 const library = () => account?.storage ?? window.localStorage;
 const $ = id => document.getElementById(id);
@@ -36,7 +36,7 @@ function warn(message) {
 function update(next, action, selected = -1) {
   if (canSave) {
     try {
-      next = saveStack(library(), next, savedBooks);
+      next = saveStack(library(), next, savedBooks, action);
       savedBooks = next;
       $('storage-warning').hidden = true;
     } catch {
@@ -67,7 +67,7 @@ function applyStack(next, action, selected = -1) {
 let unlocked = 0, selectedObject = 0, comparing = true;
 let rewardTimer;
 function updateObjects(cm, action) {
-  const current = Math.max(0, milestones.findLastIndex(object => object.cm <= cm));
+  const current = milestoneIndex(cm);
   const previous = unlocked;
   if (!sample && canSave && books === savedBooks) {
     try {
