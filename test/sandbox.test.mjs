@@ -41,7 +41,7 @@ async function sandbox(initial = [{ title: 'Existing book', pages: 42 }], findEd
     getTimezoneOffset() { return -780; }
   }
   runInNewContext(source, {
-    Date: FixedDate, location: { search: '' }, URLSearchParams,
+    account: null, Date: FixedDate, location: { search: '' }, URLSearchParams,
     ...stack, glyphs, previewGoodreads, normalizeIsbn, findEditions, AbortController, AbortSignal, Intl, setTimeout, clearTimeout,
     window: { localStorage: storage }, Option: class {},
     document: { createElement: () => element(Symbol()), getElementById: element, querySelectorAll: () => [] },

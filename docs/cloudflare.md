@@ -11,6 +11,8 @@ Use [GitHub Pages](https://runtenick.github.io/reading-dashboard/) for every rev
 
 One build occupies the site at a time. Before testing, compare [revision.txt](https://runtenick.github.io/reading-dashboard/revision.txt) with the commit you want to review. If they differ, check the [Actions runs](https://github.com/runtenick/reading-dashboard/actions) for both Check and Pages deployment.
 
+GitHub Pages and the live site use the guest build in `dist/`. For [Google sign-in checks](google-login.md), use the separate `reading-stack-test` Worker and `dist-accounts/`.
+
 ## Refresh the cached files
 
 `revision.txt` reports what the server has published. An open tab can still use an earlier build. [Close and reopen the app](../README.md#if-the-app-looks-out-of-date) before you compare versions.

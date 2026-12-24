@@ -6,7 +6,9 @@ import { previewGoodreads } from './goodreads.mjs';
 import { findEditions, normalizeIsbn } from './catalog.mjs';
 import { setupReading, progressInput } from './reading.mjs';
 import { createScene } from './scene.mjs';
+import { account } from './account.mjs';
 
+const library = () => account?.storage ?? window.localStorage;
 const $ = id => document.getElementById(id);
 const art = $('art');
 const dialog = $('add-dialog');
@@ -17,10 +19,10 @@ let books = [], savedBooks = [], stats, index, full;
 let canSave = true, sample = false;
 
 try {
-  const saved = readStack(window.localStorage, null);
-  sample = saved === null;
+  const saved = readStack(library(), null);
+  sample = !account?.reader && saved === null;
   savedBooks = saved;
-  books = saved ?? withBookIds(sampleStack('reading-list'));
+  books = saved ?? (sample ? withBookIds(sampleStack('reading-list')) : []);
 } catch {
   canSave = false;
   warn('Could not read your stack. New books will stay on this page only.');
@@ -34,7 +36,7 @@ function warn(message) {
 function update(next, action, selected = -1) {
   if (canSave) {
     try {
-      next = saveStack(window.localStorage, next, savedBooks);
+      next = saveStack(library(), next, savedBooks);
       savedBooks = next;
       $('storage-warning').hidden = true;
     } catch {
@@ -69,7 +71,7 @@ function updateObjects(cm, action) {
   const previous = unlocked;
   if (!sample && canSave && books === savedBooks) {
     try {
-      unlocked = recordMilestone(window.localStorage, current);
+      unlocked = recordMilestone(library(), current);
     } catch {
       warn('Could not save your unlocked comparisons in this browser.');
     }
@@ -130,9 +132,11 @@ function render(action, selected = -1) {
   $('open-history').hidden = !books.some(book => book.startDate || book.endDate);
   $('find').disabled = $('open-reset').disabled = empty;
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
-  $('privacy').textContent = sample
-    ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
-    : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
+  $('privacy').textContent = account?.reader
+    ? 'Books and bookmarks stay on this device, separate from your guest stack. Signing out keeps both stacks.'
+    : sample
+      ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
+      : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
   stats = stackStats(books);
   $('count').textContent = format(books.length);
   $('total-pages').textContent = format(stats.pages);
@@ -309,7 +313,7 @@ $('confirm-reset').onclick = () => {
   $('reset-dialog').close();
   if (canSave) {
     try {
-      resetStack(window.localStorage, savedBooks);
+      resetStack(library(), savedBooks);
       savedBooks = [];
       $('storage-warning').hidden = true;
     } catch {
@@ -495,13 +499,14 @@ function setupSeries(book, library) {
 }
 
 setupReading(editor, {
+  library,
   isSample: () => sample,
   refresh() {
     if (stats) showComparison();
   },
   finish(book, remaining, expectedBookmarks, keepSample) {
     if (!canSave) throw new Error('Stack storage unavailable.');
-    const next = finishBook(window.localStorage, {
+    const next = finishBook(library(), {
       book, endDate: localToday(), stack: sample && !keepSample ? [] : books,
       expectedStack: savedBooks, remaining, expectedBookmarks
     });

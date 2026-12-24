@@ -26,6 +26,8 @@ jobs:
           node-version: '24'
       - run: npm run check
       - run: npm run check:db
+      - run: npm ci
+      - run: npm run check:accounts
       - name: Record the tested revision
         run: git rev-parse HEAD > dist/revision.txt
       - uses: actions/upload-artifact@v4
