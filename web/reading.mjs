@@ -368,4 +368,19 @@ export function setupReading(editor, dashboard) {
     $('saved-page').textContent = change > 0 ? '+' + format(change) + (byPercent ? '%' : change === 1 ? ' page' : ' pages') : 'Progress saved';
     celebrate(progressPercent(book), false);
   };
+
+  return {
+    editing() {
+      const book = books[index];
+      return $('reading').open && book && (byPercent !== (book.percent !== undefined) ||
+        field.value !== String(book.percent ?? book.currentPage));
+    },
+    refresh() {
+      const id = books[index]?.id;
+      if (load() && $('reading').open) {
+        const selected = books.findIndex(book => book.id === id);
+        render(selected < 0 ? activeIndex() : selected);
+      }
+    }
+  };
 }

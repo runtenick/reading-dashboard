@@ -1,4 +1,4 @@
-import { STORAGE_KEY, READING_KEY, REWARD_KEY, milestones, readStack, readBookmarks } from './stack.mjs';
+import { STORAGE_KEY, READING_KEY, REWARD_KEY, milestones, orderStack, readStack, readBookmarks } from './stack.mjs';
 
 function check(condition) {
   if (!condition) throw new Error('Could not verify the library.');
@@ -12,7 +12,7 @@ export function same(a, b) {
   return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && same(a[key], b[key]));
 }
 
-function snapshot(storage) {
+export function snapshot(storage) {
   // No sample fallback or writes (including ID migrations) during review.
   const source = {
     getItem: key => storage.getItem(key),
@@ -34,7 +34,7 @@ export function changes(library) {
     ({ action: 'save', id, state, position, book })));
 }
 
-function valuesFor({ finished, reading, milestone }) {
+export function valuesFor({ finished, reading, milestone }) {
   return {
     [STORAGE_KEY]: JSON.stringify(finished),
     [READING_KEY]: JSON.stringify(reading),
@@ -42,7 +42,9 @@ function valuesFor({ finished, reading, milestone }) {
   };
 }
 
-async function readCloud(reader, request) {
+// Read a bounded revision range. A concurrent write can move a copy out of
+// that range while paging, so verify the head again before using any page.
+export async function readChanges(reader, request, since) {
   const filter = 'reader_id=eq.' + encodeURIComponent(reader);
   async function head() {
     const rows = await request('reading_libraries?select=revision,milestone_cm&' + filter);
@@ -52,30 +54,48 @@ async function readCloud(reader, request) {
     return rows[0];
   }
   const start = await head();
-  const library = { finished: [], reading: [], milestone: start.milestone_cm };
-  if (start.revision) {
-    const copies = [];
+  const { revision, milestone_cm: milestone } = start;
+  check(revision >= since && (milestone === 0 || milestones.some(object => object.cm === milestone)));
+  const rows = [];
+  if (revision > since) {
     const query = 'reading_copies?select=id,state,position,book,revision&' + filter +
-      '&revision=gt.0&revision=lte.' + start.revision + '&order=revision,id&limit=500&offset=';
+      '&revision=gt.' + since + '&revision=lte.' + revision + '&order=revision,id&limit=500&offset=';
+    const ids = new Set();
     while (true) {
-      const page = await request(query + copies.length);
+      const page = await request(query + rows.length);
       check(Array.isArray(page));
-      copies.push(...page);
+      for (const row of page) {
+        check(Number.isInteger(row.revision) && row.revision > since && row.revision <= revision);
+        check(typeof row.id === 'string' && row.id && !ids.has(row.id));
+        ids.add(row.id);
+        rows.push(row);
+      }
       if (page.length < 500) break;
     }
     check(same(start, await head()));
-    copies.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
-    for (const { state, position, id, book, revision } of copies) {
-      check(Number.isInteger(revision) && revision > 0 && revision <= start.revision);
-      if (state === 'deleted') continue;
-      check((state === 'finished' || state === 'reading') && typeof id === 'string' &&
-        Number.isInteger(position) && position >= 0 && book && !Object.hasOwn(book, 'id'));
-      library[state].push({ ...book, id });
-    }
-    const values = valuesFor(library);
-    check(same(snapshot({ getItem: key => values[key] }), library));
   }
-  return { library, revision: start.revision };
+  return { revision, milestone, rows };
+}
+
+export function libraryFromRows(rows, milestone) {
+  const library = { finished: [], reading: [], milestone };
+  rows.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+  for (const { state, position, id, book } of rows) {
+    if (state === 'deleted') continue;
+    check((state === 'finished' || state === 'reading') && Number.isInteger(position) &&
+      position >= 0 && book && !Object.hasOwn(book, 'id'));
+    library[state].push({ ...book, id });
+  }
+  // Two devices can independently add dated books at the same position.
+  library.finished = orderStack(library.finished);
+  const values = valuesFor(library);
+  check(same(snapshot({ getItem: key => values[key] }), library));
+  return library;
+}
+
+async function readCloud(reader, request) {
+  const { revision, milestone, rows } = await readChanges(reader, request, 0);
+  return { library: libraryFromRows(rows, milestone), revision };
 }
 
 export async function reviewTransfer(reader, guest, local, request) {
