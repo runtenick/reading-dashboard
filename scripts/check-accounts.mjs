@@ -13,12 +13,14 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync)
 });
 const errors = [];
+let transfer;
 let user = 'alice', challenge, outcome = 'success', logout = 0;
 const code = '00000000-0000-4000-8000-000000000001';
 
-async function openPhone(standalone = false) {
+async function openDevice(standalone = false, desktop = false) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block'
+    viewport: desktop ? { width: 1280, height: 840 } : { width: 390, height: 844 },
+    isMobile: !desktop, hasTouch: !desktop, serviceWorkers: 'block'
   });
   if (standalone) await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await context.route('**/*', async route => {
@@ -27,6 +29,29 @@ async function openPhone(standalone = false) {
     const file = pathname === '/' ? 'index.html' : pathname.slice(1);
     if (origin === site && files.includes(file)) return route.fulfill({ path: 'dist-accounts/' + file });
     if (origin === auth) {
+      if (pathname.startsWith('/rest/v1/')) {
+        equal(request.headers().authorization, 'Bearer sample');
+        equal(request.headers().apikey, 'sb_publishable_fixture');
+        if (pathname === '/rest/v1/rpc/can_sync') return route.fulfill({ json: true });
+        if (pathname === '/rest/v1/rpc/apply_reading_change') {
+          const batch = request.postDataJSON();
+          equal(batch.p_reader, 'tester');
+          if (!transfer) {
+            transfer = batch;
+            return route.abort();
+          }
+          deepEqual(batch, transfer);
+          return route.fulfill({ json: 1 });
+        }
+        equal(searchParams.get('reader_id'), 'eq.tester');
+        if (pathname === '/rest/v1/reading_libraries') {
+          return route.fulfill({ json: transfer ? [{ revision: 1, milestone_cm: transfer.p_milestone_cm ?? 0 }] : [] });
+        }
+        if (pathname === '/rest/v1/reading_copies') {
+          return route.fulfill({ json: transfer.p_changes.map(({ id, state, position, book }) =>
+            ({ id, state, position, book, revision: 1 })) });
+        }
+      }
       if (pathname === '/auth/v1/settings') {
         if (outcome === 'paused') return route.fulfill({ status: 503 });
         return route.fulfill({ json: { disable_signup: outcome !== 'public', external: { google: true } } });
@@ -88,7 +113,7 @@ async function addBook(page, title) {
 }
 
 try {
-  const page = await openPhone();
+  const page = await openDevice();
   equal(await page.textContent('#count'), '22');
   await settings(page);
   outcome = 'public';
@@ -146,7 +171,7 @@ try {
   await page.getByText(/session expired/).waitFor();
 
   // The Home Screen app holds the verifier. A separate browser gets only a code.
-  const installed = await openPhone(true);
+  const installed = await openDevice(true);
   outcome = 'split';
   await settings(installed);
   await installed.click('#sign-in');
@@ -163,8 +188,71 @@ try {
   await installed.click('#sign-out');
   await installed.waitForSelector('#count');
   equal(await installed.textContent('#count'), '22');
+
+  // Sign in from a phone with a saved guest stack. Cancel once, then lose
+  // the acknowledgement and finish the same transfer after a reload.
+  user = 'tester';
+  outcome = 'success';
+  const phone = await openDevice();
+  await phone.evaluate(() => {
+    const key = 'reading-dashboard.stack.v1';
+    const copy = () => ({ id: crypto.randomUUID(), title: 'Phone copy', pages: 100 });
+    localStorage.setItem(key, JSON.stringify([copy(), copy()]));
+    localStorage.setItem(key + '.reading', JSON.stringify([{ ...copy(), title: 'Next', pages: null, percent: 32.75 }]));
+    localStorage.setItem(key + '.milestone', '15');
+  });
+  await phone.reload();
+  await settings(phone);
+  await phone.click('#sign-in');
+  await phone.click('#connect-library');
+  await phone.getByText(/Guest stack · 2 finished, 1 bookmark/).waitFor();
+  await phone.click('#cancel-transfer');
+  equal(transfer, undefined);
+  await phone.click('#connect-library');
+  await phone.click('#confirm-transfer');
+  await phone.getByText(/Could not confirm the transfer/).waitFor();
+  await phone.reload();
+  await settings(phone);
+  await phone.click('#connect-library');
+  await phone.getByRole('button', { name: 'Retry transfer' }).click();
+  await phone.getByText(/Library connected/).waitFor();
+  equal(await phone.textContent('#count'), '2');
+  await phone.click('#sign-out');
+  await phone.getByText('Phone copy', { exact: true }).first().waitFor();
+
+  // An unsaved sample on another device doesn't count as a local library.
+  const desktop = await openDevice(false, true);
+  equal(await desktop.textContent('#count'), '22');
+  equal(await desktop.textContent('#total-pages'), '11,346');
+  await desktop.click('#menu');
+  await desktop.click('#sign-in');
+  await desktop.click('#connect-library');
+  await desktop.getByText(/Account · 2 finished, 1 bookmark/).waitFor();
+  await desktop.getByRole('button', { name: 'Open library' }).click();
+  await desktop.getByText(/Library connected/).waitFor();
+  await desktop.click('#settings .close');
+  await desktop.getByText('Phone copy', { exact: true }).first().waitFor();
+
+  equal(await desktop.textContent('#count'), '2');
+  equal(await desktop.getAttribute('#floating-book', 'aria-label'), 'Update Next, 32.75% read');
+  await desktop.click('#full');
+  await desktop.click('#next-object');
+  equal(await desktop.textContent('#object-name'), 'Rubber duck');
+
+  const other = await openDevice();
+  await addBook(other, 'Other copy');
+  await settings(other);
+  await other.click('#sign-in');
+  await other.click('#connect-library');
+  await other.getByText(/Both libraries have saved data/).waitFor();
+  equal(await other.isVisible('#confirm-transfer'), false);
+  await other.click('#cancel-transfer');
+  await other.click('#sign-out');
+  await other.getByText('Other copy', { exact: true }).first().waitFor();
+  equal(transfer.p_changes.length, 3);
+  equal(transfer.p_changes[0].book.title, 'Phone copy');
   deepEqual(errors, []);
-  console.log('Guest edits, cancellation, session recovery, isolation, logout and Home Screen handoff passed.');
+  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff and first transfer passed.');
 } catch (error) {
   for (const context of browser.contexts()) {
     for (const tab of context.pages()) {

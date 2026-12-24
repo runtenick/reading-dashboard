@@ -12,7 +12,7 @@ Your first visit opens a 22-book sample. You can browse it without saving anythi
 
 To start with your own finished book, choose "Add book" in the desktop header or the phone menu beside the totals. Clear "Keep the sample books in my stack", enter a title and page count, then choose "Add to stack". You can also [import your Goodreads library](#import-from-goodreads).
 
-Use [Cloudflare](https://reading-stack.runtenick2.workers.dev/) for your own books. Use [GitHub Pages](https://runtenick.github.io/reading-dashboard/) for testing. The development site shows the latest published pull request or `main` build. The live site publishes only from `main`. [Google sign-in tests](docs/google-login.md) use a separate Cloudflare site.
+Use [Cloudflare](https://reading-stack.runtenick2.workers.dev/) for your own books. Use [GitHub Pages](https://runtenick.github.io/reading-dashboard/) for testing. The development site shows the latest published pull request or `main` build. The live site publishes only from `main`. [Google sign-in and library transfer tests](docs/google-login.md#copy-a-library-to-another-device) use a separate Cloudflare site.
 
 Each site keeps its own stack and bookmarks on your device. Nothing syncs between them. Clearing site data removes the books saved there.
 
@@ -128,7 +128,7 @@ With Node.js 24, run `npm start` and open [localhost:3000](http://localhost:3000
 
 Run `npm run check` to check JavaScript syntax, build the static files in `dist/` and run the tests. GitHub Actions also runs `npm run check:db`. This second check requires Docker. It builds an empty PostgreSQL 17 database, applies the migrations and tests [private reading sync](docs/reading-sync.md) with disposable users. To build the static site alone, run `npm run build`. To test offline startup, serve `dist/` on localhost or over HTTPS. The source server at `npm start` skips offline setup.
 
-GitHub Actions also runs `npm ci` and `npm run check:accounts`. This check opens the isolated build in Chrome or Chromium with simulated Google and Supabase responses. Set `CHROME_PATH` if the browser is outside the standard Linux paths. The check uses disposable books and needs no credentials.
+GitHub Actions also runs `npm ci` and `npm run check:accounts`. This check opens the isolated build in Chrome or Chromium with simulated Google and Supabase responses. Set `CHROME_PATH` if the browser is outside the standard Linux paths. It checks sign-in, a transfer interrupted after the server saves the library, and opening that library on a second device. The check uses disposable books and needs no credentials.
 
 See [Deployment](docs/cloudflare.md) for site settings, revision checks and rollback. See [Google sign-in](docs/google-login.md) for the isolated test and provider settings.
 

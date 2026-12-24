@@ -133,7 +133,7 @@ function render(action, selected = -1) {
   $('find').disabled = $('open-reset').disabled = empty;
   $('stack-name').textContent = sample ? 'Sample stack' : 'My stack';
   $('privacy').textContent = account?.reader
-    ? 'Books and bookmarks stay on this device, separate from your guest stack. Signing out keeps both stacks.'
+    ? 'Signing out brings back your guest stack. This browser keeps a separate copy of your signed-in books.'
     : sample
       ? 'You are viewing a sample. Editing the sample saves it in your browser. Reset to start empty.'
       : 'Your stack stays in this browser. Each page adds an estimated 0.06 mm.';
