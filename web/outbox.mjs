@@ -1,6 +1,21 @@
 import { STORAGE_KEY, READING_KEY, REWARD_KEY, stackHeightMm, recordMilestone, milestoneIndex } from './stack.mjs';
 import { same, changes } from './transfer.mjs';
 
+// Keep the common version beside the request, never in the RPC payload.
+// Only copies touched by an unacknowledged write need this history.
+export function enqueue(reader, saved, batch, milestone, before) {
+  const queue = saved.outbox ??= [];
+  const operation = crypto.randomUUID();
+  const originals = saved.originals ??= {};
+  originals[operation] = batch.map(({ id, action }) => before.get(id) ??
+    { id, state: action === 'restore' ? 'deleted' : 'absent' });
+  queue.push({
+    p_reader: reader, p_operation: operation,
+    p_base_revision: (saved.sentRevision ?? saved.revision) + queue.length,
+    p_changes: batch, p_milestone_cm: milestone
+  });
+}
+
 // Prepare the exact requests before committing the local edit. The server
 // advances one revision per accepted batch and refuses a stale base.
 export function queueEdit(reader, saved, draft, action) {
@@ -10,15 +25,6 @@ export function queueEdit(reader, saved, draft, action) {
     const height = stackHeightMm(JSON.parse(after[STORAGE_KEY])) / 10;
     recordMilestone(draft, milestoneIndex(height));
   }
-  const queue = saved.outbox ??= [];
-  function enqueue(batch, milestone = null) {
-    queue.push({
-      p_reader: reader, p_operation: crypto.randomUUID(),
-      p_base_revision: (saved.sentRevision ?? saved.revision) + queue.length,
-      p_changes: batch, p_milestone_cm: milestone
-    });
-  }
-
   // A progress update need only compare the reading shelf. A finish
   // changes both lists, so match the moving copy by ID across them.
   function copies(values) {
@@ -28,6 +34,13 @@ export function queueEdit(reader, saved, draft, action) {
     });
   }
   const previous = new Map(copies(before).map(copy => [copy.id, copy]));
+  const base = new Map(previous);
+  function stage(batch, milestone = null) {
+    enqueue(reader, saved, batch, milestone, base);
+    // Edits made during a review must go through comparison first. Earlier
+    // requests may still need their original operation ID for a lost reply.
+    if (saved.review) saved.compareFrom ??= saved.outbox.at(-1).p_operation;
+  }
   const batch = [];
   for (const copy of copies(after)) {
     const { id, book, position } = copy;
@@ -39,7 +52,11 @@ export function queueEdit(reader, saved, draft, action) {
       // details and finish in one submit, so persist those details first.
       const { currentPage, percent, mark, active, manual, ...original } = old.book;
       const { endDate, ...details } = book;
-      if (!same(original, details)) enqueue([{ ...old, book: { ...details, percent: 100 } }]);
+      if (!same(original, details)) {
+        const edited = { ...old, book: { ...details, percent: 100 } };
+        stage([edited]);
+        base.set(id, edited);
+      }
       batch.push({ id, action: 'finish', position, endDate });
     } else {
       if (!old && action === 'undo') copy.action = 'restore';
@@ -49,7 +66,7 @@ export function queueEdit(reader, saved, draft, action) {
   for (const id of previous.keys()) batch.push({ id, action: 'delete' });
   const milestone = action === 'reset' ? 0 :
     before[REWARD_KEY] !== after[REWARD_KEY] ? Number(after[REWARD_KEY]) : null;
-  if (batch.length || milestone !== null) enqueue(batch, milestone);
+  if (batch.length || milestone !== null) stage(batch, milestone);
   saved.values = after;
 }
 
@@ -69,6 +86,7 @@ export async function sendPending(local, request) {
         checked = true;
         continue;
       }
+      if (head.p_operation === saved.compareFrom) return 'conflict';
       let revision, blocked;
       try {
         revision = await request('rpc/apply_reading_change', head);
@@ -87,6 +105,7 @@ export async function sendPending(local, request) {
         return blocked;
       }
       current.outbox.shift();
+      delete current.originals?.[head.p_operation];
       current.sentRevision = revision;
       local.saveConnection(current);
     }

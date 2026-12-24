@@ -39,11 +39,23 @@ Use [Reading Stack Test](https://reading-stack-test.runtenick2.workers.dev/) and
 3. Reconnect. The app retries automatically. Wait for "Up to date" in Stack settings. Return to the connected app on your computer. Check the bookmark without reloading.
 4. Take the computer offline, finish the book and sign out. Check your guest stack. Reconnect and sign in to the same account. Wait for "Up to date". Return to the phone. Check that the book appears once in the finished stack and has left Currently reading.
 5. Start adding a book on your computer. Leave the form open with a title typed in. Edit another book on your phone. Wait for "Up to date" on the phone. Return to the computer. Check your draft, then close it. The other edit should appear.
-6. To test a conflict, take your phone offline and edit a book. Change the same book on the computer. Wait for "Up to date" there, then reconnect the phone. Stack settings on the phone should say "Sync needs attention". Reload and check that your edit remains. The app keeps both versions for [review in issue 59](https://github.com/runtenick/reading-dashboard/issues/59).
 
 If the service is unavailable, choose **Retry sync** in Stack settings or wait for the automatic retry. "Up to date" means the app sent all pending edits and checked the account for changes. To check again, switch away and return to the app.
 
 Keep the original browser profile and its site data while edits are pending. Signing out or letting the session expire keeps those edits on the device. Clearing site data deletes them.
+
+## Review conflicting changes
+
+Use the same disposable library on both devices.
+
+1. Start with a bookmark at 50%. Take the phone offline and correct it to 30%. On the computer, change it to 60% and wait for "Up to date".
+2. Reconnect the phone. In Stack settings, choose **Review changes**. Check that "This device" shows 30% and "Account" shows 60%. Choose **Decide later** and reopen the app. Both versions should still be there.
+3. Open the review again. Select **This device** and confirm. Wait for "Up to date". Return to the computer and check for one bookmark at 30%.
+4. Repeat with a title correction on one device and a bookmark change on the other. Both should appear without a prompt.
+
+If one device deleted the copy or finished the book, check the confirmation button before you tap it. The choice applies to that copy on every connected device. Keeping a bookmark removes the finish. Keeping a deletion removes the copy.
+
+A reset affects the whole finished stack and its unlocked comparisons. The review lists the books on each side, including books added while the phone was offline. Choose the account version to cancel the reset. Books added on the phone after the reset survive either choice.
 
 ## Projects
 

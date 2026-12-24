@@ -1,6 +1,6 @@
 # Private reading sync
 
-The [migration](../supabase/migrations/20261222180419_reading_sync.sql) defines the database calls for signed-in readers. It does not upload a browser stack, change the guest tracker or turn on production sync.
+The [migrations](../supabase/migrations/) define database calls for signed-in readers. Accounts and sync run only on Reading Stack Test.
 
 ## Run the database tests
 
@@ -20,15 +20,19 @@ The [account store](../web/accounts.mjs) writes the connected reader's books, bo
 
 The [sender](../web/outbox.mjs) sends requests in order. Each accepted request advances the server by one revision. The next request uses that expected revision as its base. An acknowledgement removes only the matching first request and updates `sentRevision`. The separate `revision` still records the last library the device read.
 
-The app retries temporary failures with increasing delays up to one minute. It resumes on startup, reconnection or sign-in to the same account. A conflict or permanent rejection stops the queue and keeps the rejected request and later edits for review. The [phone checklist](google-login.md#check-offline-edits) covers these cases.
+The app retries temporary failures with increasing delays up to one minute. It resumes on startup, reconnection or sign-in to the same account. A permanent rejection stops the queue. A stale revision triggers a comparison with the account. The [phone checklist](google-login.md#check-offline-edits) covers these cases.
 
 ## Check other devices
 
 The [sync code](../web/sync.mjs) checks the account on startup, when the reader returns and after reconnection. It retries an unacknowledged request with its original ID before reading newer copies. This lets the server identify a write that succeeded even if the device lost the reply.
 
-If the server refuses a stale request, the app checks the changed copies against the pending edits. It can send independent edits with new operation IDs after applying the incoming changes. If the same copy changed on both devices, the app keeps the pending edits and saves the incoming version separately for review. It also holds a stale reset for review.
+For each pending request, the browser keeps the previous versions of the affected copies. After a stale write, the [comparison](../web/conflicts.mjs) checks each field against that common version. Independent changes combine automatically. A page number and a percentage describe the same bookmark. If both changed, the reader chooses. The app also asks before combining changes that would leave an invalid book.
 
-The app waits for an open draft to close before updating the library. If a device saves another edit during a download, the app checks again. It shows "Up to date" only after it has applied the changes and the queue is empty.
+The browser saves disputed copies separately from the send queue so other books can still sync. Older builds kept no common version. The first check of an older conflict reads the account library once and asks the reader about differences. A stale reset needs a [review of the finished stack](google-login.md#review-conflicting-changes).
+
+A choice saves the new library and any outgoing requests in one local write. The app checks that the review still matches local storage before applying it. The server checks the revision again. A lost reply uses the same operation ID on retry.
+
+The app waits for an open draft to close before updating the library. If a device saves another edit during a download, the app checks again. It shows "Up to date" only after it has applied the changes, emptied the queue and cleared every review.
 
 ## Read changes
 
@@ -80,6 +84,7 @@ One batch changes each ID at most once. All changes commit together at one serve
 | --- | --- | --- |
 | `save` | `state`, `position`, `book` | Create a new copy or replace a live copy in the same state. |
 | `finish` | `position`, `endDate` | Move the existing reading copy to finished. Preserve metadata and design. Clear bookmark fields. |
+| `resolve` | `state`, `position`, `book` | Move a live copy between reading and finished with the chosen details in one transaction. |
 | `delete` | None | Remove the contents and retain the deletion record. |
 | `restore` | `state`, `position`, `book` | Explicitly undo a deletion at the current revision. |
 

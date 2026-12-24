@@ -1,6 +1,6 @@
 // Serve the isolated build in Chromium without sending any requests to live services.
 import { chromium } from 'playwright-core';
-import { equal, deepEqual } from 'node:assert/strict';
+import { equal, deepEqual, ok } from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { files } from './assets.mjs';
@@ -62,7 +62,7 @@ async function openDevice(standalone = false, desktop = false) {
             }
           }
           receipts.set(batch.p_operation, { revision, batch });
-          if (revision === 1 || edits.length === 3) return route.abort();
+          if (revision === 1 || edits.length === 3 || edits.length === 7) return route.abort();
           return route.fulfill({ json: revision });
         }
         equal(searchParams.get('reader_id'), 'eq.tester');
@@ -373,14 +373,32 @@ try {
   await phone.context().setOffline(false);
   await settings(phone);
   await phone.getByText(/Both versions are saved/).waitFor();
+  await phone.click('#review-edits');
+  ok((await phone.textContent('#device-version')).includes('Keep locally'));
+  ok((await phone.textContent('#account-version')).includes('Keep remotely'));
+  equal(await phone.isDisabled('#apply-version'), true);
+  await phone.click('#review-later');
   await phone.reload();
   await phone.getByText('Keep locally', { exact: true }).first().waitFor();
   await settings(phone);
   await phone.getByText(/Both versions are saved/).waitFor();
   equal(edits.length, 6);
   equal(copies.get(edits[5].p_changes[0].id).book.title, 'Keep remotely');
+  // The server commits the choice, but the reply is lost. Retry exactly
+  // that request and check the other device without reloading it.
+  await phone.click('#review-edits');
+  await phone.check('#choose-version [value="device"]');
+  await phone.click('#apply-version');
+  await phone.getByText(/Sync failed/).waitFor();
+  await phone.click('#retry-edits');
+  await phone.getByText('Up to date').waitFor();
+  deepEqual(edits[7], edits[6]);
+  await desktop.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await desktop.waitForFunction(() => document.getElementById('book-title').textContent === 'Keep locally');
+  equal(await desktop.textContent('#count'), '3');
+  equal(copies.size, 3);
   deepEqual(errors, []);
-  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff, transfer, offline edits and two-device sync passed.');
+  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff, transfer, offline edits and two-device conflict resolution passed.');
 } catch (error) {
   for (const context of browser.contexts()) {
     for (const tab of context.pages()) {

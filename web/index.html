@@ -182,6 +182,7 @@
       </div>
       <p id="edit-status" role="status" hidden></p>
       <button id="enable-sending" hidden>Turn on sync</button>
+      <button id="review-edits" hidden>Review changes</button>
       <button id="retry-edits" hidden>Retry sync</button>
       <button id="sign-out" hidden>Sign out</button>
       <button id="copy-code" hidden>Copy sign-in code</button>
@@ -195,6 +196,21 @@
     <p id="offline-status" role="status" hidden></p>
     <button id="open-import">Import Goodreads CSV</button>
     <button class="danger" id="open-reset">Reset stack</button>
+  </dialog>
+  <dialog id="sync-review" aria-labelledby="review-heading">
+    <h2 id="review-heading" tabindex="-1" autofocus>Review changes</h2>
+    <p id="review-scope"></p>
+    <form id="choose-version">
+      <label><input type="radio" name="version" value="device" required>
+        <span>This device<strong id="device-version"></strong></span>
+      </label>
+      <label><input type="radio" name="version" value="account" required>
+        <span>Account<strong id="account-version"></strong></span>
+      </label>
+      <p id="review-error" role="alert" hidden></p>
+      <button class="primary" id="apply-version" disabled>Apply choice</button>
+      <button type="button" class="plain" id="review-later">Decide later</button>
+    </form>
   </dialog>
   <dialog id="move-dialog" aria-labelledby="move-heading">
     <h2 id="move-heading" tabindex="-1" autofocus>Move in stack</h2>

@@ -10,6 +10,7 @@ declare
   a constant uuid := '00000000-0000-4000-8000-000000000001';
   b constant uuid := '00000000-0000-4000-8000-000000000002';
   first_op constant uuid := '20000000-0000-4000-8000-000000000001';
+  resolution_op uuid;
   finish_op constant uuid := '20000000-0000-4000-8000-000000000002';
   first_copy constant uuid := '10000000-0000-4000-8000-000000000001';
   books constant jsonb := '[
@@ -168,6 +169,13 @@ begin
   assert (select revision=3 and milestone_cm=40 from public.reading_libraries);
   assert (select count(*)=1 from public.reading_copies where state='reading' and book->>'currentPage'='72');
 
+  change := jsonb_build_array(jsonb_set(books->0, '{action}', '"resolve"'));
+  begin
+    perform public.apply_reading_change(a, gen_random_uuid(), 3, change);
+    raise exception 'resolve revived deletion';
+  exception when sqlstate 'PT409' then null;
+  end;
+
   -- Restore needs the latest revision and an explicit choice. A reset preserves bookmarks.
   rev := public.apply_reading_change(a, gen_random_uuid(), 3,
     '[{"id":"10000000-0000-4000-8000-000000000001","action":"restore","state":"finished","position":0,
@@ -185,6 +193,20 @@ begin
   exception when sqlstate 'PT409' then null;
   end;
   assert (select book->>'currentPage'='51' from public.reading_copies where state='reading');
+
+  rev := public.apply_reading_change(a, gen_random_uuid(), 6,
+    jsonb_build_array(jsonb_set(books->0, '{action}', '"restore"')));
+  assert public.apply_reading_change(a, gen_random_uuid(), rev, finish) = 8;
+  resolution_op := gen_random_uuid();
+  assert public.apply_reading_change(a, resolution_op, 8, change) = 9;
+  assert public.apply_reading_change(a, resolution_op, 8, change) = 9;
+  assert (select count(*)=1 from public.reading_copies where id=first_copy
+    and state='reading' and book=books->0->'book' and revision=9);
+  begin
+    perform public.apply_reading_change(a, gen_random_uuid(), 8, finish);
+    raise exception 'stale finish overwrote resolution';
+  exception when sqlstate 'PT409' then null;
+  end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated')::text, true);
   assert (select revision=1 and milestone_cm=25 from public.reading_libraries);
   assert (select book->>'percent'='32.75' and revision=1 from public.reading_copies where id=first_copy);

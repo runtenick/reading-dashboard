@@ -1,5 +1,6 @@
 import { AuthClient } from '@supabase/auth-js';
 import { currentReader, sessionStorageFor, libraryStorage } from './accounts.mjs';
+import { setupReview } from './review.mjs';
 import { syncLibrary } from './sync.mjs';
 import { reviewTransfer, same } from './transfer.mjs';
 
@@ -87,7 +88,8 @@ function setupSync(library, request, active, dashboard) {
   let displayed = library.connection().values;
 
   function show(saved, state) {
-    const pending = Boolean(saved.outbox?.length);
+    const pending = Boolean(saved.outbox?.length || saved.review);
+    $('review-edits').hidden = !saved.review || Boolean(saved.outbox?.length);
     const messages = {
       offline: pending ? 'Offline. Changes are on this device only. They will sync when you reconnect.' : 'Offline. You can keep reading.',
       syncing: 'Syncing…',
@@ -127,7 +129,7 @@ function setupSync(library, request, active, dashboard) {
     clearTimeout(timer);
     const saved = library.connection();
     if (!saved?.sendEdits) return show(saved, 'local');
-    if (!navigator.onLine) return show(saved, saved.blocked || 'offline');
+    if (!navigator.onLine) return show(saved, saved.review && !saved.outbox?.length ? 'conflict' : 'offline');
     if (busy) {
       rerun = true;
       return;
@@ -159,6 +161,10 @@ function setupSync(library, request, active, dashboard) {
       message('Could not enable sync. Check browser storage and try again.');
     }
   };
+  setupReview(library, () => {
+    refresh();
+    sync();
+  });
   retry.onclick = sync;
   for (const event of ['online', 'offline', 'focus']) window.addEventListener(event, sync);
   window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
@@ -332,7 +338,8 @@ async function openAccount() {
     checkSession();
   };
   $('sign-out').onclick = async () => {
-    if (library.connection()?.outbox?.length) sessionStorage.setItem('reading-stack.show-account', 'pending');
+    const saved = library.connection();
+    if (saved?.outbox?.length || saved?.review) sessionStorage.setItem('reading-stack.show-account', 'pending');
     $('sign-out').disabled = true;
     leaving = true;
     device.removeItem(pendingKey);
