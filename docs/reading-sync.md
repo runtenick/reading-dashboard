@@ -14,6 +14,14 @@ Use the project's publishable key with the signed-in user's Supabase session. Ca
 
 The database checks access again on reads and writes. Row level security limits both public tables to the current reader. Clients can only read the tables. The public write function calls a private function that checks the session and owns the transaction. Keep `reading_private` outside the exposed schemas. Its receipts table has no client policy by design.
 
+## Send edits from the test app
+
+The [account store](../web/accounts.mjs) writes the connected reader's books, bookmarks, reward and pending requests to one local storage entry. A failed write leaves the previous entry intact. Guests and unconnected stacks keep their existing storage.
+
+The [sender](../web/outbox.mjs) sends requests in order. Each accepted request advances the server by one revision. The next request uses that expected revision as its base. An acknowledgement removes only the matching first request and updates `sentRevision`. The separate `revision` still records the last library the device read.
+
+The app retries temporary failures with increasing delays up to one minute. It resumes on startup, reconnection or sign-in to the same account. A conflict or permanent rejection stops the queue and keeps the rejected request and later edits for review. The [phone checklist](google-login.md#check-offline-edits) covers these cases.
+
 ## Read changes
 
 Capture the reader ID when opening the library. Discard responses if the account changes. The first successful lookup with no library row means revision zero. Never interpret a network or permission error as an empty library.

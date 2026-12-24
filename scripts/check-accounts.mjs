@@ -14,6 +14,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 let transfer;
+const edits = [];
 let user = 'alice', challenge, outcome = 'success', logout = 0;
 const code = '00000000-0000-4000-8000-000000000001';
 
@@ -36,6 +37,14 @@ async function openDevice(standalone = false, desktop = false) {
         if (pathname === '/rest/v1/rpc/apply_reading_change') {
           const batch = request.postDataJSON();
           equal(batch.p_reader, 'tester');
+          if (batch.p_base_revision > 0) {
+            edits.push(batch);
+            if (edits.length === 1) return route.fulfill({ status: 503 });
+            if (edits.length === 2) return route.fulfill({ json: 2 });
+            if (edits.length === 3) return route.abort();
+            if (edits.length === 4) return route.fulfill({ json: 3 });
+            return route.fulfill({ status: 409, json: { code: 'PT409' } });
+          }
           if (!transfer) {
             transfer = batch;
             return route.abort();
@@ -251,8 +260,81 @@ try {
   await other.getByText('Other copy', { exact: true }).first().waitFor();
   equal(transfer.p_changes.length, 3);
   equal(transfer.p_changes[0].book.title, 'Phone copy');
+
+  // Save offline, close immediately and reopen the same browser storage.
+  await desktop.context().setOffline(true);
+  await desktop.click('#open-reading');
+  await desktop.fill('#current-page', '44.25');
+  await desktop.click('#save-page');
+  await desktop.reload();
+  await desktop.waitForSelector('#floating-book');
+  equal(await desktop.getAttribute('#floating-book', 'aria-label'), 'Update Next, 44.25% read');
+  await desktop.click('#menu');
+  await desktop.getByText(/Offline. Changes are on this device only/).waitFor();
+  equal(edits.length, 0);
+  await desktop.context().setOffline(false);
+  await desktop.waitForSelector('body:not(.pending-edits)');
+  equal(edits.length, 2);
+  equal(edits[0].p_changes[0].book.percent, 44.25);
+  deepEqual(edits[1], edits[0]);
+
+  // Sign out with a finish still on the device. A different reader must
+  // neither see it nor send it. Signing back in resumes the original queue.
+  await desktop.click('#settings .close');
+  await desktop.context().setOffline(true);
+  await desktop.click('#open-reading');
+  await desktop.fill('#current-page', '100');
+  await desktop.click('#save-page');
+  await desktop.click('#menu');
+  await desktop.getByText('Sign out and keep edits here').click();
+  await desktop.waitForSelector('#count');
+  await desktop.context().setOffline(false);
+  user = 'bob';
+  await desktop.click('#menu');
+  await desktop.click('#sign-in');
+  await desktop.getByText('bob@example.test').waitFor();
+  equal(await desktop.textContent('#count'), '0');
+  equal(edits.length, 2);
+  await desktop.click('#sign-out');
+  await desktop.waitForSelector('#count');
+  user = 'tester';
+  await desktop.click('#menu');
+  await desktop.click('#sign-in');
+  await desktop.getByText(/Library connected/).waitFor();
+  await desktop.waitForSelector('body:not(.pending-edits)');
+  equal(await desktop.textContent('#count'), '3');
+  equal(edits.length, 4);
+  deepEqual(edits[3], edits[2]);
+  equal(edits[2].p_changes[0].action, 'finish');
+  equal(edits[2].p_changes[0].id, edits[0].p_changes[0].id);
+
+  // Simulate the earlier transfer-only build on the phone. No edits should
+  // leave that device until the reader enables sending.
+  await phone.evaluate(() => {
+    const key = 'reader.tester.connection';
+    const { revision, values } = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify({ revision, values }));
+  });
+  await settings(phone);
+  await phone.click('#sign-in');
+  await phone.getByText(/Library connected/).waitFor();
+  await phone.click('#settings .close');
+  await addBook(phone, 'Keep locally');
+  await settings(phone);
+  equal(edits.length, 4);
+  await phone.click('#enable-sending');
+  // The phone still has the first revision. Keep a stale edit for review.
+  await phone.getByText(/account library changed elsewhere/).waitFor();
+  await phone.reload();
+  await phone.click('#open-menu');
+  await phone.click('#find');
+  await phone.getByRole('button', { name: /Keep locally/ }).click();
+  equal(await phone.textContent('#book-title'), 'Keep locally');
+  await settings(phone);
+  await phone.getByText(/account library changed elsewhere/).waitFor();
+  equal(edits.length, 5);
   deepEqual(errors, []);
-  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff and first transfer passed.');
+  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff, transfer and offline edits passed.');
 } catch (error) {
   for (const context of browser.contexts()) {
     for (const tab of context.pages()) {

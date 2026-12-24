@@ -1,5 +1,5 @@
 import {
-  milestones, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
+  milestones, milestoneIndex, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
 } from './stack.mjs';
 import { previewGoodreads } from './goodreads.mjs';
@@ -36,7 +36,7 @@ function warn(message) {
 function update(next, action, selected = -1) {
   if (canSave) {
     try {
-      next = saveStack(library(), next, savedBooks);
+      next = saveStack(library(), next, savedBooks, action);
       savedBooks = next;
       $('storage-warning').hidden = true;
     } catch {
@@ -67,7 +67,7 @@ function applyStack(next, action, selected = -1) {
 let unlocked = 0, selectedObject = 0, comparing = true;
 let rewardTimer;
 function updateObjects(cm, action) {
-  const current = Math.max(0, milestones.findLastIndex(object => object.cm <= cm));
+  const current = milestoneIndex(cm);
   const previous = unlocked;
   if (!sample && canSave && books === savedBooks) {
     try {

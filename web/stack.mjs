@@ -33,6 +33,10 @@ export const milestones = [
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
 export const REWARD_KEY = STORAGE_KEY + '.milestone';
+export function milestoneIndex(cm) {
+  return Math.max(0, milestones.findLastIndex(object => object.cm <= cm));
+}
+
 export function recordMilestone(storage, current) {
   const best = Number(storage.getItem(REWARD_KEY));
   const earned = milestones.findIndex(object => object.cm === best);
@@ -376,7 +380,9 @@ export function saveBookmarks(storage, books, expected) {
 }
 
 // Write the finished copy first so a failed save can never lose the bookmark.
-export function finishBook(storage, { book, endDate, stack, expectedStack, remaining, expectedBookmarks }) {
+export function finishBook(storage, input) {
+  if (storage.transaction) return storage.transaction('finish', draft => finishBook(draft, input));
+  const { book, endDate, stack, expectedStack, remaining, expectedBookmarks } = input;
   const finished = bookDraft({ ...book, endDate });
   const next = orderStack([...stack, finished], stack);
   checkUnchanged(readBookmarks(storage), expectedBookmarks);
@@ -395,11 +401,13 @@ export function finishBook(storage, { book, endDate, stack, expectedStack, remai
   return saved;
 }
 
-export function saveStack(storage, books, expected) {
+export function saveStack(storage, books, expected, action) {
+  if (storage.transaction) return storage.transaction(action, draft => saveBooks(draft, STORAGE_KEY, books, expected));
   return saveBooks(storage, STORAGE_KEY, books, expected);
 }
 
 export function resetStack(storage, expected) {
+  if (storage.transaction) return storage.transaction('reset', draft => resetStack(draft, expected));
   // An explicitly empty stack stays empty on the next visit.
   saveStack(storage, [], expected);
   storage.removeItem(REWARD_KEY);

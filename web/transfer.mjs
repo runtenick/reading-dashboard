@@ -5,7 +5,7 @@ function check(condition) {
 }
 
 // JSONB can reorder object keys. Array order and every book field must agree.
-function same(a, b) {
+export function same(a, b) {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
   const keys = Object.keys(a);
@@ -29,7 +29,7 @@ function populated({ finished, reading, milestone }) {
   return Boolean(finished.length || reading.length || milestone);
 }
 
-function changes(library) {
+export function changes(library) {
   return ['finished', 'reading'].flatMap(state => library[state].map(({ id, ...book }, position) =>
     ({ action: 'save', id, state, position, book })));
 }
@@ -126,7 +126,7 @@ export async function reviewTransfer(reader, guest, local, request) {
     }
     unchanged();
     check(same(local.connection(), action === 'download' ? previous : { pending: batch }));
-    local.saveConnection({ revision: result.revision, values: valuesFor(result.library) });
+    local.saveConnection({ revision: result.revision, sendEdits: true, values: valuesFor(result.library) });
     check(same(snapshot(local), result.library));
   }
   return { ...review, action, confirm };

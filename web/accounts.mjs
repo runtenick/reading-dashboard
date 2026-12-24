@@ -1,34 +1,51 @@
+import { queueEdit } from './outbox.mjs';
+
 // Keep the existing guest keys intact. A page keeps its original reader until
 // reload so an old editor can never start saving to a newly selected account.
-export function libraryStorage(device, readerId, activeReader) {
+export function libraryStorage(device, readerId, activeReader, onEdit) {
   function scoped(key) {
     if (activeReader() !== readerId) throw new Error('Account changed. Reload this tab.');
     return readerId ? 'reader.' + readerId + '.' + key : key;
   }
   // A single storage write replaces a pending transfer with the verified
   // library and revision. Until then the existing device keys stay in use.
-  const connection = () => readerId ? JSON.parse(device.getItem(scoped('connection'))) : null;
+  const stored = () => readerId ? device.getItem(scoped('connection')) : null;
+  const connection = () => JSON.parse(stored());
   function saveConnection(value) {
     if (!readerId) throw new Error('Sign in first.');
     device.setItem(scoped('connection'), JSON.stringify(value));
   }
-  function change(key, value) {
-    const saved = connection();
-    if (saved?.values) {
-      if (value === null) delete saved.values[key];
-      else saved.values[key] = value;
-      saveConnection(saved);
-    } else if (value === null) device.removeItem(scoped(key));
-    else device.setItem(scoped(key), value);
+  const separate = {
+    getItem: key => device.getItem(scoped(key)),
+    setItem: (key, value) => device.setItem(scoped(key), value),
+    removeItem: key => device.removeItem(scoped(key))
+  };
+  function transaction(action, apply) {
+    const original = stored();
+    const saved = JSON.parse(original);
+    if (!saved?.values) return apply(separate);
+    const values = { ...saved.values };
+    const draft = {
+      values,
+      getItem: key => values[key] ?? null,
+      setItem: (key, value) => { values[key] = String(value); },
+      removeItem: key => { delete values[key]; }
+    };
+    const result = apply(draft);
+    queueEdit(readerId, saved, draft, action);
+    if (stored() !== original) throw new Error('The saved library changed.');
+    saveConnection(saved);
+    if (onEdit) queueMicrotask(onEdit);
+    return result;
   }
   return {
-    connection, saveConnection,
+    readerId, connection, saveConnection, transaction,
     getItem(key) {
       const saved = connection();
       return saved?.values ? saved.values[key] ?? null : device.getItem(scoped(key));
     },
-    setItem: change,
-    removeItem: key => change(key, null)
+    setItem: (key, value) => transaction('save', store => store.setItem(key, value)),
+    removeItem: key => transaction('remove', store => store.removeItem(key))
   };
 }
 
