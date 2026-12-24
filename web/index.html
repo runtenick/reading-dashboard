@@ -180,6 +180,9 @@
         <button id="confirm-transfer" class="primary" hidden></button>
         <button id="cancel-transfer">Cancel</button>
       </div>
+      <p id="edit-status" role="status" hidden></p>
+      <button id="enable-sending" hidden>Turn on sending</button>
+      <button id="retry-edits" hidden>Retry sending</button>
       <button id="sign-out" hidden>Sign out</button>
       <button id="copy-code" hidden>Copy sign-in code</button>
       <form id="finish-login" hidden>
@@ -290,7 +293,7 @@
   <dialog id="lookup" aria-labelledby="lookup-heading">
     <button class="plain square close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="lookup-heading" tabindex="-1" autofocus>Find a book</h2>
-    <p>Searching Open Library requires a connection. Open Library receives your search. Your stack stays in this browser.</p>
+    <p>Searching Open Library requires a connection. Open Library receives your search, but never your stack.</p>
     <form id="lookup-form" autocomplete="off">
       <label for="lookup-query">Title or ISBN</label>
       <input id="lookup-query" type="search" required maxlength="200">

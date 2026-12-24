@@ -18,7 +18,7 @@ Supabase stores the Google identity, email and session. The browser saves the Su
 
 ## Copy a library to another device
 
-Use disposable books and an approved test account with no saved cloud library. Signing in leaves your guest stack alone. Connecting copies the library once. Later changes stay on the device where you make them.
+Use disposable books and an approved test account with no saved cloud library. Signing in leaves your guest stack alone. Connecting opens a copy and turns on sending for this device. It can send later edits to your account. It cannot yet pick up edits from another device.
 
 1. Start in a fresh phone browser as a guest. Add two copies of the same title with different dates. Clear "Keep the sample books in my stack" on the first book. Give each copy 1,500 pages to unlock the rubber duck. Add a book in Currently reading with a 32.75% bookmark.
 2. Sign in. In Stack settings, tap **Connect library**. Check the email, two finished books, one bookmark and an empty account. If this browser already has books saved while signed in, the app offers those instead of your guest books.
@@ -29,6 +29,18 @@ Use disposable books and an approved test account with no saved cloud library. S
 If you lose the connection, reopen Stack settings and choose **Connect library**. Check the counts before you retry. The app checks the saved copy before reporting success. If both libraries contain different books, it leaves them separate.
 
 The [browser check](../scripts/check-accounts.mjs) simulates a lost reply after the server saves the books. It reloads the app and retries the same request. See [the database contract](reading-sync.md) for the access and retry rules.
+
+## Check offline edits
+
+Use [Reading Stack Test](https://reading-stack-test.runtenick2.workers.dev/) and disposable books. If you connected before the app supported sending, open Stack settings and choose **Turn on sending**. This sends edits queued since the update and turns on automatic sending. Earlier local edits have no queue.
+
+1. On your phone, sign in and connect a library. Wait for "Ready to use offline". Turn on airplane mode. Change a bookmark and close the app immediately.
+2. Reopen the app offline. Check the new bookmark. The orange dot on Menu means there are pending edits. Stack settings explains why they are still on this device. On a computer, look for "On device only" in the header.
+3. Reconnect. The app retries automatically. When the pending notice clears, open the library in a fresh browser profile on your computer. Check the bookmark. An already connected computer keeps its old copy until [issue 58](https://github.com/runtenick/reading-dashboard/issues/58).
+4. Go offline again, finish the book and sign out. Check your guest stack. Reconnect and sign in to the same account. The app resumes sending the finish. A fresh browser profile should show one finished copy.
+5. To test a conflict, edit the older copy on the computer. Stack settings should say that the account library changed elsewhere. Reload and check that your edit remains. The app keeps the pending edits and stops sending until you can resolve the conflict.
+
+Keep the original browser profile and its site data while edits are pending. Signing out or letting the session expire keeps those edits on the device. Clearing site data deletes them.
 
 ## Projects
 
