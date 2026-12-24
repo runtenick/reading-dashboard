@@ -11,11 +11,11 @@
   <title>Reading Stack</title>
   <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./apple-touch-icon.png">
   <link rel="icon" sizes="180x180" type="image/png" href="./apple-touch-icon.png">
-  <link rel="manifest" href="./manifest.webmanifest?v=c8598d9d7161009a">
-  <link rel="preload" href="./inter.woff2?v=c8598d9d7161009a" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=c8598d9d7161009a">
-  <script type="module" src="./main.mjs?v=c8598d9d7161009a"></script>
-  <script type="module" src="./offline.mjs?v=c8598d9d7161009a"></script>
+  <link rel="manifest" href="./manifest.webmanifest?v=c16f53451df54e49">
+  <link rel="preload" href="./inter.woff2?v=c16f53451df54e49" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=c16f53451df54e49">
+  <script type="module" src="./main.mjs?v=c16f53451df54e49"></script>
+  <script type="module" src="./offline.mjs?v=c16f53451df54e49"></script>
 </head>
 <body>
   <div id="status-strip" aria-hidden="true"></div>
@@ -182,6 +182,7 @@
       </div>
       <p id="edit-status" role="status" hidden></p>
       <button id="enable-sending" hidden>Turn on sync</button>
+      <button id="review-edits" hidden>Review changes</button>
       <button id="retry-edits" hidden>Retry sync</button>
       <button id="sign-out" hidden>Sign out</button>
       <button id="copy-code" hidden>Copy sign-in code</button>
@@ -195,6 +196,21 @@
     <p id="offline-status" role="status" hidden></p>
     <button id="open-import">Import Goodreads CSV</button>
     <button class="danger" id="open-reset">Reset stack</button>
+  </dialog>
+  <dialog id="sync-review" aria-labelledby="review-heading">
+    <h2 id="review-heading" tabindex="-1" autofocus>Review changes</h2>
+    <p id="review-scope"></p>
+    <form id="choose-version">
+      <label><input type="radio" name="version" value="device" required>
+        <span>This device<strong id="device-version"></strong></span>
+      </label>
+      <label><input type="radio" name="version" value="account" required>
+        <span>Account<strong id="account-version"></strong></span>
+      </label>
+      <p id="review-error" role="alert" hidden></p>
+      <button class="primary" id="apply-version" disabled>Apply choice</button>
+      <button type="button" class="plain" id="review-later">Decide later</button>
+    </form>
   </dialog>
   <dialog id="move-dialog" aria-labelledby="move-heading">
     <h2 id="move-heading" tabindex="-1" autofocus>Move in stack</h2>

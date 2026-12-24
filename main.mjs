@@ -1,12 +1,12 @@
 import {
   milestones, milestoneIndex, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=c8598d9d7161009a';
-import { previewGoodreads } from './goodreads.mjs?v=c8598d9d7161009a';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=c8598d9d7161009a';
-import { setupReading, progressInput } from './reading.mjs?v=c8598d9d7161009a';
-import { createScene } from './scene.mjs?v=c8598d9d7161009a';
-import { account } from './account.mjs?v=c8598d9d7161009a';
+} from './stack.mjs?v=c16f53451df54e49';
+import { previewGoodreads } from './goodreads.mjs?v=c16f53451df54e49';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=c16f53451df54e49';
+import { setupReading, progressInput } from './reading.mjs?v=c16f53451df54e49';
+import { createScene } from './scene.mjs?v=c16f53451df54e49';
+import { account } from './account.mjs?v=c16f53451df54e49';
 
 const library = () => account?.storage ?? window.localStorage;
 const $ = id => document.getElementById(id);

@@ -15,20 +15,20 @@ export function stackHeightMm(books) {
 
 // Artwork width as a percentage of the object's height.
 export const milestones = [
-  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=c8598d9d7161009a' },
-  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=c8598d9d7161009a' },
-  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=c8598d9d7161009a' },
-  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=c8598d9d7161009a' },
-  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=c8598d9d7161009a' },
-  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=c8598d9d7161009a' },
-  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=c8598d9d7161009a' },
-  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=c8598d9d7161009a' },
-  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=c8598d9d7161009a' },
-  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=c8598d9d7161009a' },
-  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=c8598d9d7161009a' },
-  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=c8598d9d7161009a' },
-  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=c8598d9d7161009a' },
-  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=c8598d9d7161009a' }
+  { name: 'Coffee mug', cm: 10, width: 95.8, src: './model-mug.webp?v=c16f53451df54e49' },
+  { name: 'Rubber duck', cm: 15, width: 98.9, src: './model-duck.webp?v=c16f53451df54e49' },
+  { name: 'Garden gnome', cm: 25, width: 44.3, src: './model-gnome.webp?v=c16f53451df54e49' },
+  { name: 'Sitting cat', cm: 40, width: 59.4, src: './model-cat.webp?v=c16f53451df54e49' },
+  { name: 'Penguin', cm: 60, width: 52, src: './model-penguin.webp?v=c16f53451df54e49' },
+  { name: 'Baseball bat', cm: 85, width: 8.7, src: './model-bat.webp?v=c16f53451df54e49' },
+  { name: 'Flamingo', cm: 120, width: 49.4, src: './model-flamingo.webp?v=c16f53451df54e49' },
+  { name: 'Standing reader', cm: 170, width: 37.5, src: './model-reader.webp?v=c16f53451df54e49' },
+  { name: 'Library ladder', cm: 200, width: 23.1, src: './model-ladder.webp?v=c16f53451df54e49' },
+  { name: 'Ostrich', cm: 250, width: 33.7, src: './model-ostrich.webp?v=c16f53451df54e49' },
+  { name: 'Longboard surfboard', cm: 305, width: 17.7, src: './model-surfboard.webp?v=c16f53451df54e49' },
+  { name: 'Street lamp', cm: 400, width: 13.6, src: './model-lamp.webp?v=c16f53451df54e49' },
+  { name: 'Giraffe', cm: 550, width: 36.3, src: './model-giraffe.webp?v=c16f53451df54e49' },
+  { name: 'Italian cypress', cm: 1000, width: 22, src: './model-cypress.webp?v=c16f53451df54e49' }
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.

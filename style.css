@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=c8598d9d7161009a') format('woff2');
+  src: url('./inter.woff2?v=c16f53451df54e49') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=c8598d9d7161009a') format('woff2');
+  src: url('./plex.woff2?v=c16f53451df54e49') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -295,9 +295,23 @@ dialog::backdrop { background: #10244945; backdrop-filter: blur(6px) }
 }
 .pending-edits #stack-name { display: none }
 .pending-edits #menu::after { content: 'On device only'; color: #914710 }
-#sign-in, #connect-library, #retry-edits, #enable-sending { color: var(--blue) }
+#sign-in, #review-edits, #connect-library, #retry-edits, #enable-sending { color: var(--blue) }
 #sign-out, #cancel-transfer { margin-top: 10px }
 #transfer-counts { white-space: pre-line; font-weight: 550; color: var(--ink) }
+#sync-review { width: min(460px, 94vw) }
+#choose-version label {
+  margin: 12px 0; padding: 14px; border: 1px solid var(--rule); border-radius: 12px;
+  display: flex; align-items: flex-start; gap: 12px; color: var(--muted); cursor: pointer;
+}
+#choose-version label:has(:checked) { border-color: var(--blue); color: var(--blue); background: #f1f6ff }
+#choose-version input { flex: none; width: 18px; height: 18px; accent-color: var(--blue); margin: 0 }
+#choose-version strong {
+  display: block; color: var(--ink); font-weight: 550; line-height: 1.55;
+  white-space: pre-line; overflow-wrap: anywhere; margin-top: 5px;
+}
+#choose-version button { width: 100%; min-height: 44px; height: auto; white-space: normal; padding: 9px }
+#apply-version { margin-top: 6px }
+#review-later { margin-top: 4px; color: var(--blue) }
 dialog .close { position: absolute; top: 18px; right: 18px }
 dialog h2 { font-size: 24px; letter-spacing: -.045em; font-weight: 620; margin: 0 0 16px }
 dialog p { color: var(--muted); line-height: 1.55; margin: 10px 0 20px }
