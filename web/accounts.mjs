@@ -5,10 +5,30 @@ export function libraryStorage(device, readerId, activeReader) {
     if (activeReader() !== readerId) throw new Error('Account changed. Reload this tab.');
     return readerId ? 'reader.' + readerId + '.' + key : key;
   }
+  // A single storage write replaces a pending transfer with the verified
+  // library and revision. Until then the existing device keys stay in use.
+  const connection = () => readerId ? JSON.parse(device.getItem(scoped('connection'))) : null;
+  function saveConnection(value) {
+    if (!readerId) throw new Error('Sign in first.');
+    device.setItem(scoped('connection'), JSON.stringify(value));
+  }
+  function change(key, value) {
+    const saved = connection();
+    if (saved?.values) {
+      if (value === null) delete saved.values[key];
+      else saved.values[key] = value;
+      saveConnection(saved);
+    } else if (value === null) device.removeItem(scoped(key));
+    else device.setItem(scoped(key), value);
+  }
   return {
-    getItem: key => device.getItem(scoped(key)),
-    setItem: (key, value) => device.setItem(scoped(key), value),
-    removeItem: key => device.removeItem(scoped(key))
+    connection, saveConnection,
+    getItem(key) {
+      const saved = connection();
+      return saved?.values ? saved.values[key] ?? null : device.getItem(scoped(key));
+    },
+    setItem: change,
+    removeItem: key => change(key, null)
   };
 }
 

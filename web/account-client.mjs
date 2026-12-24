@@ -1,8 +1,10 @@
 import { AuthClient } from '@supabase/auth-js';
 import { currentReader, sessionStorageFor, libraryStorage } from './accounts.mjs';
+import { reviewTransfer } from './transfer.mjs';
 
 const origin = 'https://reading-stack-test.runtenick2.workers.dev';
-const url = 'https://qtmlzoytzzxbrkoyayih.supabase.co/auth/v1';
+const project = 'https://qtmlzoytzzxbrkoyayih.supabase.co';
+const url = project + '/auth/v1';
 const sessionKey = 'reading-stack.test.session';
 const pendingKey = 'reading-stack.test.pending';
 const $ = id => document.getElementById(id);
@@ -10,6 +12,70 @@ const $ = id => document.getElementById(id);
 function message(text) {
   $('account-status').textContent = text;
   $('account-status').hidden = !text;
+}
+
+function setupTransfer(readerId, device, library, request) {
+  const connect = $('connect-library');
+  const review = $('library-review');
+  const confirm = $('confirm-transfer');
+  const cancel = $('cancel-transfer');
+  let attempt = 0;
+  function reset() {
+    attempt++;
+    review.hidden = true;
+    confirm.onclick = null;
+    connect.hidden = false;
+    connect.disabled = false;
+    message('');
+  }
+  function counts({ finished, reading }) {
+    return finished.length + ' finished, ' + reading.length + (reading.length === 1 ? ' bookmark' : ' bookmarks');
+  }
+  connect.hidden = false;
+  cancel.onclick = reset;
+  $('settings').addEventListener('close', reset);
+  connect.onclick = async () => {
+    const current = ++attempt;
+    connect.disabled = true;
+    message('Checking both libraries…');
+    try {
+      const plan = await reviewTransfer(readerId, device, library, request);
+      if (attempt !== current) return;
+      message('');
+      const source = plan.fromGuest ? 'Guest stack' : 'Signed in on this device';
+      $('transfer-counts').textContent = source + ' · ' + counts(plan.device) + '\nAccount · ' + counts(plan.cloud);
+      const notes = {
+        empty: 'Neither library has saved books. The sample stays here.',
+        conflict: 'Both libraries have saved data. Nothing will be combined or replaced.',
+        download: 'Open a copy of the account library on this device.',
+        upload: 'Save a copy to this account. Your original stays on this device.',
+        retry: 'Retry the previous transfer and check the saved copy.'
+      };
+      $('transfer-note').textContent = notes[plan.action] + (plan.confirm
+        ? ' The copy includes book details, dates, order, designs, bookmarks and unlocked comparisons.' : '');
+      connect.hidden = true;
+      review.hidden = false;
+      confirm.hidden = !plan.confirm;
+      if (!plan.confirm) return;
+      confirm.textContent = { upload: 'Save to account', retry: 'Retry transfer', download: 'Open library' }[plan.action];
+      confirm.onclick = async () => {
+        review.hidden = true;
+        message('Checking the saved copy…');
+        try {
+          await plan.confirm();
+          sessionStorage.setItem('reading-stack.show-account', 'signed-in');
+          location.reload();
+        } catch {
+          reset();
+          message('Could not confirm the transfer. Your local books are safe. Choose Connect library to check again.');
+        }
+      };
+    } catch {
+      if (attempt !== current) return;
+      reset();
+      message('Could not check both libraries. Check your connection and browser storage, then try again.');
+    }
+  };
 }
 
 async function openAccount() {
@@ -73,9 +139,12 @@ async function openAccount() {
   const reader = currentReader(session);
   const activeId = () => currentReader(storedSession())?.id ?? null;
   const readerId = reader?.id ?? null;
+  const library = libraryStorage(device, readerId, activeId);
   if (reader) {
     $('account-title').textContent = reader.email;
-    $('account-note').textContent = 'Signed in with Google. Sync is off. No books or bookmarks are uploaded.';
+    $('account-note').textContent = library.connection()?.revision
+      ? 'Library connected. Sync is off. Later edits stay on this device.'
+      : 'Sync is off. You can copy a library once. Later edits stay on this device.';
     $('empty-heading').textContent = 'No finished books in this stack';
   } else if (wasSignedIn && !code && !cancelled) {
     message('Your session expired. Sign in again when connected. Your books are still on this device.');
@@ -170,7 +239,21 @@ async function openAccount() {
       location.replace('/');
     }
   };
-  return { reader, storage: libraryStorage(device, readerId, activeId) };
+  async function request(path, body) {
+    const session = storedSession();
+    if (leaving || currentReader(session)?.id !== readerId) throw new Error('Account changed.');
+    const response = await fetch(project + '/rest/v1/' + path, {
+      method: body ? 'POST' : 'GET', body: JSON.stringify(body),
+      headers: { ...headers, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      cache: 'no-store', signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('Library unavailable.');
+    const data = await response.json();
+    if (leaving || activeId() !== readerId) throw new Error('Account changed.');
+    return data;
+  }
+  if (reader && !library.connection()?.revision) setupTransfer(readerId, device, library, request);
+  return { reader, storage: library };
 }
 
 export const account = location.origin === origin ? await openAccount().catch(() => {

@@ -16,7 +16,19 @@ If Google returns to a different browser window, tap **Copy sign-in code**. Go b
 
 Supabase stores the Google identity, email and session. The browser saves the Supabase session and drops Google's provider tokens. Each signed-in reader has separate books, bookmarks and unlocked comparisons under their Supabase user ID. Signing out leaves those books in local storage. Someone with access to browser storage can still read them. Offline sign-out clears the local session even if Supabase cannot revoke it immediately.
 
-This build never reads or writes a cloud library. Signing in leaves guest books where they are. [Issue 56](https://github.com/runtenick/reading-dashboard/issues/56) covers the first transfer.
+## Copy a library to another device
+
+Use disposable books and an approved test account with no saved cloud library. Signing in leaves your guest stack alone. Connecting copies the library once. Later changes stay on the device where you make them.
+
+1. Start in a fresh phone browser as a guest. Add two copies of the same title with different dates. Clear "Keep the sample books in my stack" on the first book. Give each copy 1,500 pages to unlock the rubber duck. Add a book in Currently reading with a 32.75% bookmark.
+2. Sign in. In Stack settings, tap **Connect library**. Check the email, two finished books, one bookmark and an empty account. If this browser already has books saved while signed in, the app offers those instead of your guest books.
+3. Tap **Cancel** to leave both libraries alone. Choose **Connect library** again, then **Save to account**. The test account stores the books, their details, dates, order, designs, bookmarks and unlocked comparisons. Wait for "Library connected". Sign out to check your original guest books.
+4. On a computer, open the test app in a fresh browser profile. Leave the sample untouched. Sign in to the same account, choose **Connect library**, then **Open library**. Check both copies, dates, order, bookmark and rubber duck in Full stack.
+5. In a third browser profile, save a guest book before signing in. Choose **Connect library**. You should see counts for both libraries and only **Cancel** in the review. Sign out and check your guest book.
+
+If you lose the connection, reopen Stack settings and choose **Connect library**. Check the counts before you retry. The app checks the saved copy before reporting success. If both libraries contain different books, it leaves them separate.
+
+The [browser check](../scripts/check-accounts.mjs) simulates a lost reply after the server saves the books. It reloads the app and retries the same request. See [the database contract](reading-sync.md) for the access and retry rules.
 
 ## Projects
 

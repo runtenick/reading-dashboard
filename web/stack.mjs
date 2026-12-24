@@ -1,5 +1,5 @@
 export const DEFAULT_PAGES = 300;
-const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
+export const STORAGE_KEY = globalThis.location?.hostname === 'runtenick.github.io'
   ? 'reading-dashboard.preview.pr5.v1'
   : 'reading-dashboard.stack.v1';
 // Use integer micrometers so tests and comparisons do not depend on rounding.
@@ -32,7 +32,7 @@ export const milestones = [
 ];
 
 // Each reward includes all shorter objects. Keep just the tallest earned height.
-const REWARD_KEY = STORAGE_KEY + '.milestone';
+export const REWARD_KEY = STORAGE_KEY + '.milestone';
 export function recordMilestone(storage, current) {
   const best = Number(storage.getItem(REWARD_KEY));
   const earned = milestones.findIndex(object => object.cm === best);
@@ -312,7 +312,7 @@ export function readStack(storage, fallback = []) {
 }
 
 // A bookmark, even on the last page, never adds a spine or earns a milestone.
-const READING_KEY = STORAGE_KEY + '.reading';
+export const READING_KEY = STORAGE_KEY + '.reading';
 
 export function currentPage(value, pages) {
   const raw = String(value ?? '').trim();

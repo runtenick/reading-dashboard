@@ -170,9 +170,16 @@
     <h2 id="settings-heading">Stack settings</h2>
     <section id="account" hidden aria-labelledby="account-title">
       <h3 id="account-title">Google account</h3>
-      <p id="account-note">Sign in to use a separate stack on this device. Your account saves your Google profile and email. No books or bookmarks are uploaded.</p>
+      <p id="account-note">Sign in to use a separate stack on this device. Your account saves your Google profile and email. Signing in alone leaves guest books on this device.</p>
       <p id="account-status" role="status" hidden></p>
       <button id="sign-in">Sign in with Google</button>
+      <button id="connect-library" hidden>Connect library</button>
+      <div id="library-review" hidden>
+        <p id="transfer-counts"></p>
+        <p id="transfer-note"></p>
+        <button id="confirm-transfer" class="primary" hidden></button>
+        <button id="cancel-transfer">Cancel</button>
+      </div>
       <button id="sign-out" hidden>Sign out</button>
       <button id="copy-code" hidden>Copy sign-in code</button>
       <form id="finish-login" hidden>
