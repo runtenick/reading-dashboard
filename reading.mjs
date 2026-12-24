@@ -1,5 +1,5 @@
-import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=15e4ff9f3724b5cb';
-import { glyphs } from './book.mjs?v=15e4ff9f3724b5cb';
+import { DEFAULT_PAGES, deleteBook, bookInProgress, readBookmarks, saveBookmarks, pageCount, progressValue, progressPercent } from './stack.mjs?v=c8598d9d7161009a';
+import { glyphs } from './book.mjs?v=c8598d9d7161009a';
 
 // A conversion must never turn an unfinished bookmark into a finish.
 function pageAtPercent(percent, pages) {
@@ -367,5 +367,20 @@ export function setupReading(editor, dashboard) {
     const change = Number((Number(field.value) - before).toFixed(2));
     $('saved-page').textContent = change > 0 ? '+' + format(change) + (byPercent ? '%' : change === 1 ? ' page' : ' pages') : 'Progress saved';
     celebrate(progressPercent(book), false);
+  };
+
+  return {
+    editing() {
+      const book = books[index];
+      return $('reading').open && book && (byPercent !== (book.percent !== undefined) ||
+        field.value !== String(book.percent ?? book.currentPage));
+    },
+    refresh() {
+      const id = books[index]?.id;
+      if (load() && $('reading').open) {
+        const selected = books.findIndex(book => book.id === id);
+        render(selected < 0 ? activeIndex() : selected);
+      }
+    }
   };
 }

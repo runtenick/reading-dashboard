@@ -1,12 +1,12 @@
 @font-face {
   font-family: Inter;
-  src: url('./inter.woff2?v=15e4ff9f3724b5cb') format('woff2');
+  src: url('./inter.woff2?v=c8598d9d7161009a') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url('./plex.woff2?v=15e4ff9f3724b5cb') format('woff2');
+  src: url('./plex.woff2?v=c8598d9d7161009a') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -286,6 +286,8 @@ dialog::backdrop { background: #10244945; backdrop-filter: blur(6px) }
 #account button { width: 100%; height: 44px }
 #account form button, #copy-code { margin-top: 10px }
 #edit-status { color: #914710; font-weight: 550 }
+#edit-status[data-state="current"] { color: #127052 }
+#edit-status[data-state="syncing"] { color: var(--blue) }
 .pending-edits #open-menu { position: relative }
 .pending-edits #open-menu::after {
   content: ''; position: absolute; top: -3px; right: -3px;

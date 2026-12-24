@@ -1,12 +1,12 @@
 import {
   milestones, milestoneIndex, recordMilestone, readingDays, readingYear, finishBook, appendBook, readStack, resetStack, saveStack, stackHeightMm, bookHeightMm,
   canMove, moveBook, seriesIndex, seriesKey, seriesParts, pageCount, progressValue, deleteBook, editBook, withBookIds, sampleStack, stackStats, bookStats, DEFAULT_PAGES
-} from './stack.mjs?v=15e4ff9f3724b5cb';
-import { previewGoodreads } from './goodreads.mjs?v=15e4ff9f3724b5cb';
-import { findEditions, normalizeIsbn } from './catalog.mjs?v=15e4ff9f3724b5cb';
-import { setupReading, progressInput } from './reading.mjs?v=15e4ff9f3724b5cb';
-import { createScene } from './scene.mjs?v=15e4ff9f3724b5cb';
-import { account } from './account.mjs?v=15e4ff9f3724b5cb';
+} from './stack.mjs?v=c8598d9d7161009a';
+import { previewGoodreads } from './goodreads.mjs?v=c8598d9d7161009a';
+import { findEditions, normalizeIsbn } from './catalog.mjs?v=c8598d9d7161009a';
+import { setupReading, progressInput } from './reading.mjs?v=c8598d9d7161009a';
+import { createScene } from './scene.mjs?v=c8598d9d7161009a';
+import { account } from './account.mjs?v=c8598d9d7161009a';
 
 const library = () => account?.storage ?? window.localStorage;
 const $ = id => document.getElementById(id);
@@ -125,7 +125,7 @@ $('toggle-object').onclick = () => {
 function render(action, selected = -1) {
   dismissUndo();
   const adding = action === 'add';
-  const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo', 'move', 'sync'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art', 'stack-view']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -498,7 +498,7 @@ function setupSeries(book, library) {
   };
 }
 
-setupReading(editor, {
+const shelf = setupReading(editor, {
   library,
   isSample: () => sample,
   refresh() {
@@ -883,3 +883,15 @@ function showMonths(year, mode) {
 }
 
 render();
+
+account?.startSync?.({
+  canApply() {
+    return !shelf.editing() && !document.querySelector('dialog[open]:not(#reading, #settings, #phone-menu)');
+  },
+  refresh() {
+    const selected = books[index]?.id;
+    savedBooks = books = readStack(library());
+    render('sync', books.findIndex(book => book.id === selected));
+    shelf.refresh();
+  }
+});
