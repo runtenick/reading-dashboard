@@ -13,7 +13,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync)
 });
 const errors = [];
-let transfer;
+let transfer, revision = 0;
+const copies = new Map(), receipts = new Map();
 const edits = [];
 let user = 'alice', challenge, outcome = 'success', logout = 0;
 const code = '00000000-0000-4000-8000-000000000001';
@@ -33,32 +34,45 @@ async function openDevice(standalone = false, desktop = false) {
       if (pathname.startsWith('/rest/v1/')) {
         equal(request.headers().authorization, 'Bearer sample');
         equal(request.headers().apikey, 'sb_publishable_fixture');
-        if (pathname === '/rest/v1/rpc/can_sync') return route.fulfill({ json: true });
+        if (pathname === '/rest/v1/rpc/can_sync') {
+          if (outcome === 'paused') return route.fulfill({ status: 503 });
+          return route.fulfill({ json: true });
+        }
         if (pathname === '/rest/v1/rpc/apply_reading_change') {
           const batch = request.postDataJSON();
           equal(batch.p_reader, 'tester');
           if (batch.p_base_revision > 0) {
             edits.push(batch);
             if (edits.length === 1) return route.fulfill({ status: 503 });
-            if (edits.length === 2) return route.fulfill({ json: 2 });
-            if (edits.length === 3) return route.abort();
-            if (edits.length === 4) return route.fulfill({ json: 3 });
-            return route.fulfill({ status: 409, json: { code: 'PT409' } });
+          } else transfer ??= batch;
+          const receipt = receipts.get(batch.p_operation);
+          if (receipt) {
+            deepEqual(batch, receipt.batch);
+            return route.fulfill({ json: receipt.revision });
           }
-          if (!transfer) {
-            transfer = batch;
-            return route.abort();
+          if (batch.p_base_revision !== revision) return route.fulfill({ status: 409, json: { code: 'PT409' } });
+          revision++;
+          for (const { id, state, position, book, action, endDate } of batch.p_changes) {
+            if (action === 'finish') {
+              const { percent, currentPage, active, mark, ...details } = copies.get(id).book;
+              copies.set(id, { id, state: 'finished', position, revision, book: { ...details, endDate } });
+            } else {
+              equal(action, 'save');
+              copies.set(id, { id, state, position, revision, book });
+            }
           }
-          deepEqual(batch, transfer);
-          return route.fulfill({ json: 1 });
+          receipts.set(batch.p_operation, { revision, batch });
+          if (revision === 1 || edits.length === 3) return route.abort();
+          return route.fulfill({ json: revision });
         }
         equal(searchParams.get('reader_id'), 'eq.tester');
         if (pathname === '/rest/v1/reading_libraries') {
-          return route.fulfill({ json: transfer ? [{ revision: 1, milestone_cm: transfer.p_milestone_cm ?? 0 }] : [] });
+          return route.fulfill({ json: transfer ? [{ revision, milestone_cm: transfer.p_milestone_cm ?? 0 }] : [] });
         }
         if (pathname === '/rest/v1/reading_copies') {
-          return route.fulfill({ json: transfer.p_changes.map(({ id, state, position, book }) =>
-            ({ id, state, position, book, revision: 1 })) });
+          const [lower, upper] = searchParams.getAll('revision');
+          return route.fulfill({ json: [...copies.values()].filter(row =>
+            row.revision > Number(lower.slice(3)) && row.revision <= Number(upper.slice(4))) });
         }
       }
       if (pathname === '/auth/v1/settings') {
@@ -261,23 +275,52 @@ try {
   equal(transfer.p_changes.length, 3);
   equal(transfer.p_changes[0].book.title, 'Phone copy');
 
+  // The earlier transfer-only build needs opt-in before exchanging changes.
+  await phone.evaluate(() => {
+    const key = 'reader.tester.connection';
+    const { revision, values } = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify({ revision, values }));
+  });
+  await settings(phone);
+  await phone.click('#sign-in');
+  await phone.click('#enable-sending');
+  await phone.getByText('Up to date').waitFor();
+  await phone.click('#settings .close');
+
   // Save offline, close immediately and reopen the same browser storage.
-  await desktop.context().setOffline(true);
-  await desktop.click('#open-reading');
-  await desktop.fill('#current-page', '44.25');
-  await desktop.click('#save-page');
-  await desktop.reload();
-  await desktop.waitForSelector('#floating-book');
-  equal(await desktop.getAttribute('#floating-book', 'aria-label'), 'Update Next, 44.25% read');
-  await desktop.click('#menu');
-  await desktop.getByText(/Offline. Changes are on this device only/).waitFor();
+  await phone.context().setOffline(true);
+  await phone.click('#floating-book');
+  await phone.fill('#current-page', '44.25');
+  await phone.click('#save-page');
+  await phone.reload();
+  await phone.waitForSelector('#floating-book');
+  equal(await phone.getAttribute('#floating-book', 'aria-label'), 'Update Next, 44.25% read');
+  await settings(phone);
+  await phone.getByText(/Offline. Changes are on this device only/).waitFor();
   equal(edits.length, 0);
-  await desktop.context().setOffline(false);
-  await desktop.waitForSelector('body:not(.pending-edits)');
+  await phone.context().setOffline(false);
+  await phone.getByText('Up to date').waitFor();
   equal(edits.length, 2);
   equal(edits[0].p_changes[0].book.percent, 44.25);
   deepEqual(edits[1], edits[0]);
+  await phone.click('#settings .close');
 
+  // Return with a draft open. A remote update must not replace the draft.
+  await desktop.click('#open-add');
+  await desktop.fill('#title', 'Unfinished draft');
+  await desktop.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await desktop.waitForSelector('#edit-status[data-state="waiting"]', { state: 'attached' });
+  equal(await desktop.inputValue('#title'), 'Unfinished draft');
+  await desktop.click('#add-dialog .close');
+  await desktop.waitForSelector('#floating-book[aria-label="Update Next, 44.25% read"]');
+
+  outcome = 'paused';
+  await desktop.click('#menu');
+  await desktop.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await desktop.getByText(/Sync failed/).waitFor();
+  outcome = 'success';
+  await desktop.click('#retry-edits');
+  await desktop.getByText('Up to date').waitFor();
   // Sign out with a finish still on the device. A different reader must
   // neither see it nor send it. Signing back in resumes the original queue.
   await desktop.click('#settings .close');
@@ -301,40 +344,43 @@ try {
   await desktop.click('#menu');
   await desktop.click('#sign-in');
   await desktop.getByText(/Library connected/).waitFor();
-  await desktop.waitForSelector('body:not(.pending-edits)');
+  await desktop.getByText('Up to date').waitFor();
   equal(await desktop.textContent('#count'), '3');
   equal(edits.length, 4);
   deepEqual(edits[3], edits[2]);
   equal(edits[2].p_changes[0].action, 'finish');
   equal(edits[2].p_changes[0].id, edits[0].p_changes[0].id);
 
-  // Simulate the earlier transfer-only build on the phone. No edits should
-  // leave that device until the reader enables sending.
-  await phone.evaluate(() => {
-    const key = 'reader.tester.connection';
-    const { revision, values } = JSON.parse(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ revision, values }));
-  });
+  // The phone receives one finished copy, without a reload or a second finish.
+  await phone.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await phone.waitForFunction(() => document.getElementById('count').textContent === '3');
+  equal(await phone.isVisible('#floating-book'), false);
   await settings(phone);
-  await phone.click('#sign-in');
-  await phone.getByText(/Library connected/).waitFor();
+  await phone.getByText('Up to date').waitFor();
   await phone.click('#settings .close');
-  await addBook(phone, 'Keep locally');
+  await desktop.click('#settings .close');
+
+  // Edit the same copy on both devices and keep both versions after relaunch.
+  await phone.context().setOffline(true);
+  for (const device of [phone, desktop]) {
+    await device.click('#edit');
+    await device.fill('#title', device === phone ? 'Keep locally' : 'Keep remotely');
+    await device.click('#save');
+    await device.waitForSelector('#add-dialog', { state: 'hidden' });
+  }
+  await desktop.click('#menu');
+  await desktop.getByText('Up to date').waitFor();
+  await phone.context().setOffline(false);
   await settings(phone);
-  equal(edits.length, 4);
-  await phone.click('#enable-sending');
-  // The phone still has the first revision. Keep a stale edit for review.
-  await phone.getByText(/account library changed elsewhere/).waitFor();
+  await phone.getByText(/Both versions are saved/).waitFor();
   await phone.reload();
-  await phone.click('#open-menu');
-  await phone.click('#find');
-  await phone.getByRole('button', { name: /Keep locally/ }).click();
-  equal(await phone.textContent('#book-title'), 'Keep locally');
+  await phone.getByText('Keep locally', { exact: true }).first().waitFor();
   await settings(phone);
-  await phone.getByText(/account library changed elsewhere/).waitFor();
-  equal(edits.length, 5);
+  await phone.getByText(/Both versions are saved/).waitFor();
+  equal(edits.length, 6);
+  equal(copies.get(edits[5].p_changes[0].id).book.title, 'Keep remotely');
   deepEqual(errors, []);
-  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff, transfer and offline edits passed.');
+  console.log('Guest edits, cancellation, session recovery, isolation, logout, Home Screen handoff, transfer, offline edits and two-device sync passed.');
 } catch (error) {
   for (const context of browser.contexts()) {
     for (const tab of context.pages()) {

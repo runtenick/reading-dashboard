@@ -18,7 +18,7 @@ Supabase stores the Google identity, email and session. The browser saves the Su
 
 ## Copy a library to another device
 
-Use disposable books and an approved test account with no saved cloud library. Signing in leaves your guest stack alone. Connecting opens a copy and turns on sending for this device. It can send later edits to your account. It cannot yet pick up edits from another device.
+Use disposable books and an approved test account with no saved cloud library. Signing in leaves your guest stack alone. Connecting opens a copy and turns on sync for this device. The app checks for changes when you open it, return to it or reconnect.
 
 1. Start in a fresh phone browser as a guest. Add two copies of the same title with different dates. Clear "Keep the sample books in my stack" on the first book. Give each copy 1,500 pages to unlock the rubber duck. Add a book in Currently reading with a 32.75% bookmark.
 2. Sign in. In Stack settings, tap **Connect library**. Check the email, two finished books, one bookmark and an empty account. If this browser already has books saved while signed in, the app offers those instead of your guest books.
@@ -32,13 +32,16 @@ The [browser check](../scripts/check-accounts.mjs) simulates a lost reply after 
 
 ## Check offline edits
 
-Use [Reading Stack Test](https://reading-stack-test.runtenick2.workers.dev/) and disposable books. If you connected before the app supported sending, open Stack settings and choose **Turn on sending**. This sends edits queued since the update and turns on automatic sending. Earlier local edits have no queue.
+Use [Reading Stack Test](https://reading-stack-test.runtenick2.workers.dev/) and disposable books. If you connected before the app supported sending, open Stack settings and choose **Turn on sync**. This sends pending edits and checks for changes on your other devices. The first transfer-only build kept later edits on the device without queuing them.
 
 1. On your phone, sign in and connect a library. Wait for "Ready to use offline". Turn on airplane mode. Change a bookmark and close the app immediately.
 2. Reopen the app offline. Check the new bookmark. The orange dot on Menu means there are pending edits. Stack settings explains why they are still on this device. On a computer, look for "On device only" in the header.
-3. Reconnect. The app retries automatically. When the pending notice clears, open the library in a fresh browser profile on your computer. Check the bookmark. An already connected computer keeps its old copy until [issue 58](https://github.com/runtenick/reading-dashboard/issues/58).
-4. Go offline again, finish the book and sign out. Check your guest stack. Reconnect and sign in to the same account. The app resumes sending the finish. A fresh browser profile should show one finished copy.
-5. To test a conflict, edit the older copy on the computer. Stack settings should say that the account library changed elsewhere. Reload and check that your edit remains. The app keeps the pending edits and stops sending until you can resolve the conflict.
+3. Reconnect. The app retries automatically. Wait for "Up to date" in Stack settings. Return to the connected app on your computer. Check the bookmark without reloading.
+4. Take the computer offline, finish the book and sign out. Check your guest stack. Reconnect and sign in to the same account. Wait for "Up to date". Return to the phone. Check that the book appears once in the finished stack and has left Currently reading.
+5. Start adding a book on your computer. Leave the form open with a title typed in. Edit another book on your phone. Wait for "Up to date" on the phone. Return to the computer. Check your draft, then close it. The other edit should appear.
+6. To test a conflict, take your phone offline and edit a book. Change the same book on the computer. Wait for "Up to date" there, then reconnect the phone. Stack settings on the phone should say "Sync needs attention". Reload and check that your edit remains. The app keeps both versions for [review in issue 59](https://github.com/runtenick/reading-dashboard/issues/59).
+
+If the service is unavailable, choose **Retry sync** in Stack settings or wait for the automatic retry. "Up to date" means the app sent all pending edits and checked the account for changes. To check again, switch away and return to the app.
 
 Keep the original browser profile and its site data while edits are pending. Signing out or letting the session expire keeps those edits on the device. Clearing site data deletes them.
 

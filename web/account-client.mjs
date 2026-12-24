@@ -1,7 +1,7 @@
 import { AuthClient } from '@supabase/auth-js';
 import { currentReader, sessionStorageFor, libraryStorage } from './accounts.mjs';
-import { sendPending } from './outbox.mjs';
-import { reviewTransfer } from './transfer.mjs';
+import { syncLibrary } from './sync.mjs';
+import { reviewTransfer, same } from './transfer.mjs';
 
 const origin = 'https://reading-stack-test.runtenick2.workers.dev';
 const project = 'https://qtmlzoytzzxbrkoyayih.supabase.co';
@@ -79,69 +79,106 @@ function setupTransfer(readerId, device, library, request) {
   };
 }
 
-function setupSending(library, request, active) {
+function setupSync(library, request, active, dashboard) {
   const enable = $('enable-sending');
   const retry = $('retry-edits');
   const status = $('edit-status');
-  let busy = false, timer, delay = 2000;
-  const messages = {
-    offline: 'Offline. Changes are on this device only. They will send when you reconnect.',
-    sending: 'Changes are on this device. Sending to your account…',
-    retry: 'Changes are on this device only. We will try again automatically.',
-    access: 'Changes are on this device only. Sign back in to this account to send them.',
-    conflict: 'The account library changed elsewhere. Your edits are on this device only. Sending has stopped until the conflict can be resolved.',
-    rejected: 'The account could not accept an edit. Sending has stopped. Your edits are on this device only.',
-    local: 'Changes are on this device only.'
-  };
+  let busy = false, rerun = false, waiting = false, timer, delay = 2000;
+  let displayed = library.connection().values;
+
   function show(saved, state) {
     const pending = Boolean(saved.outbox?.length);
+    const messages = {
+      offline: pending ? 'Offline. Changes are on this device only. They will sync when you reconnect.' : 'Offline. You can keep reading.',
+      syncing: 'Syncing…',
+      current: 'Up to date',
+      waiting: 'New changes are waiting. Finish or close the open form to see them.',
+      retry: 'Sync failed. Your books are safe on this device. We will try again automatically.',
+      access: 'Sync needs attention. Sign back in to this account to resume.',
+      conflict: 'Sync needs attention. This device and the account have overlapping changes. Both versions are saved for review.',
+      rejected: 'Sync needs attention. The account could not accept an edit. Your edits are on this device only.',
+      local: 'Changes are on this device only.'
+    };
+    waiting = state === 'waiting';
     enable.hidden = Boolean(saved.sendEdits);
-    retry.hidden = !pending || !['retry', 'access'].includes(state);
+    retry.hidden = !['retry', 'access'].includes(state);
     $('account-note').textContent = saved.sendEdits
-      ? 'Library connected. This device sends edits to your account. It does not receive edits from other devices yet.'
-      : 'Library connected. Turn on sending to upload pending edits and future changes from this device.';
-    status.textContent = pending ? messages[state] : '';
-    status.hidden = !pending;
+      ? 'Library connected. This device checks for changes when you return or reconnect.'
+      : 'Library connected. Turn on sync to send pending edits and receive changes from your account.';
+    status.textContent = messages[state];
+    status.dataset.state = state;
+    status.hidden = false;
     document.body.classList.toggle('pending-edits', pending);
-    $('menu').setAttribute('aria-label', pending ? 'Stack settings, changes on this device only' : 'Stack settings');
+    $('menu').setAttribute('aria-label', 'Stack settings. ' + messages[state]);
     $('sign-out').textContent = pending ? 'Sign out and keep edits here' : 'Sign out';
   }
 
-  async function send() {
+  function refresh() {
+    const { values } = library.connection();
+    if (same(displayed, values)) return true;
+    if (!dashboard.canApply()) return false;
+    displayed = values;
+    dashboard.refresh();
+    return true;
+  }
+
+  async function sync() {
     if (!active()) return;
-    const saved = library.connection();
-    if (!saved?.values) return;
-    const stopped = saved.blocked || (!saved.sendEdits && 'local') || (!navigator.onLine && 'offline');
-    show(saved, stopped || 'sending');
-    if (busy || stopped || !saved.outbox?.length) return;
     clearTimeout(timer);
+    const saved = library.connection();
+    if (!saved?.sendEdits) return show(saved, 'local');
+    if (!navigator.onLine) return show(saved, saved.blocked || 'offline');
+    if (busy) {
+      rerun = true;
+      return;
+    }
     busy = true;
-    const result = await sendPending(library, request);
+    show(saved, 'syncing');
+    const result = await syncLibrary(library, request, dashboard.canApply, refresh);
     busy = false;
     if (!active()) return;
+    if (rerun || result === 'again') {
+      rerun = false;
+      return sync();
+    }
     const current = library.connection();
-    show(current, current.blocked || (navigator.onLine ? result : 'offline'));
-    if (result === 'retry' && navigator.onLine) {
-      timer = setTimeout(send, delay);
+    let state = navigator.onLine ? result : 'offline';
+    if (state === 'current' && !refresh()) state = 'waiting';
+    if (state === 'current' && current.outbox?.length) return sync();
+    show(current, state);
+    if (state === 'retry') {
+      timer = setTimeout(sync, delay);
       delay = Math.min(delay * 2, 60000);
     } else delay = 2000;
   }
   enable.onclick = () => {
-    const saved = library.connection();
     try {
-      library.saveConnection({ ...saved, sendEdits: true });
-      send();
+      library.saveConnection({ ...library.connection(), sendEdits: true });
+      sync();
     } catch {
-      message('Could not enable sending. Check browser storage and try again.');
+      message('Could not enable sync. Check browser storage and try again.');
     }
   };
-  retry.onclick = send;
-  for (const event of ['online', 'offline', 'pageshow']) window.addEventListener(event, send);
+  retry.onclick = sync;
+  for (const event of ['online', 'offline', 'focus']) window.addEventListener(event, sync);
+  window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  document.addEventListener('close', () => { if (waiting && dashboard.canApply()) sync(); }, true);
   window.addEventListener('storage', event => {
-    if (event.key === 'reader.' + library.readerId + '.connection') send();
+    if (active() && event.key === 'reader.' + library.readerId + '.connection') {
+      refresh();
+      sync();
+    }
   });
-  send();
-  return send;
+  sync();
+  return {
+    sync,
+    edited() {
+      if (!active()) return;
+      displayed = library.connection().values;
+      sync();
+    }
+  };
 }
 
 async function openAccount() {
@@ -205,11 +242,11 @@ async function openAccount() {
   const reader = currentReader(session);
   const activeId = () => currentReader(storedSession())?.id ?? null;
   const readerId = reader?.id ?? null;
-  let send;
-  const library = libraryStorage(device, readerId, activeId, () => send?.());
+  let syncing;
+  const library = libraryStorage(device, readerId, activeId, () => syncing?.edited());
   if (reader) {
     $('account-title').textContent = reader.email;
-    $('account-note').textContent = 'Books stay here until you connect. Once connected, this device sends edits to your account. It does not receive later edits yet.';
+    $('account-note').textContent = 'Books stay here until you connect. Connected devices share changes through your account.';
     $('empty-heading').textContent = 'No finished books in this stack';
   } else if (wasSignedIn && !code && !cancelled) {
     message('Your session expired. Sign in again when connected. Your books are still on this device.');
@@ -245,7 +282,7 @@ async function openAccount() {
   checkSession();
   auth.onAuthStateChange(event => {
     checkSession();
-    if (event === 'TOKEN_REFRESHED') send?.();
+    if (event === 'TOKEN_REFRESHED') syncing?.sync();
   });
   window.addEventListener('storage', event => {
     if (!event.key || event.key === sessionKey) checkSession();
@@ -322,9 +359,12 @@ async function openAccount() {
     if (leaving || activeId() !== readerId) throw new Error('Account changed.');
     return data;
   }
-  if (reader && library.connection()?.revision) {
-    send = setupSending(library, request, () => !leaving && activeId() === readerId);
-  } else if (reader) setupTransfer(readerId, device, library, request);
+  if (reader && library.connection()?.values) {
+    return { reader, storage: library, startSync(dashboard) {
+      syncing = setupSync(library, request, () => !leaving && activeId() === readerId, dashboard);
+    } };
+  }
+  if (reader) setupTransfer(readerId, device, library, request);
   return { reader, storage: library };
 }
 

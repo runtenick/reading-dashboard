@@ -22,6 +22,14 @@ The [sender](../web/outbox.mjs) sends requests in order. Each accepted request a
 
 The app retries temporary failures with increasing delays up to one minute. It resumes on startup, reconnection or sign-in to the same account. A conflict or permanent rejection stops the queue and keeps the rejected request and later edits for review. The [phone checklist](google-login.md#check-offline-edits) covers these cases.
 
+## Check other devices
+
+The [sync code](../web/sync.mjs) checks the account on startup, when the reader returns and after reconnection. It retries an unacknowledged request with its original ID before reading newer copies. This lets the server identify a write that succeeded even if the device lost the reply.
+
+If the server refuses a stale request, the app checks the changed copies against the pending edits. It can send independent edits with new operation IDs after applying the incoming changes. If the same copy changed on both devices, the app keeps the pending edits and saves the incoming version separately for review. It also holds a stale reset for review.
+
+The app waits for an open draft to close before updating the library. If a device saves another edit during a download, the app checks again. It shows "Up to date" only after it has applied the changes and the queue is empty.
+
 ## Read changes
 
 Capture the reader ID when opening the library. Discard responses if the account changes. The first successful lookup with no library row means revision zero. Never interpret a network or permission error as an empty library.
@@ -45,7 +53,7 @@ if (readError) throw readError;
 
 Read the library revision again after the last page. If it changed, retry from the original saved revision before applying the pages. Save the new revision with all changes and the milestone. A write acknowledgement alone cannot tell a device which other changes it has received.
 
-Each [copy](../GLOSSARY.md) has a UUID unique within its reader's library. Group live rows by state and sort by zero-based position, then ID for ties. Position zero is the bottom of the finished stack. Combine `book` with the row's `id` to recover the [browser format](../web/stack.mjs). A deleted row retains the ID and revision, with no position or book contents. Remove that ID locally unless it has pending edits to resolve.
+Each [copy](../GLOSSARY.md) has a UUID unique within its reader's library. Group live rows by state and sort by zero-based position, then ID for ties. Position zero is the bottom of the finished stack. The app then applies its usual date ordering, including when two devices add books at the same position. Combine `book` with the row's `id` to recover the [browser format](../web/stack.mjs). A deleted row retains the ID and revision, with no position or book contents. Remove that ID locally unless it has pending edits to resolve.
 
 ## Write a batch
 

@@ -125,7 +125,7 @@ $('toggle-object').onclick = () => {
 function render(action, selected = -1) {
   dismissUndo();
   const adding = action === 'add';
-  const keepView = ['edit', 'delete', 'undo', 'move'].includes(action) || (action === 'import' && selected >= 0);
+  const keepView = ['edit', 'delete', 'undo', 'move', 'sync'].includes(action) || (action === 'import' && selected >= 0);
   const empty = !books.length;
   for (const id of ['details', 'totals', 'art', 'stack-view']) $(id).hidden = empty;
   $('empty').hidden = !empty;
@@ -498,7 +498,7 @@ function setupSeries(book, library) {
   };
 }
 
-setupReading(editor, {
+const shelf = setupReading(editor, {
   library,
   isSample: () => sample,
   refresh() {
@@ -883,3 +883,15 @@ function showMonths(year, mode) {
 }
 
 render();
+
+account?.startSync?.({
+  canApply() {
+    return !shelf.editing() && !document.querySelector('dialog[open]:not(#reading, #settings, #phone-menu)');
+  },
+  refresh() {
+    const selected = books[index]?.id;
+    savedBooks = books = readStack(library());
+    render('sync', books.findIndex(book => book.id === selected));
+    shelf.refresh();
+  }
+});

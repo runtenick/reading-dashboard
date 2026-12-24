@@ -286,6 +286,8 @@ dialog::backdrop { background: #10244945; backdrop-filter: blur(6px) }
 #account button { width: 100%; height: 44px }
 #account form button, #copy-code { margin-top: 10px }
 #edit-status { color: #914710; font-weight: 550 }
+#edit-status[data-state="current"] { color: #127052 }
+#edit-status[data-state="syncing"] { color: var(--blue) }
 .pending-edits #open-menu { position: relative }
 .pending-edits #open-menu::after {
   content: ''; position: absolute; top: -3px; right: -3px;
